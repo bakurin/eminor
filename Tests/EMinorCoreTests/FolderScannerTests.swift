@@ -1,0 +1,167 @@
+import Foundation
+import Testing
+
+@testable import EMinorCore
+
+struct FolderScannerTests {
+    // MARK: Skip rules
+
+    @Test func findsNotesAtEveryDepth() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("inbox.md", "text", in: root)
+            try writeNoteFile("work/acme.md", "text", in: root)
+            try writeNoteFile("work/clients/big corp.md", "text", in: root)
+
+            #expect(
+                try FolderScanner(root: root).scan() == paths("inbox.md", "work/acme.md", "work/clients/big corp.md")
+            )
+        }
+    }
+
+    @Test(arguments: ["Notes.MD", "plan.Md", "todo.mD"])
+    func findsNotesWithAnyCaseOfTheExtension(filename: String) async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(filename, "text", in: root)
+
+            #expect(try FolderScanner(root: root).scan() == paths(filename))
+        }
+    }
+
+    @Test(arguments: [".git", ".obsidian", ".trash"])
+    func doesNotDescendIntoDotDirectories(folder: String) async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("\(folder)/hidden.md", "text", in: root)
+            try writeNoteFile("\(folder)/nested/deeper.md", "text", in: root)
+            try writeNoteFile("work/\(folder)/hidden.md", "text", in: root)
+            try writeNoteFile("visible.md", "text", in: root)
+
+            #expect(try FolderScanner(root: root).scan() == paths("visible.md"))
+        }
+    }
+
+    @Test(arguments: [".hidden.md", ".eminor-x.tmp", ".md", "notes.txt", "notes.md.txt", "notes", "README"])
+    func skipsFilesThatAreNotNotes(filename: String) async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(filename, "text", in: root)
+            try writeNoteFile("work/\(filename)", "text", in: root)
+            try writeNoteFile("visible.md", "text", in: root)
+
+            #expect(try FolderScanner(root: root).scan() == paths("visible.md"))
+        }
+    }
+
+    @Test func descendsIntoAFolderNamedLikeANote() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("archive.md/old.md", "text", in: root)
+
+            #expect(try FolderScanner(root: root).scan() == paths("archive.md/old.md"))
+        }
+    }
+
+    @Test func skipsSymbolicLinks() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("real/acme.md", "text", in: root)
+            try writeNoteFile("target.md", "text", in: root)
+            try createLink("link.md", to: root.appending(component: "target.md"), in: root)
+            try createLink("linked folder", to: root.appending(component: "real"), in: root)
+            try createLink("real/loop", to: root, in: root)
+            try createLink("dangling.md", to: root.appending(component: "missing.md"), in: root)
+
+            #expect(try FolderScanner(root: root).scan() == paths("real/acme.md", "target.md"))
+        }
+    }
+
+    @Test func anEmptyRootHasNoNotes() async throws {
+        try await withTemporaryRoot { root in
+            try FileManager.default.createDirectory(
+                at: root.appending(component: "empty"),
+                withIntermediateDirectories: true
+            )
+
+            #expect(try FolderScanner(root: root).scan().isEmpty)
+        }
+    }
+
+    // MARK: Errors
+
+    @Test func aMissingRootIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            let missing = root.appending(component: "missing")
+
+            #expect {
+                try FolderScanner(root: missing).scan()
+            } throws: { error in
+                isIOError(error)
+            }
+        }
+    }
+
+    // Leaving out the notes of a folder that cannot be listed would look like they were deleted. The superuser can
+    // list any folder
+    @Test(.enabled(if: getuid() != 0))
+    func aFolderThatCannotBeListedIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("inbox.md", "text", in: root)
+            try writeNoteFile("private/acme.md", "text", in: root)
+            let folder = root.appending(component: "private")
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+            defer {
+                // Without this the temporary root cannot be removed; a leftover there affects no other test
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            }
+
+            #expect(throws: StoreError.io(folder, reason: "list folder")) {
+                try FolderScanner(root: root).scan()
+            }
+        }
+    }
+
+    @Test func aRootThatIsAFileIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("file.md", "text", in: root)
+
+            #expect {
+                try FolderScanner(root: root.appending(component: "file.md")).scan()
+            } throws: { error in
+                isIOError(error)
+            }
+        }
+    }
+
+    // MARK: Cancellation
+
+    @Test func aCancelledTaskStopsTheScan() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("work/acme.md", "text", in: root)
+            let scanner = FolderScanner(root: root)
+            let task = Task {
+                withUnsafeCurrentTask { $0?.cancel() }
+                return try scanner.scan()
+            }
+
+            await #expect(throws: CancellationError.self) {
+                try await task.value
+            }
+        }
+    }
+
+    // MARK: Helpers
+
+    private func paths(_ descriptions: String...) throws -> [NotePath] {
+        try descriptions.map { description in try NotePath(description) }
+    }
+
+    private func createLink(_ relativePath: String, to destination: URL, in root: URL) throws {
+        try FileManager.default.createSymbolicLink(
+            at: root.appending(path: relativePath, directoryHint: .notDirectory),
+            withDestinationURL: destination
+        )
+    }
+
+    private func isIOError(_ error: any Error) -> Bool {
+        guard case .io = error as? StoreError else {
+            return false
+        }
+        return true
+    }
+}
