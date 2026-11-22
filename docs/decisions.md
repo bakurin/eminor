@@ -137,3 +137,9 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 - **Decision:** tag validation and slug generation classify user-perceived characters (Swift `Character`), not Unicode scalars
 - **Why:** scalar-based checks reject combining marks, which breaks decomposed Latin text and scripts such as Devanagari
+
+## D26. Settings v1 scope
+
+- **Decision:** v1 has no setting for the folder new notes go to (they go to the root), no panel transparency, and does not offer to move notes when `notesDir` changes. It adds `editorFont` (`"monospaced"` or `"proportional"`, default `"monospaced"`)
+- **Why:** a new-note folder only matters for scripted placement, which `eminor note new --folder` already covers. Moving notes between folders, possibly between iCloud Drive and a local folder, is a bulk file operation with its own failure modes (partial moves, conflicts, sync in flight) and deserves its own design. Transparency hurts the readability of a panel that floats over other apps. The editor font is a matter of taste that users of markdown editors expect to choose, and it costs one picker
+- **Rejected:** `newNoteFolder` (for example `inbox/`), moving notes on a folder change, a transparency setting. Moving notes and transparency are listed under "Later" in [vision.md](vision.md)

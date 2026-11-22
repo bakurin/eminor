@@ -14,7 +14,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |
 | [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1 |
 
-Each spec ends with **Open questions** to settle before its implementation is planned.
+Each spec ends with **Open questions** to settle before its implementation is planned; the section is removed once all are resolved.
 
 ## Process
 

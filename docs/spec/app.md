@@ -84,7 +84,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
 - The whole body is re-parsed after each edit; incremental restyling only if measurements show a need
-- Fonts: system font for text, system monospaced for code, base size from the `fontSize` setting
+- Fonts: text in the system monospaced or system proportional font from the `editorFont` setting, code always in system monospaced, base size from the `fontSize` setting
 
 ## Notes lifecycle in the editor
 

@@ -45,3 +45,5 @@ Quick notes need to be one keystroke away, stay visible on top of whatever you a
 - Linux build of the CLI
 - iOS app reusing `EMinorCore`
 - Other storage backends behind `NoteStore`
+- Moving existing notes to the new folder when `notesDir` changes
+- Panel transparency setting

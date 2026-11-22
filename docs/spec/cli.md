@@ -180,7 +180,7 @@ When the socket is not reachable, the CLI launches the app (`open -b app.eminor.
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Error (invalid arguments, I/O failure, invalid frontmatter, name taken, no notes root) |
+| 1 | Error (invalid arguments, I/O failure, invalid frontmatter, name taken, no notes root, invalid config) |
 | 2 | Ref not found or ambiguous |
 | 3 | App unreachable |
 

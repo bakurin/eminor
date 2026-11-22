@@ -19,7 +19,7 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 | Notes | the `notesDir` folder | yes | by iCloud Drive |
 
 - The config path is always `~/.config/eminor/config.json`. `XDG_CONFIG_HOME` is not honoured: apps launched from Finder or at login do not see shell environment variables, so honouring it would make the app and the CLI read different files
-- The directory is created with mode `0700` when the file is first written
+- Directories are created when the file is first written: `~/.config` with default permissions if missing, then `~/.config/eminor` with mode `0700` if missing. The mode of an existing directory is never changed
 - Settings are deliberately not stored inside `notesDir`: they are per-Mac (a shortcut or font size that suits one Mac may not suit another), and the notes folder must stay plain notes for other apps and devices
 
 ## Format
@@ -31,15 +31,30 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
   "hotkey": "ctrl+opt+n",
   "appearance": "system",
   "fontSize": 14,
+  "editorFont": "monospaced",
   "hideOnDeactivate": false
 }
 ```
 
-- JSON object, UTF-8. Comments are not allowed
-- `version` is the settings format version; missing means 1
-- Every key is optional; missing keys take their default
-- Unknown keys are preserved with their values when the app or the CLI writes the file. Formatting and key order are not preserved: writers produce pretty-printed JSON with sorted keys
-- Writes are atomic (temporary file, then rename)
+- JSON object, UTF-8. Comments are not allowed. An empty or whitespace-only file reads as an empty object
+- `version` is the settings format version; missing or `null` means 1, and a write stores `"version": 1` when it is missing or `null`. Any number above 1 (`2`, `2.5`) is a newer version (see [Invalid configuration](#invalid-configuration)). Any other value (`"1"`, `0`, `0.5`, `true`) is invalid: it is treated as 1 with a warning and kept as written
+- Every key is optional; a missing key or `null` takes the default, without a warning
+- Unknown keys are preserved with their values when the app or the CLI writes the file
+- Formatting and key order are not preserved. Writers produce pretty-printed JSON with sorted keys, `/` not escaped, and a trailing newline; the exact whitespace is the writer's choice. Values are rewritten in canonical JSON form: string escapes such as `\u00e9` or `\/` become the plain characters
+- Writes are atomic (temporary file, then rename). If `config.json` is a symbolic link (as dotfiles managers create), the write goes to the link's target and the link stays. A dangling link is refused with `io_error` instead of being replaced by a regular file; reading it counts as a missing file
+- A change that changes nothing (setting a value it already has, unsetting a missing key) does not write: the file is neither created nor reformatted
+- The file is not locked: if the app and the CLI change settings at the same instant, one of the changes can be lost
+
+### Limits of the JSON reader
+
+Recorded rather than worked around:
+
+- Integers outside the 64-bit range are read as floating point and can lose precision, also in unknown keys
+- A number outside the floating-point range (`1e400`) anywhere in the file makes the file invalid JSON. A number too small to represent (`-1e-400`) reads as `0`
+- A floating-point value with an integral value (`14.0`) is written back as an integer (`14`) when it fits in 64 bits; larger numbers, including integers outside the 64-bit range, are written in exponent form (`99999999999999999999` becomes `1e+20`)
+- Duplicate keys, including keys that differ only in Unicode normalisation (NFC and NFD spellings), collapse into one: the first wins and the others are dropped on the next write
+- A UTF-8 byte order mark and UTF-16 input are accepted; writes are UTF-8 without a byte order mark. Only a UTF-8 file can be blank: a UTF-16 file with nothing but a byte order mark or whitespace is invalid JSON
+- A trailing comma after the last item of an object or array (`[1,]`) is accepted; writes do not keep it
 
 ## Settings
 
@@ -49,12 +64,24 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 | `hotkey` | shortcut string, `""` disables | `"ctrl+opt+n"` | General → Global shortcut (recorder) | immediately |
 | `appearance` | `"system"` \| `"light"` \| `"dark"` | `"system"` | Appearance → Theme | immediately, panel only |
 | `fontSize` | integer 10–32 | `14` | Appearance → Font size | immediately |
+| `editorFont` | `"monospaced"` \| `"proportional"` | `"monospaced"` | Appearance → Font | immediately |
 | `hideOnDeactivate` | boolean | `false` | Panel → Hide when switching to another app | immediately |
+
+### Values
+
+- `notesDir`: `~`, a path starting with `~/`, or an absolute path. It is stored as written; `~` is expanded to the home directory when the file is read. `~user/…`, relative paths and `""` are invalid: the app has no meaningful working directory
+- `hotkey`: `""` or a valid shortcut (see [Shortcut format](#shortcut-format)). `config set hotkey` stores the canonical form
+- `appearance`, `editorFont`: exactly the listed spellings, case-sensitive (`"Dark"` is invalid)
+- `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
+- `hideOnDeactivate`: JSON `true` or `false`; `config set` accepts `true` and `false`
+- A value of another JSON type (`"14"` for `fontSize`) is invalid. Invalid values are handled as described in [Invalid configuration](#invalid-configuration)
 
 ### Shortcut format
 
-- One or more modifiers joined by `+`, then one key: `ctrl+opt+n`, `cmd+shift+space`
-- Modifiers: `ctrl`, `opt`, `cmd`, `shift` (aliases `control`, `option`, `alt`, `command`)
+- One or more modifiers joined by `+`, then exactly one key, last: `ctrl+opt+n`, `cmd+shift+space`
+- Parts have no surrounding whitespace: `ctrl + n` is invalid
+- Input is case-insensitive for ASCII letters only: `CTRL+OPT+N` is valid, a non-ASCII lookalike such as the Kelvin sign (U+212A) is not
+- Modifiers: `ctrl`, `opt`, `cmd`, `shift` (aliases `control`, `option`, `alt`, `command`). Each modifier appears at most once: `ctrl+ctrl+n` and `opt+alt+n` are invalid
 - Keys: `a`–`z`, `0`–`9`, `f1`–`f20`, `space`, `return`, `tab`, `escape`, `up`, `down`, `left`, `right`
 - At least one of `ctrl`, `opt`, `cmd` is required, so a shortcut can never swallow plain typing
 - Written back in canonical form: lowercase, modifiers in the order `ctrl+opt+shift+cmd`
@@ -62,7 +89,7 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 ### Not in the file
 
 - **Launch at login** is shown in Settings → General but stored by macOS (`SMAppService`), which owns that state
-- **Fixed in v1, not configurable:** autosave delay, editor colours, the app's socket path
+- **Fixed in v1, not configurable:** autosave delay, editor colours, the app's socket path, the folder for new notes (the root; `eminor note new --folder` places a note elsewhere)
 
 ## UI: Settings window
 
@@ -94,6 +121,8 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
            ( ) Light                  to another app
            ( ) Dark
    Font size:  [ 14 ] [−][+]
+   Font:   (•) Monospaced
+           ( ) Proportional
 ```
 
 - When `config.json` is invalid, a yellow banner at the top of every tab explains the problem, with "Open config file", and all controls are disabled
@@ -114,9 +143,13 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 | Problem | App | CLI |
 |---|---|---|
 | File missing | Defaults; the file is created on the first change | Defaults; commands needing `notesDir` fail with `no_notes_root` |
-| Not valid JSON | Keeps the last valid settings (defaults at startup). The menu and the Settings window show a warning. Settings controls are disabled until the file is fixed, so the file is never overwritten | Fails with `config_invalid` (exit 1), unless every needed value comes from flags |
+| Not valid JSON, or not a JSON object | Keeps the last valid settings (defaults at startup). The menu and the Settings window show a warning. Settings controls are disabled until the file is fixed, so the file is never overwritten | Fails with `config_invalid` (exit 1), unless every needed value comes from flags |
 | One key has an invalid value | That key uses its default; other keys apply; a warning names the key. Writes keep the invalid value untouched unless the user changes that setting | Same; a warning on stderr |
 | `version` higher than supported | Read-only: settings apply where understood, controls disabled | Warning on stderr |
+| `version` invalid | Treated as 1; a warning; kept as written | Same; a warning on stderr |
+| File exists but cannot be read (a directory at the path, no permission, a symbolic link loop, `~/.config` not a directory) | Same as invalid JSON: last valid settings, a warning, controls disabled | Fails with `io_error` (exit 1) |
+
+`config set` and `config unset` never write over a file that is not valid JSON, is not a JSON object, or has a newer `version`: they fail with `config_invalid` and leave the file unchanged. When the file or its directories cannot be written (a directory without write permission, a dangling symbolic link), they fail with `io_error`.
 
 ## CLI
 
@@ -124,9 +157,11 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 eminor config path                 print the config file path
 eminor config list                 effective values with their source (default, file, env, flag)
 eminor config get <key>
-eminor config set <key> <value>    validated with the same rules as the app
+eminor config set <key> <value>    validated with the same rules as the app (see Values)
 eminor config unset <key>          back to the default
 ```
+
+`config set` with a value that breaks the rules in [Values](#values) fails with `invalid_argument` (exit 1) and leaves the file unchanged.
 
 Environment variables and flags apply to the CLI only, for the current invocation. They are never written to the file and never affect the app:
 
@@ -146,10 +181,3 @@ Stored in the app's `UserDefaults` (`app.eminor.EMinor`):
 - whether the first-launch flow has completed
 
 Deleting it resets the panel position and nothing else.
-
-## Open questions
-
-1. Default folder for new notes (`newNoteFolder`, for example an `inbox/`), or always the root?
-2. When `notesDir` changes, should the app offer to move existing notes to the new folder?
-3. Panel transparency setting?
-4. Should the editor font family (proportional vs monospaced) be a setting in v1?
