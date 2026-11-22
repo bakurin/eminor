@@ -52,7 +52,7 @@ When the same file was changed on two devices, iCloud keeps one version as curre
 Both use the same `FolderStore` rules:
 
 - creating files is atomic, so the same filename cannot be claimed twice
-- every content write compares the disk content with the last read; on a mismatch the CLI fails with `conflict` (exit 1) and the user retries, while the app applies the table above
+- every content write compares the disk content with the content last read or written; on a mismatch the CLI fails with `conflict` and the user retries, and on a deleted file with `not_found` (exit codes as in [cli.md](cli.md#exit-codes)), while the app applies the table above
 
 ## Conflict notes
 

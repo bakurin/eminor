@@ -88,7 +88,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 ## Notes lifecycle in the editor
 
-- `⌘N` creates a note in memory only. The file is created on the first save with non-empty content, so empty files never appear
+- `⌘N` creates a note in memory only. The file is created on the first save with non-empty content, so the app never saves an empty note on purpose. While a file is being created it can briefly appear empty (see [file-format.md](file-format.md#writing-files))
 - A note that is still empty when you leave it is discarded, and its file removed if it was created
 - The last open note is reopened at launch
 

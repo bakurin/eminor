@@ -4,18 +4,23 @@ Status: **Draft**. Any tool that follows this spec can read and write E Minor no
 
 ## Notes root
 
-- A notes root is a directory chosen by the user
+- A notes root is a directory chosen by the user. Our tools create folders inside it but never the root itself: when the root is missing or not a directory (an unmounted volume, a mistyped path), scanning and creating notes fail with `io_error`
 - Every regular file under the root whose name ends in `.md` (extension compared case-insensitively) is a note, at any depth
+- A folder that cannot be listed fails the scan with `io_error`, so notes are never silently left out; a folder removed during the scan counts as empty
 - Skipped while scanning:
   - directories whose name starts with `.` (`.git`, `.obsidian`, `.trash`, …)
   - files whose name starts with `.`
   - symbolic links (not followed, to avoid cycles and leaving the root)
   - files that are not `.md`
 - A note's **folder** is its parent directory relative to the root (`""` for the root itself, `work/clients` for nested). Folders have no metadata of their own
+- Our tools address a note by its path relative to the root, with `/` separators (`work/clients/acme.md`). A path that is absolute, does not end in `.md` (compared case-insensitively), contains a NUL, or has an empty, `.` or `..` component or any component starting with `.` is rejected with `invalid_argument`. Dot folders such as `.trash` are therefore never reached through a note path
+- A path names the file or folder whose name on disk matches it byte for byte, otherwise the only one whose name differs from it just in case or Unicode normalisation, so `Work/Acme.md` finds `work/acme.md`. Results always carry the name as spelled on disk
 
 ## Note file
 
 A note is UTF-8 text. An optional frontmatter block is followed by the body.
+
+A `.md` file that is not valid UTF-8, or whose content cannot be read (no read permission, a sync provider error), is still listed, with the filename without extension as its title and all metadata missing, but our tools never write it, and reading it as a note fails with `io_error`. One such file never stops the other notes from being listed. A note whose content cannot be read keeps the ID it was listed with until it can be read again, because the failure may be temporary; it is not taken as the note losing its ID, so a copy cannot take the ID meanwhile. This holds also when another app renames the note and the change to that note is picked up on its own, as long as the file system reports the same file under the new name (same volume and file number). A note that cannot be read when it is first listed has no known ID yet, and a renamed note that cannot be read when the whole folder is listed again is not recognised under its new name; in both cases a copy of it that can be read takes the ID for the rest of the session.
 
 ```markdown
 ---
@@ -101,13 +106,18 @@ Frontmatter is edited in place, so saving a note changes only what actually chan
 ### Effective values
 
 - **Effective `updated`** = the later of frontmatter `updated` and the file's modification time. Edits from other apps do not touch our frontmatter but do change the mtime
-- **Effective `created`** = frontmatter `created`, else the file's creation time if the platform has one, else its mtime
+- **Effective `created`** = frontmatter `created`, else the file's creation (birth) time if the platform records one and it is not later than the mtime, else its mtime. A copied file keeps the original's mtime but gets a new birth time, so a birth time after the mtime tells when the file was copied, not when the note was written
 
 ## Identity
 
 - A note's identity is its frontmatter `id`
 - A note without `id` is identified by its path until our tools save it; the save adds `id` (and `created` when missing). Reading never adds an `id` (see [decisions.md](../decisions.md#d7-never-rewrite-a-file-only-because-it-was-read))
-- **Duplicate IDs** (a file copied in Finder): the index keeps the ID with the file it saw first in the current session; on a fresh scan, the file with the earliest effective `created`, ties broken by path order. Other files with that ID are treated as notes without an `id` and receive a new one on their next save
+- **Duplicate IDs** (a file copied in Finder): one file owns the ID; other files with that ID are treated as notes without an `id` and receive a new one on their next save
+  - **Preferred owner:** the earliest effective `created`; ties (a Finder copy keeps the frontmatter and the mtime) go to the earliest birth time, a file without a birth time sorting after one with a birth time; remaining ties go to the lower path, compared by its UTF-8 bytes
+  - **Fresh scan:** each ID goes to its preferred owner among the files carrying it
+  - **During a session:** an owner keeps its ID while it is indexed and still carries that ID, even when a file seen later would be preferred; a newly seen file with an owned ID is a duplicate. The exception is a rename by another app whose old path has not been seen yet: a note saved or seen under a new path that is the same file as the owner (same volume and file number), while the owner's old path no longer names that file, takes over the owner's entry and keeps the ID. A copy is another file, so it never takes the ID this way, whether it is already listed or not and in whatever order the new paths are seen. A rename that the file system reports as another file (the note was also rewritten through a new file, or the platform reports no file numbers) is settled by re-election once the old path is gone; such a note saved before then receives a new ID
+  - **Re-election:** when the owner leaves the index (deleted, trashed, no longer found) or its ID changes, the ID passes at once to the preferred owner among the remaining files carrying it. A renamed note therefore keeps its ID once its old path is gone, unless another file carries the same ID and the old path is gone before the new one is seen; then that file takes the ID
+  - Birth times are per device: a file downloaded from iCloud gets a new one, so two devices can pick different owners for the same duplicates. Where no birth time is recorded (often on Linux), or where another editor has saved the original by writing a new file and renaming it over the old one (which resets its birth time), the tie falls to the path, and a copy whose name sorts first (`acme copy.md` before `acme.md`) keeps the ID
 - **Short ID** = the last 8 hex characters of the UUID. The leading characters encode the creation time and are shared by notes created close together
 
 ## Title
@@ -136,20 +146,23 @@ A new note's filename is derived from its title when the file is first created, 
 5. If empty, use the creation time in the user's local time zone: `YYYY-MM-DD-HHMMSS`
 6. If the result is a reserved name (`con`, `prn`, `aux`, `nul`, `com1`–`com9`, `lpt1`–`lpt9`), append `-note`
 
-**Collisions:** if `<slug>.md` already exists in the target folder, try `<slug>-2.md`, `<slug>-3.md`, and so on. Existence is checked case-insensitively and after NFC normalisation, so names that would clash on APFS or iCloud also clash on Linux. Creation must be atomic (`O_CREAT | O_EXCL`, or writing a temporary file and `link()`-ing it to the final name) so that concurrent writers cannot claim the same name.
+**Collisions:** if `<slug>.md` already exists in the target folder, try `<slug>-2.md`, `<slug>-3.md`, and so on. Existence is checked case-insensitively and after NFC normalisation, so names that would clash on APFS or iCloud also clash on Linux. Claiming a name must be atomic so that concurrent writers cannot claim the same name: our tools create an empty placeholder exclusively (`O_CREAT | O_EXCL`), then replace it with the content (see [Writing files](#writing-files)) only while it is still empty. If the name exists, or another writer has written into the placeholder in the meantime, the next suffix is tried and the other file is left alone. Hard links are not used, because their behaviour in sync providers such as iCloud Drive is unverified and they fail across volumes. After 1000 taken candidates the creation fails.
 
-**Explicit renames and moves** never add suffixes: moving onto an existing name fails with `name_taken`.
+**Explicit renames and moves** never add suffixes: moving onto an existing name fails with `name_taken`. Existence is checked as for collisions, so a name that differs from another file's name only in case or normalisation is taken. The one exception is the note's own name: renaming a note to a spelling that differs only in case or normalisation (`acme.md` → `Acme.md`) is allowed. The file itself is renamed, never copied, so its content, dates and identity for sync providers are unchanged. Where the file system reports such a rename as an existing name, the rename goes through a temporary `.eminor-<random>.tmp` name in the same folder; an interrupted rename leaves the note under that hidden name, and no text is lost. A missing target folder is created.
 
 ## Writing files
 
-- Content is written to a temporary file on the same volume but outside the notes root (on Apple platforms `FileManager`'s `.itemReplacementDirectory`), then atomically renamed over the target. Partially written files never appear inside the root
-- Before replacing a file, the writer compares its current content on disk with the content it last read. If they differ, the write is not performed and the caller handles a conflict (see [sync-and-conflicts.md](sync-and-conflicts.md))
+- Content is written to a temporary file on the same volume but outside the notes root (`FileManager`'s `.itemReplacementDirectory`), then atomically renamed over the target. Partially written content never appears under a note's name. Where the platform can only offer a replacement directory inside the root (Linux, when the system temporary directory is on another volume), the temporary file is written next to the target instead
+- Temporary files are named `.eminor-<random>.tmp`: dot-prefixed and not `.md`, so scanners skip them. They are removed after the write, also when it fails
+- A new file appears first as an empty placeholder (see [Collisions](#filenames)), so an empty note can be visible for a moment. A create interrupted between the two steps (a crash, a forced quit) leaves an empty note behind; no text is ever lost
+- Our tools never follow a symbolic link inside the root: an operation on a path whose folder is reached through a symbolic link fails with `invalid_argument`, and a note file that is a symbolic link is treated as missing (`not_found`)
+- Before replacing a file, the writer compares its current content on disk with the content it last read or wrote. Reading, comparing and replacing happen inside one coordinated write where the platform has file coordination. If the contents differ, or the file is gone, the write is not performed and the caller handles a conflict (see [sync-and-conflicts.md](sync-and-conflicts.md))
 - The file's mtime is left to the file system
 
 ## Trash
 
 - Deleting a note moves it to `<root>/.trash/<folder>/<filename>`, keeping its relative path
-- If that name already exists in the trash, the suffix rules from [Filenames](#filenames) apply
+- If that name already exists in the trash, the suffix rules from [Filenames](#filenames) apply, checked case-insensitively and after NFC normalisation; the original extension spelling is kept (`Acme.MD` → `Acme-2.MD`)
 - Nothing is purged automatically
 
 ## Conflict notes
