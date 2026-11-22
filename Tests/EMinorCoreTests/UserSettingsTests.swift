@@ -1,0 +1,339 @@
+import Foundation
+import Testing
+
+@testable import EMinorCore
+
+struct UserSettingsTests {
+    private static let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+
+    private static let specExample = """
+        {
+          "version": 1,
+          "notesDir": "~/Library/Mobile Documents/com~apple~CloudDocs/Notes",
+          "hotkey": "ctrl+opt+n",
+          "appearance": "system",
+          "fontSize": 14,
+          "editorFont": "monospaced",
+          "hideOnDeactivate": false
+        }
+        """
+
+    // Every key holds a valid value that differs from its default, so a key falling back is visible
+    private static let nonDefaultMembers: [String: JSONValue] = [
+        "notesDir": .string("/Volumes/Notes"),
+        "hotkey": .string("cmd+shift+space"),
+        "appearance": .string("dark"),
+        "fontSize": .integer(20),
+        "hideOnDeactivate": .bool(true),
+        "editorFont": .string("proportional"),
+    ]
+
+    // MARK: - Defaults
+
+    @Test func emptyDocumentUsesDefaults() {
+        let settings = UserSettings(file: ConfigFile(), homeDirectory: Self.home)
+        #expect(settings.notesDirectory == nil)
+        #expect(settings.hotkey == Shortcut(parsing: "ctrl+opt+n"))
+        #expect(settings.hotkey?.description == "ctrl+opt+n")
+        #expect(settings.appearance == .system)
+        #expect(settings.fontSize == 14)
+        #expect(!settings.hidesOnDeactivate)
+        #expect(settings.editorFont == .monospaced)
+        #expect(settings.warnings.isEmpty)
+        #expect(!settings.isReadOnly)
+    }
+
+    @Test(arguments: SettingKey.allCases)
+    func emptyDocumentHasDefaultSources(key: SettingKey) {
+        let settings = UserSettings(file: ConfigFile(), homeDirectory: Self.home)
+        #expect(settings.source(of: key) == .default)
+    }
+
+    // MARK: - Values from the file
+
+    @Test func specExampleIsRead() throws {
+        let settings = try settings(Self.specExample)
+        #expect(
+            settings.notesDirectory
+                == Self.home.appending(
+                    path: "Library/Mobile Documents/com~apple~CloudDocs/Notes",
+                    directoryHint: .isDirectory
+                )
+        )
+        #expect(settings.hotkey?.description == "ctrl+opt+n")
+        #expect(settings.appearance == .system)
+        #expect(settings.fontSize == 14)
+        #expect(!settings.hidesOnDeactivate)
+        #expect(settings.editorFont == .monospaced)
+        #expect(settings.warnings.isEmpty)
+        #expect(!settings.isReadOnly)
+    }
+
+    @Test(arguments: SettingKey.allCases)
+    func specExampleValuesComeFromFile(key: SettingKey) throws {
+        #expect(try settings(Self.specExample).source(of: key) == .file)
+    }
+
+    @Test func nonDefaultValuesAreRead() throws {
+        let settings = try settings(Self.nonDefaultMembers)
+        #expect(settings.notesDirectory == URL(filePath: "/Volumes/Notes", directoryHint: .isDirectory))
+        #expect(settings.hotkey?.description == "shift+cmd+space")
+        #expect(settings.appearance == .dark)
+        #expect(settings.fontSize == 20)
+        #expect(settings.hidesOnDeactivate)
+        #expect(settings.editorFont == .proportional)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test func emptyHotkeyDisablesShortcut() throws {
+        let settings = try settings(["hotkey": .string("")])
+        #expect(settings.hotkey == nil)
+        #expect(settings.source(of: .hotkey) == .file)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test func hotkeyIsReadCaseInsensitively() throws {
+        let settings = try settings(["hotkey": .string("CMD+Option+K")])
+        #expect(settings.hotkey?.description == "opt+cmd+k")
+        #expect(settings.source(of: .hotkey) == .file)
+    }
+
+    @Test(arguments: [
+        ("{\"fontSize\": 10}", 10),
+        ("{\"fontSize\": 32}", 32),
+        ("{\"fontSize\": 16.0}", 16),
+        ("{\"fontSize\": 1.6e1}", 16),
+    ])
+    func integralFontSizeInRangeIsValid(text: String, expected: Int) throws {
+        let settings = try settings(text)
+        #expect(settings.fontSize == expected)
+        #expect(settings.source(of: .fontSize) == .file)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: SettingKey.allCases)
+    func nullUsesDefaultWithoutWarning(key: SettingKey) throws {
+        var members = Self.nonDefaultMembers
+        members[key.rawValue] = .null
+        let settings = try settings(members)
+        expectSameValues(settings, try self.settings(removing: key))
+        #expect(settings.source(of: key) == .default)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    // MARK: - Invalid values
+
+    @Test(arguments: [
+        (SettingKey.notesDirectory, JSONValue.integer(1)),
+        (.notesDirectory, .bool(true)),
+        (.notesDirectory, .array([.string("/Notes")])),
+        (.notesDirectory, .object([:])),
+        (.notesDirectory, .string("")),
+        (.notesDirectory, .string("Notes")),
+        (.notesDirectory, .string("./Notes")),
+        (.notesDirectory, .string("../Notes")),
+        (.notesDirectory, .string("~user/x")),
+        (.notesDirectory, .string("~user")),
+        (.notesDirectory, .string("~Notes")),
+        (.hotkey, .integer(1)),
+        (.hotkey, .bool(false)),
+        (.hotkey, .string("n")),
+        (.hotkey, .string("shift+n")),
+        (.hotkey, .string("ctrl + n")),
+        (.hotkey, .string("ctrl+ctrl+n")),
+        (.appearance, .string("Dark")),
+        (.appearance, .string("auto")),
+        (.appearance, .string("")),
+        (.appearance, .integer(1)),
+        (.fontSize, .integer(9)),
+        (.fontSize, .integer(33)),
+        (.fontSize, .integer(-14)),
+        (.fontSize, .integer(Int64.max)),
+        (.fontSize, .double(14.5)),
+        (.fontSize, .double(1e20)),
+        (.fontSize, .string("14")),
+        (.fontSize, .bool(true)),
+        (.hideOnDeactivate, .string("true")),
+        (.hideOnDeactivate, .integer(1)),
+        (.hideOnDeactivate, .integer(0)),
+        (.editorFont, .string("Monospaced")),
+        (.editorFont, .string("serif")),
+        (.editorFont, .bool(true)),
+    ])
+    func invalidValueFallsBackToDefault(key: SettingKey, value: JSONValue) throws {
+        var members = Self.nonDefaultMembers
+        members[key.rawValue] = value
+        let settings = try settings(members)
+        expectSameValues(settings, try self.settings(removing: key))
+        #expect(settings.source(of: key) == .default)
+        #expect(settings.warnings == [.invalidValue(key)])
+    }
+
+    @Test(arguments: [
+        ("{\"fontSize\": 9.0}", SettingKey.fontSize),
+        ("{\"fontSize\": 99999999999999999999}", .fontSize),
+        ("{\"fontSize\": 14.000001}", .fontSize),
+        ("{\"notesDir\": \"\"}", .notesDirectory),
+    ])
+    func invalidValueInFileTextIsReported(text: String, key: SettingKey) throws {
+        let settings = try settings(text)
+        #expect(settings.source(of: key) == .default)
+        #expect(settings.warnings == [.invalidValue(key)])
+    }
+
+    // MARK: - Notes directory
+
+    @Test func tildeExpandsToHome() throws {
+        let settings = try settings(["notesDir": .string("~")])
+        #expect(settings.notesDirectory == Self.home)
+    }
+
+    @Test func tildeSlashExpandsToHome() throws {
+        let settings = try settings(["notesDir": .string("~/")])
+        #expect(settings.notesDirectory == Self.home)
+    }
+
+    @Test func tildePathExpandsUnderHome() throws {
+        let settings = try settings(["notesDir": .string("~/Notes")])
+        #expect(settings.notesDirectory == Self.home.appending(path: "Notes", directoryHint: .isDirectory))
+        #expect(settings.notesDirectory?.path(percentEncoded: false) == "/Users/someone/Notes/")
+    }
+
+    @Test func absolutePathIsUsedAsIs() throws {
+        let settings = try settings(["notesDir": .string("/Volumes/Data/Notes")])
+        #expect(settings.notesDirectory == URL(filePath: "/Volumes/Data/Notes", directoryHint: .isDirectory))
+        #expect(settings.notesDirectory?.path(percentEncoded: false) == "/Volumes/Data/Notes/")
+    }
+
+    @Test func tildeInsideAbsolutePathIsNotExpanded() throws {
+        let settings = try settings(["notesDir": .string("/data/~/Notes")])
+        #expect(settings.notesDirectory?.path(percentEncoded: false) == "/data/~/Notes/")
+    }
+
+    @Test(arguments: [
+        ("~/\u{0301}x", "/Users/someone/\u{0301}x/"),
+        ("~/\u{0301}", "/Users/someone/\u{0301}/"),
+        ("/\u{0301}Notes", "/\u{0301}Notes/"),
+    ])
+    func combiningMarkAfterSlashKeepsPathRule(path: String, expectedPath: String) throws {
+        let settings = try settings(["notesDir": .string(path)])
+        #expect(settings.source(of: .notesDirectory) == .file)
+        #expect(settings.warnings.isEmpty)
+        expectSameBytes(try #require(settings.notesDirectory).path(percentEncoded: false), expectedPath)
+    }
+
+    @Test(arguments: ["~\u{0301}", "~\u{0301}/x"])
+    func combiningMarkOnTildeIsInvalid(path: String) throws {
+        let settings = try settings(["notesDir": .string(path)])
+        #expect(settings.source(of: .notesDirectory) == .default)
+        #expect(settings.warnings == [.invalidValue(.notesDirectory)])
+    }
+
+    @Test func notesDirectoryUsesInjectedHome() throws {
+        let otherHome = URL(filePath: "/home/other", directoryHint: .isDirectory)
+        let file = try ConfigFile(parsing: Data("{\"notesDir\": \"~/Notes\"}".utf8))
+        let settings = UserSettings(file: file, homeDirectory: otherHome)
+        #expect(settings.notesDirectory?.path(percentEncoded: false) == "/home/other/Notes/")
+    }
+
+    // MARK: - Version
+
+    @Test(arguments: [
+        "{\"version\": \"1\"}", "{\"version\": 0}", "{\"version\": 0.5}", "{\"version\": true}",
+    ])
+    func invalidVersionWarnsAndIsWritable(text: String) throws {
+        let settings = try settings(text)
+        #expect(settings.warnings == [.invalidVersion])
+        #expect(!settings.isReadOnly)
+    }
+
+    @Test(arguments: ["{\"version\": 2}", "{\"version\": 2.5}", "{\"version\": 1e20}"])
+    func newerVersionWarnsAndIsReadOnly(text: String) throws {
+        let settings = try settings(text)
+        #expect(settings.warnings == [.newerVersion])
+        #expect(settings.isReadOnly)
+    }
+
+    @Test func newerVersionStillAppliesUnderstoodSettings() throws {
+        let settings = try settings("{\"version\": 2, \"fontSize\": 20, \"appearance\": \"dark\"}")
+        #expect(settings.fontSize == 20)
+        #expect(settings.appearance == .dark)
+        #expect(settings.source(of: .fontSize) == .file)
+        #expect(settings.isReadOnly)
+    }
+
+    @Test(arguments: ["{}", "{\"version\": null}", "{\"version\": 1}"])
+    func supportedVersionHasNoWarning(text: String) throws {
+        let settings = try settings(text)
+        #expect(settings.warnings.isEmpty)
+        #expect(!settings.isReadOnly)
+    }
+
+    // MARK: - Warning order
+
+    @Test func versionWarningComesFirstThenKeysInDeclarationOrder() throws {
+        let settings = try settings(
+            """
+            {
+              "editorFont": "serif",
+              "fontSize": 99,
+              "version": 3,
+              "notesDir": "relative",
+              "hideOnDeactivate": "yes",
+              "hotkey": "n",
+              "appearance": "Dark"
+            }
+            """
+        )
+        #expect(
+            settings.warnings == [
+                .newerVersion,
+                .invalidValue(.notesDirectory),
+                .invalidValue(.hotkey),
+                .invalidValue(.appearance),
+                .invalidValue(.fontSize),
+                .invalidValue(.hideOnDeactivate),
+                .invalidValue(.editorFont),
+            ]
+        )
+    }
+
+    @Test func unknownKeysDoNotWarn() throws {
+        let settings = try settings("{\"futureSetting\": \"anything\", \"fontSize\": 12}")
+        #expect(settings.warnings.isEmpty)
+        #expect(settings.fontSize == 12)
+    }
+
+    // MARK: - Helpers
+
+    private func settings(_ text: String) throws -> UserSettings {
+        UserSettings(file: try ConfigFile(parsing: Data(text.utf8)), homeDirectory: Self.home)
+    }
+
+    private func settings(_ members: [String: JSONValue]) throws -> UserSettings {
+        let data = try JSONEncoder().encode(JSONValue.object(members))
+        return UserSettings(file: try ConfigFile(parsing: data), homeDirectory: Self.home)
+    }
+
+    private func settings(removing key: SettingKey) throws -> UserSettings {
+        var members = Self.nonDefaultMembers
+        members[key.rawValue] = nil
+        return try settings(members)
+    }
+
+    private func expectSameValues(
+        _ actual: UserSettings,
+        _ expected: UserSettings,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        #expect(actual.notesDirectory == expected.notesDirectory, sourceLocation: sourceLocation)
+        #expect(actual.hotkey == expected.hotkey, sourceLocation: sourceLocation)
+        #expect(actual.appearance == expected.appearance, sourceLocation: sourceLocation)
+        #expect(actual.fontSize == expected.fontSize, sourceLocation: sourceLocation)
+        #expect(actual.hidesOnDeactivate == expected.hidesOnDeactivate, sourceLocation: sourceLocation)
+        #expect(actual.editorFont == expected.editorFont, sourceLocation: sourceLocation)
+        for key in SettingKey.allCases {
+            #expect(actual.source(of: key) == expected.source(of: key), sourceLocation: sourceLocation)
+        }
+    }
+}
