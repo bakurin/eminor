@@ -12,7 +12,7 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
-| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `NoteStore` protocol and `FolderStore`, in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config loading | `swift-markdown` | macOS, iOS, Linux |
+| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `NoteStore` protocol and `FolderStore`, in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
 | `EMinorCoreApple` | Folder watching (FSEvents), `NSFileCoordinator`-backed file access, iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
 | `EMinorCLIKit` | ArgumentParser command tree, output formatting, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
@@ -20,7 +20,7 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 `EMinorCore` never imports AppKit, UIKit, Combine, CryptoKit, `NSFileCoordinator` or `NSFileVersion`. Platform-specific behaviour enters through protocols:
 
-- `FileAccessCoordinating`: wraps every read and write. Default is a pass-through; the Apple layer wraps it in `NSFileCoordinator`
+- `FileAccessCoordinating`: wraps every note read and write. Default is a pass-through; the Apple layer wraps it in `NSFileCoordinator`
 - `Clock` / `now` provider: owned by the store and the app; value types in `EMinorCore` (`NoteDocument`, `NoteID`, `Slug`) take `now` and the random source as parameters, so tests control time and randomness
 
 ## Data flow
@@ -74,7 +74,9 @@ The app and the CLI are separate processes writing the same folder. Safety comes
 
 ## Configuration
 
-`~/.config/eminor/config.json`, shared by the app and the CLI. See [spec/cli.md](spec/cli.md#configuration).
+`~/.config/eminor/config.json`, shared by the app and the CLI. See [spec/settings.md](spec/settings.md).
+
+`ConfigFile` (raw document), `UserSettings` (typed view with warnings) and `ConfigStore` (path, load, read-modify-write update) live in `EMinorCore`. The config file is outside the notes folder and is not synced, so it skips `FileAccessCoordinating` and the conflict policy. Writes are atomic but not locked: simultaneous changes from the app and the CLI can lose one.
 
 ## Build
 

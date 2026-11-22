@@ -82,6 +82,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Index strings through `String.Index`, never by integer offsets. Conversion between `String` ranges and UTF-16 `NSRange` lives in one helper and nowhere else
 - Use `URL` for file paths, not `String`. `~` is expanded only where configuration is read
 - Never call `Date()` or `Date.now` in `EMinorCore`; use the injected clock, or take `now` as a parameter from the caller that owns the clock
+- `EMinorCore` never looks up the home directory or reads environment variables; callers pass `homeDirectory` in, so tests choose where files live and environment overrides stay in the CLI
 - Split text into lines only with `LineIterator` (`Line.swift`): it keeps each line's terminator and treats only LF and CRLF as breaks. Do not use `split(separator:)` or `components(separatedBy:)` for lines
 - Letter/number checks for tags and slugs go through `CharacterClass`, never `Character.isLetter` / `isNumber` directly
 

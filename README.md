@@ -6,7 +6,7 @@ A native macOS menu-bar app for quick markdown notes in a floating panel, script
 
 Early development. Neither the app nor the CLI exists yet.
 
-What exists: the `EMinorCore` Swift package, which reads and writes the note file format (frontmatter, metadata, body, title, tags, filename slugs) in memory. It does not touch the disk yet.
+What exists: the `EMinorCore` Swift package, which reads and writes the note file format (frontmatter, metadata, body, title, tags, filename slugs) in memory, and reads, validates and writes the settings file `~/.config/eminor/config.json` (see [`docs/spec/settings.md`](docs/spec/settings.md)). It does not read or write notes on disk yet.
 
 ## Build and test
 
