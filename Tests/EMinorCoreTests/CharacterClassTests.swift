@@ -45,4 +45,14 @@ struct CharacterClassTests {
     func othersAreNotLettersOrNumbers(character: Character) {
         #expect(!CharacterClass.isLetterOrNumber(character))
     }
+
+    @Test(arguments: Array("0123456789".unicodeScalars))
+    func asciiDigitsAreDigits(scalar: Unicode.Scalar) {
+        #expect(CharacterClass.isASCIIDigit(scalar))
+    }
+
+    @Test(arguments: ["/", ":", "a", "O", " ", "\u{663}", "\u{FF11}", "\u{2075}", "\u{BD}"] as [Unicode.Scalar])
+    func otherScalarsAreNotASCIIDigits(scalar: Unicode.Scalar) {
+        #expect(!CharacterClass.isASCIIDigit(scalar))
+    }
 }

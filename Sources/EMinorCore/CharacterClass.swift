@@ -1,4 +1,4 @@
-/// Classifies user-perceived characters for tags and filename slugs.
+/// Classifies characters for tags, filename slugs and setting values.
 enum CharacterClass {
     /// Whether `character` counts as a letter or a number.
     ///
@@ -9,6 +9,11 @@ enum CharacterClass {
             return false
         }
         return !character.unicodeScalars.contains(where: isEmojiMarker)
+    }
+
+    /// Whether `scalar` is an ASCII digit, `0` to `9`. Digits of other scripts do not count.
+    static func isASCIIDigit(_ scalar: Unicode.Scalar) -> Bool {
+        ("0"..."9").contains(scalar)
     }
 
     private static func isEmojiMarker(_ scalar: Unicode.Scalar) -> Bool {
