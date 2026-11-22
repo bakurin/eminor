@@ -24,7 +24,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 ## D4. Identity is a UUIDv7 in frontmatter
 
-- **Decision:** `id` frontmatter key holds a UUIDv7; the filename is a human-readable slug
+- **Decision:** `id` frontmatter key holds a UUIDv7 (any UUID is accepted on read, see D21); the filename is a human-readable slug
 - **Why:** filenames stay readable in Finder and the iOS Files app; notes can be renamed and moved without breaking references; v7 sorts by creation time
 - **Rejected:** UUID as filename (unreadable on iOS), filename as identity (renames break references)
 
@@ -88,6 +88,12 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** `rm` and `⌘⌫` move the note to `<root>/.trash/`
 - **Why:** the CLI makes bulk changes easy; mistakes must be recoverable
 
+## D16. Name: E Minor
+
+- **Decision:** display name "E Minor", CLI `eminor`, bundle ID `app.eminor.EMinor`, domain `eminor.app`
+- **Why:** "minor notes" pun; exact-match `.app` domain was available
+- **Rejected:** Fermata, Segno, Clefnote, Bagatelle, Perch, Aside, Tack, Floatmark
+
 ## D17. Settings live in one JSON file; the Settings window edits it
 
 - **Decision:** `~/.config/eminor/config.json` is the only store for user settings. The app has a standard Settings window (`⌘,`) that reads and writes this file and reloads it live. UI state (panel frame, last note) stays in `UserDefaults`
@@ -99,8 +105,35 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** `EMINOR_DIR`, `EMINOR_SOCKET`, `--dir`, `--socket` override settings for one CLI invocation and never affect the app. `XDG_CONFIG_HOME` is not honoured
 - **Why:** apps launched from Finder or at login do not receive shell environment variables; honouring them in some launches would make the app and the CLI silently disagree
 
-## D16. Name: E Minor
+## D19. Line-ending style is preserved
 
-- **Decision:** display name "E Minor", CLI `eminor`, bundle ID `app.eminor.EMinor`, domain `eminor.app`
-- **Why:** "minor notes" pun; exact-match `.app` domain was available
-- **Rejected:** Fermata, Segno, Clefnote, Bagatelle, Perch, Aside, Tack, Floatmark
+- **Decision:** unchanged frontmatter lines keep their original line breaks; added or rewritten lines, and a newly written body, use the file's style (taken from its first line break); new files use LF. Only LF and CRLF are line breaks
+- **Trade-off:** editing the body of a file with mixed line endings rewrites all body line breaks in the file's style. Mixed files are rare, and tracking unchanged body lines would complicate the editor contract
+- **Why:** normalising a CRLF file to LF on its first save changes every line, which is noise in git diffs and other tools
+- **Rejected:** always writing LF
+
+## D20. Frontmatter is edited in place
+
+- **Decision:** entries keep their original text and position; only changed known keys are rewritten; missing known keys are inserted in canonical order; an unmodified note round-trips byte for byte
+- **Why:** saving a note written by Obsidian or by hand must not reorder keys, reformat lists or move comments
+- **Rejected:** regenerating the block with known keys first (simpler writer, noisy diffs)
+
+## D21. Readers accept any UUID version as `id`
+
+- **Decision:** our tools generate UUIDv7, but an `id` holding any valid UUID (any version, either case) is accepted as is
+- **Why:** treating a v4 `id` written by another tool as invalid frontmatter would lock the note's metadata for no real benefit
+
+## D22. Lenient reading of other tools' frontmatter
+
+- **Decision:** readers accept Obsidian-style forms: comma- or space-separated scalar `tags`, relaxed timestamps (space or `T`, optional seconds, date only), property names with spaces and non-ASCII letters, trailing comments and YAML empty values (`""`, `~`, `null`, `[]`) on known keys, and duplicate tags. Empty known keys count as missing and are filled in place. Lenient values are kept verbatim until changed
+- **Why:** strict parsing would mark many real-world notes invalid and lock their metadata
+
+## D23. Every save sets `updated`
+
+- **Decision:** any save by our tools, including tag-only changes, sets `updated`
+- **Why:** the file's modification time changes on every save anyway, and effective `updated` is the later of the two, so skipping the frontmatter field would gain nothing
+
+## D24. Character classes are per grapheme cluster
+
+- **Decision:** tag validation and slug generation classify user-perceived characters (Swift `Character`), not Unicode scalars
+- **Why:** scalar-based checks reject combining marks, which breaks decomposed Latin text and scripts such as Devanagari
