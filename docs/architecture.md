@@ -12,7 +12,7 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
-| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `NoteStore` protocol and `FolderStore`, in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
+| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
 | `EMinorCoreApple` | Folder watching (FSEvents), `NSFileCoordinator`-backed file access, iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
 | `EMinorCLIKit` | ArgumentParser command tree, output formatting, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
@@ -20,8 +20,24 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 `EMinorCore` never imports AppKit, UIKit, Combine, CryptoKit, `NSFileCoordinator` or `NSFileVersion`. Platform-specific behaviour enters through protocols:
 
-- `FileAccessCoordinating`: wraps every note read and write. Default is a pass-through; the Apple layer wraps it in `NSFileCoordinator`
-- `Clock` / `now` provider: owned by the store and the app; value types in `EMinorCore` (`NoteDocument`, `NoteID`, `Slug`) take `now` and the random source as parameters, so tests control time and randomness
+- `FileAccessCoordinating`: wraps every read, write and move of a note file. Default is a pass-through (`PassThroughFileAccess`); the Apple layer wraps it in `NSFileCoordinator`
+- `Clock` / `now` provider: owned by the store and the app; the store takes `now`, the local `timeZone` and the random source in its initialiser, and value types in `EMinorCore` (`NoteDocument`, `NoteID`, `Slug`) take them as parameters, so tests control time and randomness
+
+There is no store protocol: `FolderStore` is the only store, and tests run it against temporary directories. A protocol is introduced together with a second store implementation.
+
+## Folder store
+
+`FolderStore` owns one notes root. It scans the root into an in-memory index of `NoteSummary` values (path, owned `id`, title, tags, effective dates) and loads, saves, creates, moves and trashes notes. It resolves the root's symbolic links once, never follows a symbolic link inside the root, and resolves every incoming path against directory listings, so a path spelled differently from the disk (case, Unicode normalisation) names the file on disk and never creates a second index entry. "A file exists" means a byte-identical directory entry, never `fileExists`, which ignores case on APFS.
+
+File primitives, from Foundation only so they build on Linux:
+
+- **Replace:** write a temporary file `.eminor-<random>.tmp` in the replacement directory `FileManager` offers for the target (outside the root), then `replaceItemAt`. When that directory would be inside the root, the temporary file goes next to the target instead
+- **Claim a new name:** inside one coordinated write on the candidate, create an empty placeholder exclusively (`O_CREAT | O_EXCL`), check that it is still empty, and replace it with the content. A taken name, or a placeholder another writer has filled, moves on to the next suffix
+- **Move without replacing:** check the target folder for a clashing name (case- and normalisation-insensitive), then rename with `moveItem` inside one coordinated move. `moveItem` refuses an existing destination, and a rename keeps the file's identity for sync providers and file presenters. A case- or normalisation-only rename that the volume reports as an existing name goes through a hidden `.eminor-<random>.tmp` name in the same folder (see D27). Trash uses the same rename but walks the suffix candidates instead of failing on a taken name
+
+`save` serialises the note first and returns without touching the disk when the bytes equal the bytes last read or written. Otherwise reading the file, comparing it with those bytes and replacing it all run inside one `coordinateWriting` block: different bytes are a `conflict`, a missing file is `notFound`, and nothing is written in either case.
+
+Duplicate IDs are settled by the index: one comparator (effective `created`, then birth time, then path) picks the owner on the first scan and whenever an owner leaves the index or loses its `id`; otherwise an owner keeps its `id` for the session. A newly seen or saved path takes over the owner's entry only when it is the same file (same volume and file number), as after a rename the index has not seen yet; a copy never does. A save assigns a new `id` only when the index says another file owns the note's `id`.
 
 ## Data flow
 
@@ -52,7 +68,7 @@ eminor → socket client → eminor.sock → ControlServer (app) → panel shows
 **External change** (iPhone edit synced by iCloud, another editor)
 
 ```
-iCloud / other app → file changes → FSEvents → FolderStore re-reads → index updated
+iCloud / other app → file changes → FSEvents → FolderStore.refresh (added paths before removed ones) → index updated
                                                 → open note clean: reload
                                                 → open note dirty: conflict policy
 ```
@@ -60,7 +76,7 @@ iCloud / other app → file changes → FSEvents → FolderStore re-reads → in
 ## Concurrency model
 
 - Swift 6 language mode with strict concurrency checking
-- `FolderStore` is an `actor`: all file operations and index mutations are serialised per store
+- `FolderStore` is an `actor`: all file operations and index mutations are serialised per store. File I/O is synchronous `FileManager` work inside the actor, so it never runs on the main actor
 - UI lives on the `@MainActor`. The editor calls the store asynchronously and never blocks the main thread on disk or iCloud
 - `ControlServer` accepts connections on a background task and hops to the `@MainActor` for UI commands
 
@@ -68,9 +84,10 @@ iCloud / other app → file changes → FSEvents → FolderStore re-reads → in
 
 The app and the CLI are separate processes writing the same folder. Safety comes from the file system, not from locking:
 
-- New files are claimed atomically (`O_EXCL` / `link()`), so two processes cannot create the same filename
+- New files are claimed with an exclusive empty placeholder (`O_CREAT | O_EXCL`) that is filled only while still empty, so two processes cannot create the same filename
 - Content writes are atomic replaces, so readers never see partial files
-- Before overwriting, the store compares the file on disk with what it loaded; a mismatch triggers the conflict policy instead of a blind overwrite
+- Before overwriting, the store compares the file on disk with what it loaded, inside the same coordinated write as the replace; a mismatch triggers the conflict policy instead of a blind overwrite. Without file coordination a small window between comparison and replace remains
+- Moves are renames that refuse an existing destination, so a move never replaces another file
 
 ## Configuration
 

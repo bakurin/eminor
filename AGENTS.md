@@ -35,7 +35,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - `EMinorCore` is Foundation-only and must build on Linux. Platform specifics enter through protocols (`FileAccessCoordinating`, clock)
 - Never lose text: conflicting versions become sibling conflict notes
 - Never rewrite a file only because it was read
-- Writes are atomic, with temp files outside the notes root
+- Writes are atomic: partially written content never appears under a note's name. Temporary files go outside the notes root where the platform allows; when they must be inside it, they are named `.eminor-<random>.tmp` so scanners skip them (see `docs/decisions.md` D27)
 - Identity is the frontmatter `id` (UUIDv7); refs match its suffix, never its prefix
 - Unknown frontmatter keys are preserved byte for byte
 
@@ -135,13 +135,18 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - Swift Testing (`@Test`, `#expect`). Table-driven tests are parameterized tests: `@Test(arguments: [...])`
 - Assert string output where bytes or normalisation matter (round trips, serialisation, bodies, slugs, tag names) with `expectSameBytes`; `String ==` treats canonically equivalent strings as equal
-- Test files mirror source files: `FolderStore.swift` → `FolderStoreTests.swift`. Test names describe behaviour
+- Test files mirror source files: `NotePath.swift` → `NotePathTests.swift`. A large type's tests may be split by area as `<Type><Area>Tests.swift` (`FolderStoreSaveTests.swift`). Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
 - Randomness comes from the seeded `SeededGenerator`; it and `expectSameBytes` live in `Tests/EMinorCoreTests/TestSupport.swift`
 - Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
-- File system tests run against temporary directories, never against the real config or notes folder
+- File system tests run against temporary directories, never against the real config or notes folder. Use `withTemporaryRoot { root in … }` from `TestSupport.swift`: it gives each test its own symlink-resolved directory and removes it afterwards
+- File coordination is checked with `RecordingFileAccess`, a `FileAccessCoordinating` fake that records every coordinated read, write and move and can run a hook inside the block to act as another writer. Fakes shared across threads guard their state with `Mutex` from `Synchronization`, not `@unchecked Sendable`
+- Cross-process behaviour (the CLI and the app on one folder) is tested with two `FolderStore` instances on the same root; concurrent work runs in a `TaskGroup`
+- Tests that depend on the file system's case sensitivity check `isTemporaryVolumeCaseSensitive` at runtime (`@Test(.enabled(if: …))`). Collision tests assert the store's own case- and normalisation-insensitive check, so they pass on any volume
+- Foundation on Apple platforms stores created file names decomposed (NFD); fixtures that need an exact NFC or NFD name are created with POSIX `open` / `mkdir`
+- Tests that rely on Darwin-only file system behaviour (birth time through `.creationDate`, BSD file flags such as `.immutable`) are wrapped in `#if canImport(Darwin)`; tests that rely on permissions being enforced skip themselves when run as the superuser (`@Test(.enabled(if: getuid() != 0))`)
 - No network access in tests
 - Every bug fix comes with a test that fails without the fix
 - Cover success and failure paths; spec examples (slugs, frontmatter, refs, protocol messages) are good test cases
