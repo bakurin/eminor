@@ -1,4 +1,8 @@
+import Foundation
+import Synchronization
 import Testing
+
+@testable import EMinorCore
 
 // `String ==` treats canonically equivalent strings as equal, which hides normalisation and byte-level differences
 func expectSameBytes(
@@ -24,4 +28,115 @@ struct SeededGenerator: RandomNumberGenerator {
         value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
         return value ^ (value >> 31)
     }
+}
+
+// Every file system test gets its own directory, so tests never touch the real notes folder and can run in parallel
+func withTemporaryRoot<T>(
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: (URL) async throws -> T
+) async throws -> T {
+    let fileManager = FileManager.default
+    let directory = fileManager.temporaryDirectory.appending(component: "eminor-tests-\(UUID().uuidString)")
+    try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+    defer {
+        // A leftover directory in the system temporary folder does not affect other tests
+        try? fileManager.removeItem(at: directory)
+    }
+    return try await body(directory.resolvingSymlinksInPath())
+}
+
+// Some behaviour (two names differing only in case) exists only on case-sensitive volumes
+let isTemporaryVolumeCaseSensitive: Bool = {
+    let fileManager = FileManager.default
+    let directory = fileManager.temporaryDirectory.appending(component: "eminor-case-\(UUID().uuidString)")
+    defer {
+        // A leftover directory in the system temporary folder does not affect other tests
+        try? fileManager.removeItem(at: directory)
+    }
+    // Failing to create the probe means file system tests fail anyway; reporting case-insensitive skips the rest
+    guard (try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)) != nil,
+        fileManager.createFile(atPath: directory.appending(component: "a").path, contents: Data())
+    else {
+        return false
+    }
+    return !fileManager.fileExists(atPath: directory.appending(component: "A").path)
+}()
+
+final class RecordingFileAccess: FileAccessCoordinating {
+    enum Access: Equatable, Sendable {
+        case reading(String)
+        case writing(String)
+        case moving(String, String)
+    }
+
+    private struct State {
+        var accesses: [Access] = []
+        var hook: (@Sendable (Access) -> Void)?
+    }
+
+    private let state = Mutex(State())
+
+    var accesses: [Access] {
+        state.withLock { $0.accesses }
+    }
+
+    // The hook runs inside every coordinated block before its body, as another writer would between a check and
+    // the access
+    func setHook(_ hook: (@Sendable (Access) -> Void)?) {
+        state.withLock { $0.hook = hook }
+    }
+
+    func coordinateReading<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+        enter(.reading(url.path))
+        return try body(url)
+    }
+
+    func coordinateWriting<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+        enter(.writing(url.path))
+        return try body(url)
+    }
+
+    func coordinateMoving<T>(
+        from source: URL,
+        to target: URL,
+        _ body: (URL, URL) throws(StoreError) -> T
+    ) throws(StoreError) -> T {
+        enter(.moving(source.path, target.path))
+        return try body(source, target)
+    }
+
+    private func enter(_ access: Access) {
+        let hook = state.withLock { state in
+            state.accesses.append(access)
+            return state.hook
+        }
+        hook?(access)
+    }
+}
+
+// A rename keeps the identity; a copy or a rewrite through a new file does not
+func fileIdentity(_ url: URL) throws -> FileIdentity {
+    try #require(try FileAttributes.read(at: url)?.identity)
+}
+
+// Sorted, so tests compare listings independently of the order the file system returns
+func entries(in folder: URL) throws -> [String] {
+    try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+}
+
+// Creates missing folders. An explicit modification time keeps effective dates independent of the wall clock
+@discardableResult
+func writeNoteFile(_ relativePath: String, _ data: Data, in root: URL, modified: Date? = nil) throws -> URL {
+    let file = root.appending(path: relativePath, directoryHint: .notDirectory)
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try data.write(to: file)
+    if let modified {
+        try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: file.path)
+    }
+    return file
+}
+
+@discardableResult
+func writeNoteFile(_ relativePath: String, _ text: String, in root: URL, modified: Date? = nil) throws -> URL {
+    try writeNoteFile(relativePath, Data(text.utf8), in: root, modified: modified)
 }
