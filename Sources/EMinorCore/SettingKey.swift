@@ -1,0 +1,9 @@
+/// A setting stored in the config file; the raw value is its JSON key.
+public enum SettingKey: String, CaseIterable, Sendable {
+    case notesDirectory = "notesDir"
+    case hotkey
+    case appearance
+    case fontSize
+    case hideOnDeactivate
+    case editorFont
+}
