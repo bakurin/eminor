@@ -4,6 +4,7 @@
 # Personal Claude Code instructions and settings
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/worktrees
 
 # SwiftPM
 .build/
