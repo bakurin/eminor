@@ -1,0 +1,35 @@
+import Foundation
+
+/// Why a folder store operation failed.
+///
+/// Messages and reasons never contain note content or titles.
+public enum StoreError: Error, Equatable, Sendable {
+    /// The path is not a valid root-relative note path.
+    case invalidPath(String)
+    /// No note exists at the path.
+    case notFound(NotePath)
+    /// A note with a clashing name already exists at the target path.
+    case nameTaken(NotePath)
+    /// The file changed on disk since it was last read; nothing was written.
+    case conflict(NotePath)
+    /// The file is not valid UTF-8; it can be listed but is never read as a note or written.
+    case invalidEncoding(NotePath)
+    /// A file system operation failed; `reason` names the operation.
+    case io(URL, reason: String)
+
+    /// The stable error code from the CLI and control protocol specs.
+    public var code: String {
+        switch self {
+        case .invalidPath:
+            "invalid_argument"
+        case .notFound:
+            "not_found"
+        case .nameTaken:
+            "name_taken"
+        case .conflict:
+            "conflict"
+        case .invalidEncoding, .io:
+            "io_error"
+        }
+    }
+}
