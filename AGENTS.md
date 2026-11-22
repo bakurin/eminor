@@ -1,0 +1,146 @@
+# E Minor
+
+Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast Notes-like), scriptable through the `eminor` CLI. Notes are plain `.md` files in a user-chosen folder (iCloud Drive by default).
+
+## Process
+
+- Work proceeds one spec at a time: review the spec, resolve its open questions, plan it in `docs/plans/`, implement
+- Dependencies are limited to `swift-markdown` and `swift-argument-parser`. Adding another package needs maintainer approval
+- Do not install tools or system packages; ask the maintainer
+- A change to behaviour defined in `docs/spec/` updates the spec in the same change. An incompatible change bumps the spec version and adds an entry to `docs/decisions.md`
+
+## Design documents
+
+`docs/` is the source of truth; keep it in sync with the code. Start at `docs/README.md`.
+
+- `docs/vision.md`: goals, non-goals, MVP scope
+- `docs/architecture.md`: modules, data flow, concurrency
+- `docs/decisions.md`: decision log (append new decisions, mark superseded ones)
+- `docs/spec/`: file format, settings, CLI, control protocol, app, sync and conflicts
+
+## Naming
+
+| Thing                  | Name                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| Display name           | E Minor                                                                                |
+| App bundle / bundle ID | `EMinor.app` / `app.eminor.EMinor`                                                     |
+| CLI                    | `eminor`                                                                               |
+| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app) |
+| Config                 | `~/.config/eminor/config.json`                                                         |
+| Socket                 | `~/Library/Application Support/EMinor/eminor.sock`                                     |
+| Env overrides          | `EMINOR_DIR`, `EMINOR_SOCKET` (CLI only)                                               |
+
+## Invariants that must never be broken
+
+- `EMinorCore` is Foundation-only and must build on Linux. Platform specifics enter through protocols (`FileAccessCoordinating`, clock)
+- Never lose text: conflicting versions become sibling conflict notes
+- Never rewrite a file only because it was read
+- Writes are atomic, with temp files outside the notes root
+- Identity is the frontmatter `id` (UUIDv7); refs match its suffix, never its prefix
+- Unknown frontmatter keys are preserved byte for byte
+
+## Constraints and limitations
+
+- **Platforms:** the app targets macOS 26+. `EMinorCore` targets macOS, iOS and Linux; `EMinorCoreApple` macOS and iOS; the CLI macOS (Linux later)
+- **No network:** the app and the CLI make no network requests and collect no telemetry. Sync is the file system's job
+- **No sandbox, no App Store APIs:** distribution is personal and locally signed (see `docs/decisions.md` D3). Do not add entitlements, iCloud containers or App Store-only APIs
+- **No storyboards or XIBs:** UI is built in code. SwiftUI for the switcher and the Settings window; AppKit for the panel and the editor
+- **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core
+- **Scale:** design for thousands of notes and notes up to a few MB. No file I/O and no markdown parsing of the whole folder on the main actor
+- **Privacy:** never log note content or titles. Paths in logs use `privacy: .private`
+
+## Code style
+
+### Formatting
+
+- `swift format` (bundled with the Swift toolchain) with the repository's `.swift-format`: 4-space indentation, 120-column lines
+- `swift format lint --strict --recursive Sources Tests` must pass. Format with `swift format --in-place --recursive Sources Tests`
+
+### Files and structure
+
+- One primary type per file, named after the type (`FolderStore.swift`). Protocol conformances in extensions, in the same file or in `Type+Protocol.swift` when large
+- Order inside a type: properties, initialisers, public API, private helpers
+- Keep files focused; split a file when it mixes unrelated responsibilities, not when it reaches a line count
+
+### Naming
+
+- Follow the [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/): clarity at the point of use, no abbreviations except well-known ones (`URL`, `ID`, `UUID`, `JSON`)
+- Acronyms are uniformly cased: `noteID`, `NoteID`, `urlString`, `JSONEncoder`
+- Do not shadow imported module names, standard library or Foundation types, or variables from an outer scope
+- Boolean properties read as assertions: `isDirty`, `hasFrontmatter`
+
+### Types and access control
+
+- Prefer `struct` and `enum`. Use `actor` for shared mutable state, `final class` when reference semantics or AppKit subclassing require it
+- Default to the narrowest access level: `private` helpers, `internal` by default, `public` only for a module's intended API
+- No global mutable state and no singletons. Dependencies (store, file access coordinator, clock, random source) are passed through initialisers
+
+### Safety
+
+- No `!` force unwraps, `try!`, `as!` or implicitly unwrapped optionals outside tests
+- `fatalError` and `precondition` only for programmer errors that cannot be triggered by user data, files on disk or external input, with a message
+- Index strings through `String.Index`, never by integer offsets. Conversion between `String` ranges and UTF-16 `NSRange` lives in one helper and nowhere else
+- Use `URL` for file paths, not `String`. `~` is expanded only where configuration is read
+- Never call `Date()` or `Date.now` in `EMinorCore`; use the injected clock
+
+### Errors
+
+- Each module defines its error types as enums conforming to `Error`. Errors that reach the CLI or the control protocol map to the stable error codes in the specs (`not_found`, `name_taken`, …)
+- Do not swallow errors. `try?` only where failure is an expected outcome, with a comment explaining why
+- User-facing messages say what happened and what to do; they never expose stack traces or internal type names
+
+### Concurrency
+
+- Swift 6 language mode with complete strict concurrency checking; the build has no concurrency warnings
+- `@MainActor` for UI. File and index work happens in actors off the main actor
+- No `@unchecked Sendable`, `nonisolated(unsafe)` or `Task.detached` without a comment explaining why it is safe
+- No `DispatchQueue` in new code, except to bridge callback-based system APIs (FSEvents, sockets) into `async` code at the edge
+- Long-running work checks for cancellation
+
+### Logging and output
+
+- Apple targets log with `os.Logger`, subsystem `app.eminor.EMinor`, one category per area (`store`, `control`, `editor`, …)
+- `EMinorCore` does not log; it returns errors and results
+- `print` only in the CLI's output layer. CLI results go to stdout, diagnostics to stderr
+
+### Comments
+
+- Code should explain itself; comment only complex or tricky areas
+- Comments answer **why**, not what
+- Comments must not describe the implementation details of an abstraction being used
+- No retrospective comments ("previously", "now uses", "changed from"); comments describe the code as it is
+- Put a space after `//` and do not end the comment with a period
+- `///` documentation comments are allowed on the `public` API of `EMinorCore`, because other frontends consume it. They describe the contract (behaviour, errors, invariants), not the implementation
+
+### App UI
+
+- UI code never touches the file system directly; it goes through the store
+- User-facing strings use `String(localized:)`, English only for now
+- Respect system settings: light/dark appearance, Reduce Motion, accessibility labels on controls without text
+
+## Build and test
+
+- Requires full Xcode (license accepted) and XcodeGen
+- Target macOS 26+, Swift 6 language mode with strict concurrency
+- Swift package (`Package.swift`): `swift build`, `swift test`
+- App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
+- Local signing only, no paid developer account
+- Before considering a change done: `swift build`, `swift test` and the format lint pass, and the app builds when app code changed
+
+## Testing conventions
+
+- Swift Testing (`@Test`, `#expect`). Table-driven tests are parameterized tests: `@Test(arguments: [...])`
+- Test files mirror source files: `FolderStore.swift` → `FolderStoreTests.swift`. Test names describe behaviour
+- Time-dependent code takes an injected clock/`now` provider; tests never sleep
+- Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
+- File system tests run against temporary directories, never against the real config or notes folder
+- No network access in tests
+- Every bug fix comes with a test that fails without the fix
+- Cover success and failure paths; spec examples (slugs, frontmatter, refs, protocol messages) are good test cases
+- App UI is verified by a manual checklist
+
+## Commits
+
+- Small, focused commits. Do not mix refactoring with behaviour changes
+- Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
+- Subject in the imperative mood, at most 72 characters; the body explains why when it is not obvious

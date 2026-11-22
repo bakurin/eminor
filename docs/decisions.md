@@ -1,0 +1,106 @@
+# Decision log
+
+Each entry records what was decided, why, and what was rejected. New decisions are appended; superseded ones are marked, not deleted.
+
+## D1. Storage is a folder of plain markdown files
+
+- **Decision:** one `.md` file per note in a user-chosen folder. iCloud Drive is suggested for sync
+- **Why:** any app and device can read the notes; git and Obsidian become "just another folder"; no lock-in
+- **Rejected:**
+  - Apple Notes: no public API (AppleScript only, slow), stores HTML so markdown does not survive a round trip, no reliable change notifications
+  - SwiftData/CloudKit: needs our own iOS app to read the notes, data is opaque to other tools
+
+## D2. User-picked folder instead of an app-owned iCloud container
+
+- **Decision:** the user picks any folder, typically `iCloud Drive/Notes`
+- **Why:** no paid developer account or iCloud entitlement needed; every iOS app can see the folder; the same mechanism covers Obsidian vaults and git repositories
+- **Rejected:** app-owned ubiquity container (`iCloud.app.eminor`): entitlement, paid account, extra setup to surface in the Files app
+
+## D3. Personal distribution, no sandbox
+
+- **Decision:** locally signed app for personal use
+- **Why:** no paid account, no sandbox constraints on folders and sockets
+- **Consequence:** moving to the App Store later requires sandboxing, security-scoped bookmarks for the notes folder and a different socket location
+
+## D4. Identity is a UUIDv7 in frontmatter
+
+- **Decision:** `id` frontmatter key holds a UUIDv7; the filename is a human-readable slug
+- **Why:** filenames stay readable in Finder and the iOS Files app; notes can be renamed and moved without breaking references; v7 sorts by creation time
+- **Rejected:** UUID as filename (unreadable on iOS), filename as identity (renames break references)
+
+## D5. Note refs use the UUID suffix, not prefix
+
+- **Decision:** short IDs are the last 8 hex chars; refs match a unique suffix (≥4 chars)
+- **Why:** a UUIDv7 starts with a millisecond timestamp, so notes created within ~50 days share their first 4 hex chars and notes from the same minute share the first 8. The tail is random
+
+## D6. Filenames are fixed at creation
+
+- **Decision:** slug of the title at creation time, never renamed automatically. `eminor note mv` renames explicitly
+- **Why:** automatic renames on title edits cause sync churn and break links from other apps
+
+## D7. Never rewrite a file only because it was read
+
+- **Decision:** files without an `id`, or with outdated metadata, are only updated when our tools save them for another reason (or by `eminor doctor --fix`)
+- **Why:** silently rewriting files that another device may be editing creates iCloud conflict copies
+
+## D8. Frontmatter hidden in the editor
+
+- **Decision:** the editor shows only the body; tags are edited through the switcher or the CLI; `id` and dates are managed automatically
+- **Rejected:** dimmed editable YAML (easy to corrupt `id` and dates), collapsible header (more UI for little gain)
+
+## D9. Restricted YAML subset, no YAML library
+
+- **Decision:** parse flat `key: scalar` and string lists only; preserve everything else verbatim
+- **Why:** covers Obsidian-style metadata, avoids a dependency, guarantees byte-exact round trips of keys we do not understand
+
+## D10. Native editor: NSTextView (TextKit 2) plus own styler
+
+- **Decision:** the markdown source stays the text; `MarkdownStyler` (in `EMinorCore`, using `swift-markdown`) produces style spans that the app maps to fonts and colours. Markers are dimmed, not hidden
+- **Rejected:**
+  - SwiftUI `TextEditor` with `AttributedString`: built for rich text, restyling markdown as you type fights the cursor
+  - `WKWebView` with CodeMirror: not native, JS bundle and bridge to maintain
+  - Hidden markers (Obsidian live preview): complex cursor behaviour, a project of its own
+
+## D11. Hybrid CLI
+
+- **Decision:** data commands go through `EMinorCore` directly on the folder; UI commands go to the app over a Unix socket
+- **Why:** automation works without the app running (and later on Linux); the app must handle external changes anyway because of iCloud, so direct writes add no new problem
+- **Rejected:** routing everything through the app (agterm-style): requires the app to be running, CLI useless off macOS
+
+## D12. Control protocol: one JSON request per connection over a Unix socket
+
+- **Decision:** newline-terminated JSON request, one response, close. Modelled after agterm
+- **Why:** trivial to implement in any language, easy to debug with `nc -U`, no long-lived connection state
+
+## D13. Global hotkey via Carbon `RegisterEventHotKey`, default `⌃⌥N`
+
+- **Decision:** no dependency; the shortcut is configured in `config.json`
+- **Why:** `⌥⌘N` is Finder's "New Smart Folder" and a global hotkey would take it over everywhere
+- **Rejected:** `KeyboardShortcuts` package. The Settings window gets its own small shortcut recorder instead (see D17)
+
+## D14. Never lose text
+
+- **Decision:** when an external change collides with unsaved edits, or iCloud reports conflict versions, the other version is saved as a sibling conflict note
+- **Why:** a duplicate note is an annoyance; a lost note is a bug
+
+## D15. Delete moves to `.trash/`
+
+- **Decision:** `rm` and `⌘⌫` move the note to `<root>/.trash/`
+- **Why:** the CLI makes bulk changes easy; mistakes must be recoverable
+
+## D17. Settings live in one JSON file; the Settings window edits it
+
+- **Decision:** `~/.config/eminor/config.json` is the only store for user settings. The app has a standard Settings window (`⌘,`) that reads and writes this file and reloads it live. UI state (panel frame, last note) stays in `UserDefaults`
+- **Why:** the CLI, scripts and dotfiles can manage settings; one source of truth; works on Linux
+- **Rejected:** `UserDefaults` for settings (invisible to the CLI on Linux, two sources of truth), config file without a Settings window (not what Mac users expect)
+
+## D18. Environment variables and flags apply to the CLI only
+
+- **Decision:** `EMINOR_DIR`, `EMINOR_SOCKET`, `--dir`, `--socket` override settings for one CLI invocation and never affect the app. `XDG_CONFIG_HOME` is not honoured
+- **Why:** apps launched from Finder or at login do not receive shell environment variables; honouring them in some launches would make the app and the CLI silently disagree
+
+## D16. Name: E Minor
+
+- **Decision:** display name "E Minor", CLI `eminor`, bundle ID `app.eminor.EMinor`, domain `eminor.app`
+- **Why:** "minor notes" pun; exact-match `.app` domain was available
+- **Rejected:** Fermata, Segno, Clefnote, Bagatelle, Perch, Aside, Tack, Floatmark

@@ -1,0 +1,70 @@
+# Sync and conflicts — v1
+
+Status: **Draft**. How E Minor behaves when files change underneath it. E Minor does not sync anything itself: iCloud Drive (or git, Dropbox, …) moves the files, and E Minor reacts to what appears on disk.
+
+**Guiding rule: never lose text.** When in doubt, keep both versions.
+
+## Sources of change
+
+| Source | Example |
+|---|---|
+| iCloud | An edit made on the iPhone is downloaded |
+| Another app | The note is edited in Obsidian or a text editor on the Mac |
+| The CLI | `eminor note append` while the app is open |
+| Another device offline | The same note edited on two devices without a connection |
+
+## Watching
+
+- The app watches the notes root recursively (FSEvents) and updates the index for created, changed, moved and deleted files
+- The open note is also registered as an `NSFilePresenter`, so iCloud and other coordinated writers notify the app directly
+- The CLI does not watch; it reads the current state on every command
+
+## Files not yet downloaded
+
+With "Optimize Mac Storage", iCloud can keep a file in the cloud only.
+
+- The index lists such a note using its filename as the title and asks iCloud to download it (`startDownloadingUbiquitousItem`)
+- Title, tags and dates fill in when the download completes
+- Opening such a note shows a "Downloading…" placeholder in the editor
+- Scanning never blocks waiting for the network
+
+## External change to the open note
+
+Before each save, and whenever a change notification arrives, the app compares the file on disk with the content it last loaded or saved.
+
+| Editor state | Disk changed? | Action |
+|---|---|---|
+| no unsaved edits | yes | Reload silently. Cursor position kept where possible |
+| unsaved edits | yes | Keep the editor text and save it. Save the disk version as a conflict note (see [file-format.md](file-format.md#conflict-notes)). Show a banner linking to it |
+| any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere — Restore / Discard". Restore writes it back at the same path |
+| any | file moved or renamed (same `id`) | Follow it silently |
+
+## iCloud conflict versions
+
+When the same file was changed on two devices, iCloud keeps one version as current and reports the others as unresolved conflict versions (`NSFileVersion`).
+
+- Each unresolved version is saved as a conflict note next to the original
+- The versions are then marked resolved so iCloud stops reporting them
+- The original keeps whatever iCloud chose as current
+
+## CLI and app writing at the same time
+
+Both use the same `FolderStore` rules:
+
+- creating files is atomic, so the same filename cannot be claimed twice
+- every content write compares the disk content with the last read; on a mismatch the CLI fails with `conflict` (exit 1) and the user retries, while the app applies the table above
+
+## Conflict notes
+
+- Named `<slug> (conflict YYYY-MM-DD HH-MM).md`, with a new `id` and `conflict-of: <original id>` in frontmatter
+- Listed by `eminor doctor` and shown with a badge in the switcher
+- Resolving is manual: merge what you need and move the conflict note to trash
+
+## Platforms without file coordination
+
+On Linux, or with other sync tools, there is no `NSFileCoordinator` or `NSFileVersion`. The content comparison before writes still prevents silent overwrites; tool-specific conflict files (for example Dropbox's "conflicted copy") simply appear as additional notes.
+
+## Open questions
+
+1. Should the app attempt automatic merging when the edits do not overlap (3-way merge against the last loaded version)?
+2. How long should a deleted-elsewhere note's banner stay before the text is discarded? (Proposal: until the user picks an option)
