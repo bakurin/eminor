@@ -151,6 +151,13 @@ public struct NoteDocument: Sendable {
         head = .valid(frontmatter)
     }
 
+    // Replaces the `id` of a note whose id another file owns; only the `id` line changes
+    mutating func assignNewID(_ newID: NoteID) throws(NoteEditError) {
+        var frontmatter = try editableFrontmatter()
+        frontmatter.setID(newID)
+        head = .valid(frontmatter)
+    }
+
     /// The note file's text.
     ///
     /// A note without frontmatter whose body would read back as frontmatter, or as starting with a byte-order mark

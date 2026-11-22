@@ -342,6 +342,46 @@ struct NoteDocumentTests {
         expectSameBytes(doc.serialized(), text)
     }
 
+    // MARK: - assignNewID
+
+    @Test(arguments: [
+        ("---\nid: \(idText) # copied\ncreated: 2024-01-01\nx-custom:  kept\n---\n\nbody", "\n"),
+        ("---\r\ntitle: Acme\r\nid: \(idText)\r\n---\r\nbody\r\n", "\r\n"),
+    ])
+    func assignNewIDRewritesOnlyTheIDLine(text: String, ending: String) throws {
+        let newID = try #require(NoteID("0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a78"))
+        var doc = NoteDocument(text: text)
+        try doc.assignNewID(newID)
+        let expected = text.replacingOccurrences(of: "id: \(Self.idText) # copied", with: "id: \(newID)")
+            .replacingOccurrences(of: "id: \(Self.idText)", with: "id: \(newID)")
+        expectSameBytes(doc.serialized(), expected)
+        #expect(doc.metadata.id == newID)
+        expectSameBytes(doc.body, NoteDocument(text: text).body)
+        #expect(doc.serialized().contains("id: \(newID)\(ending)"))
+    }
+
+    @Test func prepareForSaveAfterAssignNewIDKeepsTheNewIDAndCreated() throws {
+        let newID = try #require(NoteID("0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a78"))
+        var doc = NoteDocument(text: "---\nid: \(Self.idText)\ncreated: 2024-01-01T00:00:00Z\n---\nbody")
+        try doc.assignNewID(newID)
+        var random = SeededGenerator(seed: 1)
+        try doc.prepareForSave(now: Self.now, created: Self.effectiveCreated, random: &random)
+        expectSameBytes(
+            doc.serialized(),
+            "---\nid: \(newID)\ncreated: 2024-01-01T00:00:00Z\nupdated: \(Self.nowText)\n---\nbody"
+        )
+    }
+
+    @Test func assignNewIDRejectsInvalidFrontmatter() throws {
+        let text = "---\nid: nope\n---\n\nbody\n"
+        let newID = try #require(NoteID(Self.idText))
+        var doc = NoteDocument(text: text)
+        #expect(throws: NoteEditError.frontmatterInvalid) {
+            try doc.assignNewID(newID)
+        }
+        expectSameBytes(doc.serialized(), text)
+    }
+
     // MARK: - setTags
 
     @Test func setTagsRemovesDuplicatesKeepingTheFirstSpelling() throws {

@@ -124,6 +124,19 @@ func entries(in folder: URL) throws -> [String] {
     try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
 }
 
+// 2026-11-22T14:20:45Z
+let fixedStoreNow = Date(timeIntervalSince1970: 1_795_357_245)
+
+func makeStore(
+    root: URL,
+    fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+    now: @escaping @Sendable () -> Date = { fixedStoreNow },
+    timeZone: @escaping @Sendable () -> TimeZone = { TimeZone(secondsFromGMT: 3600) ?? .gmt },
+    seed: UInt64 = 1
+) -> FolderStore {
+    FolderStore(root: root, fileAccess: fileAccess, now: now, timeZone: timeZone, random: SeededGenerator(seed: seed))
+}
+
 // Creates missing folders. An explicit modification time keeps effective dates independent of the wall clock
 @discardableResult
 func writeNoteFile(_ relativePath: String, _ data: Data, in root: URL, modified: Date? = nil) throws -> URL {
