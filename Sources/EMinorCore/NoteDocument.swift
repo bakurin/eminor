@@ -1,0 +1,243 @@
+import Foundation
+
+/// A note file's text as an editable document: optional frontmatter and the body.
+///
+/// A document that was not modified serialises to exactly the text it was read from, and reading what was serialised
+/// gives back the same body and metadata. Edits change only what actually changed; new and rewritten lines use the
+/// file's line-ending style, taken from its first line break.
+public struct NoteDocument: Sendable {
+    public enum FrontmatterState: Sendable, Equatable {
+        case absent
+        case valid
+        /// The block is kept unchanged; metadata reads as empty and cannot be edited.
+        case invalid(FrontmatterError)
+    }
+
+    private enum Head: Sendable {
+        case absent
+        case valid(Frontmatter)
+        /// The raw block, including the separator line when it has one.
+        case invalid(FrontmatterError, text: String, hasSeparator: Bool)
+    }
+
+    private static let byteOrderMark: Unicode.Scalar = "\u{FEFF}"
+
+    private let hasByteOrderMark: Bool
+    private var head: Head
+    private let lineEnding: LineEnding
+    /// The body as serialised, with its original line breaks until it is assigned.
+    private var rawBody: String
+    /// `rawBody` with every line break as LF.
+    private var bodyText: String
+
+    /// Reads `text`. Never fails: text that is not valid frontmatter is body, and an invalid block is kept as is.
+    public init(text: String) {
+        var content = Substring(text)
+        hasByteOrderMark = text.unicodeScalars.first == Self.byteOrderMark
+        if hasByteOrderMark {
+            content = Substring(text.unicodeScalars.dropFirst())
+        }
+        lineEnding = LineEnding.style(of: content)
+
+        let bodyStart: String.Index
+        switch Frontmatter.parse(content) {
+        case .absent:
+            head = .absent
+            bodyStart = content.startIndex
+        case .valid(let frontmatter, let start):
+            head = .valid(frontmatter)
+            bodyStart = start
+        case .invalid(let error, let start, let hasSeparator):
+            head = .invalid(error, text: String(content[..<start]), hasSeparator: hasSeparator)
+            bodyStart = start
+        }
+        rawBody = String(content[bodyStart...])
+        bodyText = Self.withLFLineBreaks(rawBody)
+    }
+
+    public var frontmatterState: FrontmatterState {
+        switch head {
+        case .absent:
+            .absent
+        case .valid:
+            .valid
+        case .invalid(let error, _, _):
+            .invalid(error)
+        }
+    }
+
+    /// The known frontmatter values; empty unless the frontmatter is valid.
+    public var metadata: NoteMetadata {
+        guard case .valid(let frontmatter) = head else {
+            return .empty
+        }
+        return NoteMetadata(
+            id: frontmatter.id,
+            created: frontmatter.created,
+            updated: frontmatter.updated,
+            tags: frontmatter.tags
+        )
+    }
+
+    /// The text after the frontmatter and its separator line, with every line break shown as LF.
+    ///
+    /// Assigning text whose bytes equal the current body, as given or with its line breaks as LF, is not a change.
+    /// Canonically equivalent text in another Unicode normalisation is a change. An assigned body is written with the
+    /// file's line-ending style; every CRLF in it is a line break, so a lone CR that directly preceded a line break in
+    /// the file is not kept.
+    public var body: String {
+        get { bodyText }
+        set {
+            guard !newValue.utf8.elementsEqual(bodyText.utf8) else {
+                return
+            }
+            guard !Self.withLFLineBreaks(newValue).utf8.elementsEqual(bodyText.utf8) else {
+                return
+            }
+            rawBody = Self.replacingLineBreaks(in: newValue, with: lineEnding)
+            bodyText = Self.withLFLineBreaks(rawBody)
+        }
+    }
+
+    /// The first body line with text after removing leading `#` characters and surrounding whitespace, else
+    /// `fallback`.
+    public func title(fallback: String) -> String {
+        for line in LineIterator(Substring(bodyText)) {
+            let text = line.content.trimmingWhitespace().drop(while: { $0 == "#" }).trimmingWhitespace()
+            if !text.isEmpty {
+                return String(text)
+            }
+        }
+        return fallback
+    }
+
+    /// Writes `tags` to the frontmatter without duplicates, keeping the first spelling.
+    ///
+    /// Setting the same names, spelling and order is not a change. A note without frontmatter gets a new block,
+    /// unless `tags` is empty.
+    ///
+    /// - Throws: `NoteEditError.frontmatterInvalid` when the frontmatter is invalid; nothing is changed.
+    public mutating func setTags(_ tags: [Tag]) throws(NoteEditError) {
+        if case .absent = head, tags.isEmpty {
+            return
+        }
+        var frontmatter = try editableFrontmatter()
+        frontmatter.setTags(tags)
+        head = .valid(frontmatter)
+    }
+
+    /// Sets the metadata a save writes; call it only when the note was actually modified.
+    ///
+    /// `updated` is set to `now` truncated to whole seconds. A missing `id` gets a new UUIDv7 with that same moment
+    /// and bits from `random`. A missing `created` is set to `created`, or to `now` when that is `nil`. Existing `id`
+    /// and `created` values are kept. A note without frontmatter gets a new block.
+    ///
+    /// - Throws: `NoteEditError.frontmatterInvalid` when the frontmatter is invalid; nothing is changed, and
+    ///   `serialized()` still writes the block unchanged.
+    public mutating func prepareForSave(
+        now: Date,
+        created: Date?,
+        random: inout some RandomNumberGenerator
+    ) throws(NoteEditError) {
+        var frontmatter = try editableFrontmatter()
+        let moment = Timestamp.truncated(now)
+        if frontmatter.id == nil {
+            frontmatter.setID(NoteID.makeV7(at: moment, using: &random))
+        }
+        if frontmatter.created == nil {
+            frontmatter.setCreated(created ?? moment)
+        }
+        frontmatter.setUpdated(moment)
+        head = .valid(frontmatter)
+    }
+
+    /// The note file's text.
+    ///
+    /// A note without frontmatter whose body would read back as frontmatter, or as starting with a byte-order mark
+    /// the file does not have, is written with an empty frontmatter block before the body.
+    public func serialized() -> String {
+        let byteOrderMark = hasByteOrderMark ? String(Self.byteOrderMark) : ""
+        let headText: String
+        let hasSeparator: Bool
+        switch head {
+        case .absent:
+            guard bodyNeedsABlockInFront else {
+                return byteOrderMark + rawBody
+            }
+            headText = Frontmatter.makeEmpty(lineEnding: lineEnding).text
+            hasSeparator = true
+        case .valid(let frontmatter):
+            headText = frontmatter.text
+            hasSeparator = frontmatter.separator != nil
+        case .invalid(_, let text, let separator):
+            headText = text
+            hasSeparator = separator
+        }
+        var result = byteOrderMark + headText
+        if !rawBody.isEmpty {
+            // Keeps the block's last line from merging with the body
+            if headText.utf8.last != UInt8(ascii: "\n") {
+                result += lineEnding.text
+            }
+            // A blank first body line would otherwise be read back as the separator
+            if !hasSeparator, Self.startsWithBlankLine(rawBody) {
+                result += lineEnding.text
+            }
+        }
+        return result + rawBody
+    }
+
+    // Only an assigned body can be true here: text that was read as body never reads back as anything else
+    private var bodyNeedsABlockInFront: Bool {
+        if !hasByteOrderMark, rawBody.unicodeScalars.first == Self.byteOrderMark {
+            return true
+        }
+        if case .absent = Frontmatter.parse(Substring(rawBody)) {
+            return false
+        }
+        return true
+    }
+
+    private func editableFrontmatter() throws(NoteEditError) -> Frontmatter {
+        switch head {
+        case .absent:
+            .makeEmpty(lineEnding: lineEnding)
+        case .valid(let frontmatter):
+            frontmatter
+        case .invalid:
+            throw .frontmatterInvalid
+        }
+    }
+
+    private static func startsWithBlankLine(_ text: String) -> Bool {
+        var lines = LineIterator(Substring(text))
+        return lines.next()?.isBlank == true
+    }
+
+    private static func withLFLineBreaks(_ text: String) -> String {
+        replacingLineBreaks(in: text, with: .lf)
+    }
+
+    private static func replacingLineBreaks(in text: String, with ending: LineEnding) -> String {
+        if ending == .lf, !text.utf8.contains(UInt8(ascii: "\r")) {
+            return text
+        }
+        var result = ""
+        result.reserveCapacity(text.utf8.count)
+        for line in LineIterator(Substring(text)) {
+            result += line.content
+            if line.ending != nil {
+                result += ending.text
+            }
+        }
+        return result
+    }
+}
+
+extension StringProtocol {
+    fileprivate func trimmingWhitespace() -> SubSequence {
+        let start = firstIndex { !$0.isWhitespace } ?? endIndex
+        let end = lastIndex { !$0.isWhitespace }.map(index(after:)) ?? start
+        return self[start..<end]
+    }
+}
