@@ -45,7 +45,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - **No network:** the app and the CLI make no network requests and collect no telemetry. Sync is the file system's job
 - **No sandbox, no App Store APIs:** distribution is personal and locally signed (see `docs/decisions.md` D3). Do not add entitlements, iCloud containers or App Store-only APIs
 - **No storyboards or XIBs:** UI is built in code. SwiftUI for the switcher and the Settings window; AppKit for the panel and the editor
-- **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core
+- **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core. Timestamps go through `Timestamp`, not `DateFormatter` or `ISO8601DateFormatter`; NFC comes from `precomposedStringWithCanonicalMapping`; note bytes are decoded with `String(validating:as: UTF8.self)` (`String(data:encoding:)` strips a BOM on Darwin, `String(decoding:as:)` replaces invalid bytes)
 - **Scale:** design for thousands of notes and notes up to a few MB. No file I/O and no markdown parsing of the whole folder on the main actor
 - **Privacy:** never log note content or titles. Paths in logs use `privacy: .private`
 
@@ -73,7 +73,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - Prefer `struct` and `enum`. Use `actor` for shared mutable state, `final class` when reference semantics or AppKit subclassing require it
 - Default to the narrowest access level: `private` helpers, `internal` by default, `public` only for a module's intended API
-- No global mutable state and no singletons. Dependencies (store, file access coordinator, clock, random source) are passed through initialisers
+- No global mutable state and no singletons. Dependencies (store, file access coordinator, clock, random source) are passed through initialisers; value types in `EMinorCore` take `now` and `random: inout some RandomNumberGenerator` as parameters from the caller that owns them
 
 ### Safety
 
@@ -81,7 +81,9 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - `fatalError` and `precondition` only for programmer errors that cannot be triggered by user data, files on disk or external input, with a message
 - Index strings through `String.Index`, never by integer offsets. Conversion between `String` ranges and UTF-16 `NSRange` lives in one helper and nowhere else
 - Use `URL` for file paths, not `String`. `~` is expanded only where configuration is read
-- Never call `Date()` or `Date.now` in `EMinorCore`; use the injected clock
+- Never call `Date()` or `Date.now` in `EMinorCore`; use the injected clock, or take `now` as a parameter from the caller that owns the clock
+- Split text into lines only with `LineIterator` (`Line.swift`): it keeps each line's terminator and treats only LF and CRLF as breaks. Do not use `split(separator:)` or `components(separatedBy:)` for lines
+- Letter/number checks for tags and slugs go through `CharacterClass`, never `Character.isLetter` / `isNumber` directly
 
 ### Errors
 
@@ -125,13 +127,18 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Swift package (`Package.swift`): `swift build`, `swift test`
 - App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
 - Local signing only, no paid developer account
+- Every target in `Package.swift` sets `.treatAllWarnings(as: .error)`; any compiler warning fails the build
 - Before considering a change done: `swift build`, `swift test` and the format lint pass, and the app builds when app code changed
 
 ## Testing conventions
 
 - Swift Testing (`@Test`, `#expect`). Table-driven tests are parameterized tests: `@Test(arguments: [...])`
+- Assert string output where bytes or normalisation matter (round trips, serialisation, bodies, slugs, tag names) with `expectSameBytes`; `String ==` treats canonically equivalent strings as equal
 - Test files mirror source files: `FolderStore.swift` → `FolderStoreTests.swift`. Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
+- Randomness comes from the seeded `SeededGenerator`; it and `expectSameBytes` live in `Tests/EMinorCoreTests/TestSupport.swift`
+- Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
+- Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
 - File system tests run against temporary directories, never against the real config or notes folder
 - No network access in tests

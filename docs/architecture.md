@@ -12,7 +12,7 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
-| `EMinorCore` | `Note` model, `NoteStore` protocol and `FolderStore`, in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config loading | `swift-markdown` | macOS, iOS, Linux |
+| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `NoteStore` protocol and `FolderStore`, in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config loading | `swift-markdown` | macOS, iOS, Linux |
 | `EMinorCoreApple` | Folder watching (FSEvents), `NSFileCoordinator`-backed file access, iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
 | `EMinorCLIKit` | ArgumentParser command tree, output formatting, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
@@ -21,7 +21,7 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 `EMinorCore` never imports AppKit, UIKit, Combine, CryptoKit, `NSFileCoordinator` or `NSFileVersion`. Platform-specific behaviour enters through protocols:
 
 - `FileAccessCoordinating`: wraps every read and write. Default is a pass-through; the Apple layer wraps it in `NSFileCoordinator`
-- `Clock` / `now` provider: injected wherever time matters (timestamps, UUIDv7, debounce) so tests control time
+- `Clock` / `now` provider: owned by the store and the app; value types in `EMinorCore` (`NoteDocument`, `NoteID`, `Slug`) take `now` and the random source as parameters, so tests control time and randomness
 
 ## Data flow
 
