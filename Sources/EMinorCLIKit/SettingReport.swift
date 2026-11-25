@@ -19,8 +19,8 @@ struct SettingReport: Equatable {
         switch value {
         case .null:
             ""
-        case .string(let text):
-            text
+        case .string(let string):
+            string
         case .bool, .integer, .double, .array, .object:
             String(Output.encoded(value).dropLast())
         }

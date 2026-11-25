@@ -26,14 +26,14 @@ struct NotesRoot: Sendable {
         if let root = try override(options, context: context) {
             return root
         }
-        guard let directory = try Settings.load(in: context, output: output).notesDirectory else {
+        guard let notesDirectory = try Settings.load(in: context, output: output).notesDirectory else {
             throw CLIError(
                 code: .noNotesRoot,
                 message: "no notes folder is set; pass --dir PATH, set \(environmentVariable), "
                     + "or run 'eminor config set notesDir PATH'"
             )
         }
-        return NotesRoot(url: directory, source: .file)
+        return NotesRoot(url: notesDirectory, source: .file)
     }
 
     // The root named by `--dir` or `EMINOR_DIR`, found without reading the config file
@@ -50,12 +50,12 @@ struct NotesRoot: Sendable {
         return nil
     }
 
-    // `url` as a path relative to the root, spelled as in `url`; the absolute path when it is not inside the root
-    func relativePath(of url: URL) -> String {
+    // `fileURL` as a path relative to the root, spelled as in `fileURL`; its absolute path when outside the root
+    func relativePath(of fileURL: URL) -> String {
         let rootComponents = resolvedURL.standardizedFileURL.pathComponents
-        let components = url.standardizedFileURL.pathComponents
+        let components = fileURL.standardizedFileURL.pathComponents
         guard components.count > rootComponents.count, components.starts(with: rootComponents) else {
-            return url.path(percentEncoded: false)
+            return fileURL.path(percentEncoded: false)
         }
         return components.dropFirst(rootComponents.count).joined(separator: "/")
     }
@@ -86,15 +86,15 @@ struct NotesRoot: Sendable {
     private static func directory(at path: String, givenBy name: String, context: CLIContext) throws(CLIError) -> URL {
         // Compared by scalars, as the config file's rules are: a combining mark must not change which rule applies
         let scalars = path.unicodeScalars
-        let directory: URL
+        let directoryURL: URL
         if scalars.isEmpty {
             throw CLIError.usage("\(name) needs a path; pass the notes folder, such as \(name) ~/Notes")
         } else if scalars.first == "~" {
             let rest = String(scalars.dropFirst())
             if rest.isEmpty || rest == "/" {
-                directory = context.homeDirectory
+                directoryURL = context.homeDirectory
             } else if rest.unicodeScalars.first == "/" {
-                directory = context.homeDirectory.appending(
+                directoryURL = context.homeDirectory.appending(
                     path: String(rest.unicodeScalars.dropFirst()),
                     directoryHint: .isDirectory
                 )
@@ -105,10 +105,10 @@ struct NotesRoot: Sendable {
                 )
             }
         } else if scalars.first == "/" {
-            directory = URL(filePath: path, directoryHint: .isDirectory)
+            directoryURL = URL(filePath: path, directoryHint: .isDirectory)
         } else {
-            directory = context.currentDirectory.appending(path: path, directoryHint: .isDirectory)
+            directoryURL = context.currentDirectory.appending(path: path, directoryHint: .isDirectory)
         }
-        return directory.standardizedFileURL
+        return directoryURL.standardizedFileURL
     }
 }
