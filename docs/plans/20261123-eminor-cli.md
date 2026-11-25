@@ -320,7 +320,7 @@ public enum CLI {
 - Create: `Sources/EMinorCLIKit/GlobalOptions.swift`, `NotesRoot.swift`, `Settings.swift`
 - Create: `Tests/EMinorCLIKitTests/NotesRootTests.swift`
 - ➕ Create: `Tests/EMinorCLIKitTests/GlobalOptionsTests.swift` (parsing and `isJSONOutput` through a test-only leaf)
-- ➕ Modify: `Sources/EMinorCLIKit/EMinorCommand.swift` (requires `global: GlobalOptions`; `isJSONOutput` comes from it), `CLIError.swift` (`rules(of:)` internal, shared with config warnings)
+- ➕ Modify: `Sources/EMinorCLIKit/EMinorCommand.swift` (requires `global: GlobalOptions`; `isJSONOutput` comes from it), `CLIError.swift` (`rules(of:)` internal, shared with config warnings; ➕ later moved to `Settings.swift`)
 
 - [x] write tests for root resolution (calling `NotesRoot` directly with a test context; no leaf command exists yet): `--dir` beats `EMINOR_DIR` beats config; `~`, `~/x`, absolute and relative (against the context's current directory) for flag and environment; `--dir ""` and `~user/x` → `invalid_argument`; empty `EMINOR_DIR` ignored; none → `no_notes_root` mentioning `--dir`, `EMINOR_DIR` and `eminor config set notesDir`
 - [x] write tests for config handling, also directly: with `--dir` or `EMINOR_DIR` an invalid config file is not read; without them an invalid file → `config_invalid`, an unreadable one → `io_error`; warnings written to the stderr sink for an invalid key value, an invalid version and a newer version, and resolution still succeeds
@@ -359,7 +359,7 @@ public enum CLI {
 
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/NoteAppendCommand.swift`, `NoteWriteCommand.swift`, `NoteTagCommand.swift`
-- Create: `Tests/EMinorCLIKitTests/NoteEditCommandTests.swift`
+- Create: `Tests/EMinorCLIKitTests/NoteEditCommandTests.swift` (➕ split into `NoteAppendCommandTests.swift`, `NoteWriteCommandTests.swift`, `NoteTagCommandTests.swift` and `NoteEditFixtures.swift`, so test files mirror source files)
 - ➕ Create: `Sources/EMinorCLIKit/NoteEdit.swift` (load, change and save one note, shared by the three commands)
 - ➕ Modify: `docs/spec/cli.md` (`note tag` without options on invalid frontmatter, unchanged tags not written)
 
@@ -412,7 +412,7 @@ public enum CLI {
 - Create: `Sources/EMinorCLIKit/Commands/ConfigCommands.swift` (➕ split into `ConfigPathCommand.swift`, `ConfigListCommand.swift`, `ConfigGetCommand.swift`, `ConfigSetCommand.swift`, `ConfigUnsetCommand.swift`, one command per file like the note commands)
 - ➕ Create: `Sources/EMinorCLIKit/SettingArgument.swift`, `SettingReport.swift`, `ConfigChange.swift`
 - ➕ Modify: `Sources/EMinorCLIKit/ConfigCommand.swift` (subcommands), `docs/spec/settings.md` (list order, which config commands look at `--dir`)
-- Create: `Tests/EMinorCLIKitTests/ConfigCommandsTests.swift`
+- Create: `Tests/EMinorCLIKitTests/ConfigCommandsTests.swift` (➕ split into `Config{Path,List,Get,Set,Unset}CommandTests.swift`, `SettingArgumentTests.swift`, `ConfigChangeTests.swift` and `ConfigFixture.swift`, so test files mirror source files)
 
 - [x] write tests for `path`, `list` (defaults, file values, `notesDir` from `EMINOR_DIR` as `env` and from `--dir` as `flag`, no trailing `/`), `get` (each key's text form, unset `notesDir` and disabled `hotkey` print an empty line, unknown key → `invalid_argument` listing keys)
 - [x] write tests for `set` / `unset`: valid values stored (canonical hotkey), invalid value → `invalid_argument` with the key's rules and file unchanged, invalid or newer-version file → `config_invalid` and file unchanged, dangling `config.json` symlink → `io_error`, missing file created on `set`, `unset` of a missing key creates nothing, JSON results report the file's value (`notesDir` as written) even with `EMINOR_DIR` set, another key's invalid value prints a warning on `set`
