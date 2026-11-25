@@ -5,8 +5,8 @@ import Foundation
     import EMinorCoreApple
 #endif
 
-/// Everything a CLI invocation reads from or writes to the outside world, so commands can run in process with
-/// test doubles.
+// Everything a CLI invocation reads from or writes to the outside world, so commands can run in process with test
+// doubles
 public struct CLIContext: Sendable {
     public var homeDirectory: URL
     public var currentDirectory: URL
@@ -18,7 +18,7 @@ public struct CLIContext: Sendable {
     public var timeZone: TimeZone
     public var makeRandom: @Sendable () -> any RandomNumberGenerator & Sendable
     public var fileAccess: any FileAccessCoordinating
-    /// Width for help and usage text; `nil` lets ArgumentParser use the terminal's.
+    // Width for help and usage text; `nil` lets ArgumentParser use the terminal's
     public var terminalColumns: Int?
 
     public init(
@@ -47,8 +47,8 @@ public struct CLIContext: Sendable {
         self.terminalColumns = terminalColumns
     }
 
-    /// The context of the running process: its environment, working directory, standard streams, the system clock
-    /// and time zone.
+    // The context of the running process: its environment, working directory, standard streams, the system clock
+    // and time zone
     public static func live() -> CLIContext {
         let fileManager = FileManager.default
         #if os(macOS) || os(iOS)
@@ -62,7 +62,8 @@ public struct CLIContext: Sendable {
             environment: ProcessInfo.processInfo.environment,
             readStandardInput: { try FileHandle.standardInput.readToEnd() ?? Data() },
             writeStandardOutput: { text in
-                // Output nobody reads any more, such as into a closed pipe, has nowhere to be reported
+                // A write that fails, such as to a closed descriptor, has nowhere to be reported. A closed pipe ends
+                // the process with SIGPIPE first, as it does for other command-line tools
                 try? FileHandle.standardOutput.write(contentsOf: Data(text.utf8))
             },
             writeStandardError: { text in

@@ -1,10 +1,9 @@
 import ArgumentParser
 
 public enum CLI {
-    /// Parses `arguments`, runs the command they name and reports the outcome on the context's output streams.
-    ///
-    /// `arguments` excludes the executable path. Returns the process exit code: 0 for success, including help and
-    /// `--version`, 2 when a ref matches no note or several notes, 1 for every other error.
+    // Parses `arguments`, which exclude the executable path, runs the command they name and reports the outcome on
+    // the context's output streams. Returns the process exit code: 0 for success, including help and `--version`, 2
+    // when a ref matches no note or several notes, 1 for every other error
     public static func run(arguments: [String], context: CLIContext) async -> Int32 {
         let command: any ParsableCommand
         do {

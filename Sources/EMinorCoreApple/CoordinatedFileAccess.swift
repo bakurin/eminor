@@ -2,11 +2,10 @@
     import EMinorCore
     import Foundation
 
-    /// File access coordinated with other processes and sync engines through `NSFileCoordinator`.
-    ///
-    /// Reads never ask other apps to save their unsaved changes; writes do, so the store compares against what other
-    /// writers hold. A move is announced to presenters only when the body reports that it moved the file. A
-    /// coordination failure is reported as `StoreError.io`.
+    // File access coordinated with other processes and sync engines through `NSFileCoordinator`. Reads never ask
+    // other apps to save their unsaved changes; writes do, so the store compares against what other writers hold. A
+    // move is announced to presenters only when the body reports that it moved the file. A coordination failure is
+    // reported as `StoreError.io`
     public struct CoordinatedFileAccess: FileAccessCoordinating {
         public init() {}
 
