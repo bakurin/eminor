@@ -16,7 +16,7 @@ struct NoteWriteCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         guard readsStandardInput else {
             throw CLIError.usage("note write reads the new body from standard input; add --stdin")
         }
@@ -25,5 +25,6 @@ struct NoteWriteCommand: EMinorCommand {
         _ = try await NoteEdit.apply(to: ref, in: root, context: context, output: output) { document in
             document.body = body
         }
+        return .success
     }
 }

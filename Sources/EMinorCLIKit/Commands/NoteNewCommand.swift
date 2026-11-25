@@ -30,7 +30,7 @@ struct NoteNewCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         if let title, title.unicodeScalars.contains(where: { $0 == "\n" || $0 == "\r" }) {
             throw CLIError.usage("--title must be a single line; remove the line breaks from it")
         }
@@ -47,11 +47,12 @@ struct NoteNewCommand: EMinorCommand {
         }
         if output.isJSON {
             output.writeJSON(await NoteJSON.describing(note, in: store).jsonValue)
-            return
+            return .success
         }
         guard let id = note.document.metadata.id else {
             preconditionFailure("A created note always has an id")
         }
         output.writeLine(id.description)
+        return .success
     }
 }

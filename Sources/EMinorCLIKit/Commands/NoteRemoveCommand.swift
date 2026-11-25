@@ -21,7 +21,7 @@ struct NoteRemoveCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         guard !refs.isEmpty else {
             throw CLIError.usage("give at least one note to remove")
         }
@@ -52,5 +52,6 @@ struct NoteRemoveCommand: EMinorCommand {
                 output.writeLine(note.trashPath)
             }
         }
+        return .success
     }
 }

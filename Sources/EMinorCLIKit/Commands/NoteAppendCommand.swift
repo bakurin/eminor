@@ -23,7 +23,7 @@ struct NoteAppendCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         guard (text == nil) == readsStandardInput else {
             throw CLIError.usage("give the text either as an argument or with --stdin, not both or neither")
         }
@@ -32,5 +32,6 @@ struct NoteAppendCommand: EMinorCommand {
         _ = try await NoteEdit.apply(to: ref, in: root, context: context, output: output) { document in
             document.appendToBody(appended)
         }
+        return .success
     }
 }

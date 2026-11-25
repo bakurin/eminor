@@ -4,7 +4,7 @@ import ArgumentParser
 protocol EMinorCommand: ParsableCommand {
     var global: GlobalOptions { get }
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError)
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus
 }
 
 extension EMinorCommand {

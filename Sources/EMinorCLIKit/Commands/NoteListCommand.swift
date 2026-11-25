@@ -10,7 +10,7 @@ struct NoteListCommand: EMinorCommand {
     @OptionGroup var filter: FilterOptions
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let noteFilter = try filter.noteFilter()
         let limit = try filter.validatedLimit()
         let root = try NotesRoot.resolve(global, context: context, output: output)
@@ -29,5 +29,6 @@ struct NoteListCommand: EMinorCommand {
                 output.writeListLine(summary)
             }
         }
+        return .success
     }
 }

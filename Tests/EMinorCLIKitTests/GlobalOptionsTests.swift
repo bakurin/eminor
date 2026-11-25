@@ -7,7 +7,9 @@ struct GlobalOptionsTests {
     private struct ProbeCommand: EMinorCommand {
         @OptionGroup var global: GlobalOptions
 
-        func execute(in context: CLIContext, output: Output) async throws(CLIError) {}
+        func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
+            .success
+        }
     }
 
     @Test func defaultsToTextOutputAndNoDirectory() throws {

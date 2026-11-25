@@ -24,8 +24,7 @@ public enum CLI {
         }
         let output = Output(context: context, isJSON: leaf.isJSONOutput)
         do throws(CLIError) {
-            try await leaf.execute(in: context, output: output)
-            return 0
+            return try await leaf.execute(in: context, output: output).exitCode
         } catch {
             output.report(error)
             return error.exitCode

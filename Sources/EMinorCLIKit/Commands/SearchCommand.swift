@@ -20,7 +20,7 @@ struct SearchCommand: EMinorCommand {
     @OptionGroup var filter: FilterOptions
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let text = words.joined(separator: " ")
         guard text.contains(where: { !$0.isWhitespace }) else {
             throw CLIError.usage("give at least one word or #tag to search for")
@@ -38,7 +38,7 @@ struct SearchCommand: EMinorCommand {
         let matches = limit.map { Array(ranked.prefix($0)) } ?? ranked
         if output.isJSON {
             output.writeJSON(.array(matches.map(Self.jsonValue)))
-            return
+            return .success
         }
         for match in matches {
             output.writeListLine(match.summary)
@@ -46,6 +46,7 @@ struct SearchCommand: EMinorCommand {
                 output.writeLine("    " + line.trimmingCharacters(in: .whitespacesAndNewlines))
             }
         }
+        return .success
     }
 
     private static func jsonValue(_ match: SearchMatch) -> JSONValue {

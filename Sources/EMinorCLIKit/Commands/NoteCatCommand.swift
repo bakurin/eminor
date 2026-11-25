@@ -16,13 +16,13 @@ struct NoteCatCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let root = try NotesRoot.resolve(global, context: context, output: output)
         let store = try await root.openStore(context: context)
         let note = try await NoteRef.load(ref, in: store)
         guard output.isJSON else {
             output.write(raw ? note.document.serialized() : note.document.body)
-            return
+            return .success
         }
         var object = await NoteJSON.describing(note, in: store).object
         object["body"] = .string(note.document.body)
@@ -30,5 +30,6 @@ struct NoteCatCommand: EMinorCommand {
             object["raw"] = .string(note.document.serialized())
         }
         output.writeJSON(.object(object))
+        return .success
     }
 }

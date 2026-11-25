@@ -30,7 +30,7 @@ struct NoteMoveCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         guard (targetPath == nil) != (folder == nil) else {
             throw CLIError.usage("give either --to or --folder, not both or neither")
         }
@@ -57,9 +57,10 @@ struct NoteMoveCommand: EMinorCommand {
         }
         guard output.isJSON else {
             output.writeLine(moved.description)
-            return
+            return .success
         }
         output.writeJSON(await Self.describing(moved, before: before, in: store).jsonValue)
+        return .success
     }
 
     private static func notePath(_ path: String) throws(CLIError) -> NotePath {

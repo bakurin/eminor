@@ -15,7 +15,7 @@ struct FolderListCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let root = try NotesRoot.resolve(global, context: context, output: output)
         let store = try await root.openStore(context: context)
         let counts = Self.counts(of: await store.summaries())
@@ -30,6 +30,7 @@ struct FolderListCommand: EMinorCommand {
                 output.writeLine("\(entry.count)  \(entry.folder.isEmpty ? "." : entry.folder)")
             }
         }
+        return .success
     }
 
     // Folders compare by bytes, as note paths do, so names that differ only in normalisation stay apart

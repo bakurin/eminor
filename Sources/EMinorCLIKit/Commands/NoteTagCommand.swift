@@ -25,7 +25,7 @@ struct NoteTagCommand: EMinorCommand {
 
     @OptionGroup var global: GlobalOptions
 
-    func execute(in context: CLIContext, output: Output) async throws(CLIError) {
+    func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let adding = try TagArgument.parse(addedTags)
         let removing = try TagArgument.parse(removedTags)
         let root = try NotesRoot.resolve(global, context: context, output: output)
@@ -43,5 +43,6 @@ struct NoteTagCommand: EMinorCommand {
                 output.writeLine(tag.name)
             }
         }
+        return .success
     }
 }
