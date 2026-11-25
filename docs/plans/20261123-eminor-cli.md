@@ -374,12 +374,13 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/NoteMoveCommand.swift`, `NoteRemoveCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/NoteMoveCommandTests.swift`, `NoteRemoveCommandTests.swift`
+- ➕ Modify: `Sources/EMinorCLIKit/NoteCommand.swift` (registers both subcommands)
 
-- [ ] write tests for `mv`: `--to` with and without `.md`, `--folder` keeps the filename and creates the folder, both or neither option → `invalid_argument`, taken name → `name_taken` exit 1, prints the new path, JSON note object, `id` kept
-- [ ] write tests for `rm`: one and several refs, trash paths relative to the root, a taken trash name gives the suffixed path, two refs for the same note trash it once, no refs → `invalid_argument`, an unresolvable ref among valid ones trashes nothing (exit 2), JSON array
-- [ ] write a test for a failure after a successful trash: two notes, the second in a folder set to `0o555` before running the command (scan and resolve only list and read, the rename out of it fails), permissions restored before cleanup, root-guarded: the first trash path is reported (text, and JSON `trashed` inside `error`), exit code of the error
-- [ ] implement both commands
-- [ ] run tests - must pass before task 12
+- [x] write tests for `mv`: `--to` with and without `.md`, `--folder` keeps the filename and creates the folder, both or neither option → `invalid_argument`, taken name → `name_taken` exit 1, prints the new path, JSON note object, `id` kept
+- [x] write tests for `rm`: one and several refs, trash paths relative to the root, a taken trash name gives the suffixed path, two refs for the same note trash it once, no refs → `invalid_argument`, an unresolvable ref among valid ones trashes nothing (exit 2), JSON array
+- [x] write a test for a failure after a successful trash: two notes, the second in a folder set to `0o555` before running the command (scan and resolve only list and read, the rename out of it fails), permissions restored before cleanup, root-guarded: the first trash path is reported (text, and JSON `trashed` inside `error`), exit code of the error
+- [x] implement both commands
+- [x] run tests - must pass before task 12
 
 ### Task 12: `search`
 
