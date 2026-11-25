@@ -214,7 +214,7 @@ public actor FolderStore {
         // The note is written by now, so a file whose attributes cannot be read only stays out of the index until the
         // next refresh rather than failing the create
         if let attributes = try? operations.attributes(of: path) {
-            index.upsert(NoteSummary(path: path, document: document, attributes: attributes))
+            index.upsert(NoteSummary(path: path, document: document, attributes: attributes, isEmptyFile: data.isEmpty))
         }
         return LoadedNote(
             path: path,
@@ -311,7 +311,10 @@ public actor FolderStore {
         // The note is written by now, so a file that vanished or whose attributes cannot be read only leaves the
         // index until the next refresh rather than failing the save
         if let attributes = try? operations.attributes(of: note.path) {
-            reindex(NoteSummary(path: note.path, document: document, attributes: attributes), replacing: replacedPaths)
+            reindex(
+                NoteSummary(path: note.path, document: document, attributes: attributes, isEmptyFile: data.isEmpty),
+                replacing: replacedPaths
+            )
         } else {
             index.remove(note.path)
             replacedPaths.forEach { index.remove($0) }

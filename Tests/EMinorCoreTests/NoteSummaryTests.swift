@@ -135,36 +135,6 @@ struct NoteSummaryTests {
         #expect(!summary.isEmptyFile)
     }
 
-    @Test func anEmptyDocumentIsEmpty() throws {
-        let summary = NoteSummary(
-            path: try NotePath("acme.md"),
-            document: NoteDocument(text: ""),
-            attributes: Self.attributes
-        )
-
-        #expect(summary.isEmptyFile)
-    }
-
-    @Test(arguments: [" ", "\u{FEFF}", "---\nid: \(idText)\n---\n", "---\nid: nope\n---\n"])
-    func aDocumentWithTextIsNotEmpty(text: String) throws {
-        let summary = NoteSummary(
-            path: try NotePath("acme.md"),
-            document: NoteDocument(text: text),
-            attributes: Self.attributes
-        )
-
-        #expect(!summary.isEmptyFile)
-    }
-
-    @Test func aDocumentWhoseBodyWasClearedIsNotEmptyWhenItKeepsFrontmatter() throws {
-        var document = NoteDocument(text: "---\nid: \(Self.idText)\n---\n\nbody\n")
-        document.body = ""
-
-        let summary = NoteSummary(path: try NotePath("acme.md"), document: document, attributes: Self.attributes)
-
-        #expect(!summary.isEmptyFile)
-    }
-
     @Test(arguments: ["---\nconflict-of: \(idText)\n---\n\nbody\n", "---\nconflict-of:\n---\n"])
     func aConflictNoteIsFlagged(text: String) throws {
         let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)

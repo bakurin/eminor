@@ -121,14 +121,6 @@ public struct NoteDocument: Sendable {
         return frontmatter.hasField(named: Frontmatter.conflictOfKey)
     }
 
-    // Whether the document serialises to no bytes, checked without serialising the whole note
-    var isEmptyText: Bool {
-        guard case .absent = head else {
-            return false
-        }
-        return !hasByteOrderMark && rawBody.isEmpty
-    }
-
     /// Appends `text` to the end of the body, after a line break when the body is not empty and does not end with
     /// one.
     ///

@@ -29,10 +29,6 @@ public struct NoteSummary: Sendable, Equatable {
     let frontmatterID: NoteID?
     let attributes: FileAttributes
 
-    init(path: NotePath, document: NoteDocument, attributes: FileAttributes) {
-        self.init(path: path, document: document, attributes: attributes, isEmptyFile: document.isEmptyText)
-    }
-
     init(path: NotePath, data: Data, attributes: FileAttributes) {
         guard let text = String(validating: data, as: UTF8.self) else {
             self.init(unreadablePath: path, attributes: attributes, id: nil)
@@ -41,7 +37,8 @@ public struct NoteSummary: Sendable, Equatable {
         self.init(path: path, document: NoteDocument(text: text), attributes: attributes, isEmptyFile: data.isEmpty)
     }
 
-    private init(path: NotePath, document: NoteDocument, attributes: FileAttributes, isEmptyFile: Bool) {
+    // `isEmptyFile` comes from the bytes the document was read from or written as
+    init(path: NotePath, document: NoteDocument, attributes: FileAttributes, isEmptyFile: Bool) {
         let metadata = document.metadata
         let isFrontmatterInvalid = if case .invalid = document.frontmatterState { true } else { false }
         self.init(
