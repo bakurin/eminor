@@ -130,6 +130,57 @@
             }
         }
 
+        @Test(.timeLimit(.minutes(1)))
+        func presentersHearOnlyOfMovesTheBodyMade() async throws {
+            try await withTemporaryRoot { root in
+                let source = try writeNoteFile("a.md", "text\n", in: root)
+                let declined = root.appending(component: "b.md", directoryHint: .notDirectory)
+                let target = root.appending(component: "c.md", directoryHint: .notDirectory)
+                let presenter = RecordingFilePresenter(url: source)
+                NSFileCoordinator.addFilePresenter(presenter)
+                defer { NSFileCoordinator.removeFilePresenter(presenter) }
+
+                let declinedMove = try Self.fileAccess.coordinateMoving(from: source, to: declined) {
+                    (_, _) throws(StoreError) -> Bool in
+                    false
+                }
+                let madeMove = try Self.fileAccess.coordinateMoving(from: source, to: target) {
+                    (from, to) throws(StoreError) -> Bool in
+                    do {
+                        try FileManager.default.moveItem(at: from, to: to)
+                    } catch {
+                        throw .io(from, reason: "move file")
+                    }
+                    return true
+                }
+
+                #expect(!declinedMove)
+                #expect(madeMove)
+                // The presenter's queue is serial, so an announced declined move would arrive first
+                var moves = presenter.moves.makeAsyncIterator()
+                let firstMove = await moves.next()
+                #expect(firstMove?.standardizedFileURL == target.standardizedFileURL)
+            }
+        }
+
+        @Test func aCoordinationThatFailsIsAnIOErrorAndTheBodyNeverRuns() async throws {
+            try await withTemporaryRoot { root in
+                let file = try writeNoteFile("a.md", "text\n", in: root)
+                let presenter = RecordingFilePresenter(url: file, refusesToSave: true)
+                NSFileCoordinator.addFilePresenter(presenter)
+                defer { NSFileCoordinator.removeFilePresenter(presenter) }
+                var callCount = 0
+
+                #expect(throws: StoreError.io(file, reason: "coordinate file access")) {
+                    try Self.fileAccess.coordinateWriting(at: file) { (_) throws(StoreError) in
+                        callCount += 1
+                    }
+                }
+                #expect(callCount == 0)
+                expectSameBytes(try String(contentsOf: file, encoding: .utf8), "text\n")
+            }
+        }
+
         @Test func aFolderStoreRunsEveryOperationThroughCoordination() async throws {
             try await withTemporaryRoot { root in
                 let past = Date(timeIntervalSince1970: 1_700_000_000)
