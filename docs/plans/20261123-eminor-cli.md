@@ -247,10 +247,10 @@ public enum CLI {
 - Create: `Tests/EMinorCoreTests/NoteBodyTests.swift`
 - Modify: `Tests/EMinorCoreTests/FileOperationsTests.swift`
 
-- [ ] write tests for `NoteBody.withTitle`: empty body → `# T\n`; body without heading; body starting with `# x`, `###### x`, `#` alone (heading), `#x`, `####### x` and `   # x` (not headings); leading blank lines before a heading; CRLF body
-- [ ] write tests for the moving contract: `move` reports `true` after a rename and after a respelling (injected `renameItem` reporting an existing destination); a trash candidate taken between listing and moving (the race hook, as in the existing "name taken during the move" test) reports `false` for that candidate and `true` for the one used
-- [ ] make `Timestamp.format` and `NotePath.filenameStem` public with `///` docs; add `NoteBody`; change `coordinateMoving` as in Technical Details
-- [ ] run tests - must pass before task 3
+- [x] write tests for `NoteBody.withTitle`: empty body → `# T\n`; body without heading; body starting with `# x`, `###### x`, `#` alone (heading), `#x`, `####### x` and `   # x` (not headings); leading blank lines before a heading; CRLF body
+- [x] write tests for the moving contract: `move` reports `true` after a rename and after a respelling (injected `renameItem` reporting an existing destination); a trash candidate taken between listing and moving (the race hook, as in the existing "name taken during the move" test) reports `false` for that candidate and `true` for the one used
+- [x] make `Timestamp.format` and `NotePath.filenameStem` public with `///` docs; add `NoteBody`; change `coordinateMoving` as in Technical Details
+- [x] run tests - must pass before task 3
 
 ### Task 3: Shared test support target
 

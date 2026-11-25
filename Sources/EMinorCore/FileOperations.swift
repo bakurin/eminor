@@ -185,15 +185,16 @@ struct FileOperations: Sendable {
             throw .nameTaken(target)
         }
         let isRespelling = isSameFolder && Self.hasSameBytes(Slug.collisionKey(source.filename), targetKey)
-        try fileAccess.coordinateMoving(from: url(for: source), to: url(for: target)) {
-            (from, to) throws(StoreError) in
+        _ = try fileAccess.coordinateMoving(from: url(for: source), to: url(for: target)) {
+            (from, to) throws(StoreError) -> Bool in
             if try rename(from, to: to, source: source) {
-                return
+                return true
             }
             guard isRespelling else {
                 throw .nameTaken(target)
             }
             try respell(from, to: to, target: target)
+            return true
         }
         return try diskSpelling(of: target.filename, in: folderURL(target.folderComponents))
     }

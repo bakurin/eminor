@@ -71,6 +71,7 @@ final class RecordingFileAccess: FileAccessCoordinating {
 
     private struct State {
         var accesses: [Access] = []
+        var moveResults: [Bool] = []
         var hook: (@Sendable (Access) -> Void)?
     }
 
@@ -78,6 +79,11 @@ final class RecordingFileAccess: FileAccessCoordinating {
 
     var accesses: [Access] {
         state.withLock { $0.accesses }
+    }
+
+    // Whether each coordinated move reported moving the file, in order; a move whose body threw reports nothing
+    var moveResults: [Bool] {
+        state.withLock { $0.moveResults }
     }
 
     // The hook runs inside every coordinated block before its body, as another writer would between a check and
@@ -96,13 +102,15 @@ final class RecordingFileAccess: FileAccessCoordinating {
         return try body(url)
     }
 
-    func coordinateMoving<T>(
+    func coordinateMoving(
         from source: URL,
         to target: URL,
-        _ body: (URL, URL) throws(StoreError) -> T
-    ) throws(StoreError) -> T {
+        _ body: (URL, URL) throws(StoreError) -> Bool
+    ) throws(StoreError) -> Bool {
         enter(.moving(source.path, target.path))
-        return try body(source, target)
+        let hasMoved = try body(source, target)
+        state.withLock { $0.moveResults.append(hasMoved) }
+        return hasMoved
     }
 
     private func enter(_ access: Access) {

@@ -18,8 +18,8 @@ public struct NotePath: Hashable, Sendable, Comparable, CustomStringConvertible 
         Self.splitFolder(folder)
     }
 
-    // The filename without its extension, which is always the last bytes
-    var filenameStem: String {
+    /// The filename without its `.md` extension, in any case: `acme` for `acme.md` and for `acme.MD`.
+    public var filenameStem: String {
         String(Substring(filename.utf8.dropLast(Self.extensionBytes.count)))
     }
 

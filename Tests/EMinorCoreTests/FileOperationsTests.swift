@@ -500,6 +500,69 @@ struct FileOperationsTests {
             #expect(try Data(contentsOf: destination) == Data("content\r\n".utf8))
             #expect(try fileIdentity(destination) == identity)
             #expect(fileAccess.accesses == [.moving(source.path, destination.path)])
+            #expect(fileAccess.moveResults == [true])
+        }
+    }
+
+    @Test func aRespellingThroughAHiddenNameReportsTheMove() async throws {
+        try await withTemporaryRoot { root in
+            let fileAccess = RecordingFileAccess()
+            let renames = ScriptedRename(failures: [1: .fileWriteFileExists])
+            let operations = FileOperations(root: root, fileAccess: fileAccess, renameItem: renames.rename)
+            try createFile("acme.md", "content", in: root)
+
+            let moved = try operations.move(try NotePath("acme.md"), to: try NotePath("Acme.md"))
+
+            expectSameBytes(moved, "Acme.md")
+            #expect(renames.callCount == 3)
+            #expect(fileAccess.moveResults == [true])
+        }
+    }
+
+    @Test func aFailedMoveReportsNothing() async throws {
+        try await withTemporaryRoot { root in
+            let fileAccess = RecordingFileAccess()
+            let renames = ScriptedRename(failures: [1: .fileWriteUnknown])
+            let operations = FileOperations(root: root, fileAccess: fileAccess, renameItem: renames.rename)
+            try createFile("acme.md", "content", in: root)
+
+            #expect(throws: StoreError.self) {
+                try operations.move(try NotePath("acme.md"), to: try NotePath("other.md"))
+            }
+
+            #expect(fileAccess.accesses.count == 1)
+            #expect(fileAccess.moveResults.isEmpty)
+        }
+    }
+
+    // Another writer can take the name between choosing it and moving onto it
+    @Test func aCandidateTakenDuringTheMoveReportsNoMoveAndTheNextOneDoes() async throws {
+        try await withTemporaryRoot { root in
+            let fileAccess = RecordingFileAccess()
+            let operations = FileOperations(root: root, fileAccess: fileAccess)
+            try createFolder("trash", in: root)
+            try createFile("acme.md", "note", in: root)
+            let source = root.appending(component: "acme.md")
+            let trash = root.appending(component: "trash")
+            let racing = trash.appending(component: "acme.md")
+            let used = trash.appending(component: "acme-2.md")
+            fileAccess.setHook { access in
+                if access == .moving(source.path, racing.path) {
+                    FileManager.default.createFile(atPath: racing.path, contents: Data("racing".utf8))
+                }
+            }
+
+            let moved = try operations.moveUnderFreeName(
+                try NotePath("acme.md"),
+                into: trash,
+                candidates: candidates("acme")
+            )
+
+            expectSameBytes(moved, "acme-2.md")
+            #expect(fileAccess.accesses == [.moving(source.path, racing.path), .moving(source.path, used.path)])
+            #expect(fileAccess.moveResults == [false, true])
+            #expect(try Data(contentsOf: racing) == Data("racing".utf8))
+            #expect(try Data(contentsOf: used) == Data("note".utf8))
         }
     }
 

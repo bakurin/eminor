@@ -1,7 +1,7 @@
 import Foundation
 
 /// Frontmatter timestamps: lenient RFC 3339 on read, `yyyy-MM-ddTHH:mm:ssZ` in UTC on write.
-enum Timestamp {
+public enum Timestamp {
     /// Reads a date with an optional time, as accepted for frontmatter.
     ///
     /// The date and time are separated by `T`, `t` or a space; the time has minutes, optional seconds and optional
@@ -62,8 +62,11 @@ enum Timestamp {
         return Date(timeIntervalSince1970: TimeInterval(seconds) + fraction)
     }
 
-    /// Writes `date` in UTC as `yyyy-MM-ddTHH:mm:ssZ`, truncated as `truncated(_:)` does.
-    static func format(_ date: Date) -> String {
+    /// Writes `date` in UTC as `yyyy-MM-ddTHH:mm:ssZ`, the form frontmatter dates are written in.
+    ///
+    /// Fractional seconds are dropped, rounding towards the past, and dates outside the years 0000 to 9999 are
+    /// clamped to that range, so the result always reads back as a frontmatter date.
+    public static func format(_ date: Date) -> String {
         let seconds = Int(truncated(date).timeIntervalSince1970)
         var days = seconds / secondsPerDay
         if seconds % secondsPerDay < 0 {

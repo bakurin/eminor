@@ -13,11 +13,14 @@ public protocol FileAccessCoordinating: Sendable {
     func coordinateWriting<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T
 
     /// Runs `body` while moving the file at `source` to `target` is coordinated.
-    func coordinateMoving<T>(
+    ///
+    /// `body` returns whether it moved the file, so a coordinator announces only moves that happened; the method
+    /// returns that value.
+    func coordinateMoving(
         from source: URL,
         to target: URL,
-        _ body: (URL, URL) throws(StoreError) -> T
-    ) throws(StoreError) -> T
+        _ body: (URL, URL) throws(StoreError) -> Bool
+    ) throws(StoreError) -> Bool
 }
 
 /// File access without coordination, for platforms that have none.
@@ -32,11 +35,11 @@ public struct PassThroughFileAccess: FileAccessCoordinating {
         try body(url)
     }
 
-    public func coordinateMoving<T>(
+    public func coordinateMoving(
         from source: URL,
         to target: URL,
-        _ body: (URL, URL) throws(StoreError) -> T
-    ) throws(StoreError) -> T {
+        _ body: (URL, URL) throws(StoreError) -> Bool
+    ) throws(StoreError) -> Bool {
         try body(source, target)
     }
 }
