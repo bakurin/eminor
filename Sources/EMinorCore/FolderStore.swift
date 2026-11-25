@@ -427,7 +427,7 @@ public actor FolderStore {
     }
 
     // Expects a path spelled as on disk; symbolic links and folders are not note files
-    private func isNoteFile(_ path: NotePath) throws(StoreError) -> Bool {
+    func isNoteFile(_ path: NotePath) throws(StoreError) -> Bool {
         try operations.entryType(of: path) == .typeRegular
     }
 
