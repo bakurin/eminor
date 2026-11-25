@@ -273,12 +273,14 @@ public enum CLI {
 - Create: `Sources/EMinorCLIKit/CLI.swift`, `CLIContext.swift`, `RootCommand.swift`, `EMinorVersion.swift`
 - Create: `Sources/eminor/main.swift`
 - Create: `Tests/EMinorCLIKitTests/CLITestHarness.swift`, `Tests/EMinorCLIKitTests/CLITests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/EMinorCommand.swift` and one file per command group (`NoteCommand.swift`, `SearchCommand.swift`, `FolderCommand.swift`, `DoctorCommand.swift`, `ConfigCommand.swift`); `SearchCommand` and `DoctorCommand` become leaves in tasks 12 and 13
+- ➕ The `EMinorCoreAppleTests` target is added in task 5 with its first test file (a test target needs sources). `EMinorCommand.execute(in:)` throws untyped errors until task 6 adds `Output` and `CLIError` to its signature
 
-- [ ] write tests: `--version` prints the version with exit 0; `--help` prints usage naming `eminor` to stdout with exit 0; `eminor`, `eminor note`, `eminor config` and `eminor help note` print the right help to stdout with exit 0; an unknown subcommand exits 1 with ArgumentParser's message on stderr
-- [ ] add the dependency and targets as in Technical Details; `CLITestHarness` builds a test `CLIContext` (clock in 2100, `terminalColumns` 80) and returns exit code, stdout and stderr
-- [ ] implement `CLIContext` (`live()` with `PassThroughFileAccess` until task 5), `CLI.run`, `RootCommand` with the `note`, `search`, `folder`, `doctor` and `config` groups (leaves added in later tasks), the `EMinorCommand` protocol, and `main.swift`
-- [ ] run `swift run eminor --version` once to check the executable wiring
-- [ ] run tests - must pass before task 5
+- [x] write tests: `--version` prints the version with exit 0; `--help` prints usage naming `eminor` to stdout with exit 0; `eminor`, `eminor note`, `eminor config` and `eminor help note` print the right help to stdout with exit 0; an unknown subcommand exits 1 with ArgumentParser's message on stderr
+- [x] add the dependency and targets as in Technical Details; `CLITestHarness` builds a test `CLIContext` (clock in 2100, `terminalColumns` 80) and returns exit code, stdout and stderr
+- [x] implement `CLIContext` (`live()` with `PassThroughFileAccess` until task 5), `CLI.run`, `RootCommand` with the `note`, `search`, `folder`, `doctor` and `config` groups (leaves added in later tasks), the `EMinorCommand` protocol, and `main.swift`
+- [x] run `swift run eminor --version` once to check the executable wiring
+- [x] run tests - must pass before task 5
 
 ### Task 5: CoordinatedFileAccess
 

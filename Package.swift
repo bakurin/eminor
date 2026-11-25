@@ -9,11 +9,40 @@ let package = Package(
         .iOS(.v26),
     ],
     products: [
-        .library(name: "EMinorCore", targets: ["EMinorCore"])
+        .library(name: "EMinorCore", targets: ["EMinorCore"]),
+        .executable(name: "eminor", targets: ["eminor"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0")
     ],
     targets: [
         .target(
             name: "EMinorCore",
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .target(
+            name: "EMinorCoreApple",
+            dependencies: ["EMinorCore"],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .target(
+            name: "EMinorCLIKit",
+            dependencies: [
+                "EMinorCore",
+                .target(name: "EMinorCoreApple", condition: .when(platforms: [.macOS, .iOS])),
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+            ],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .executableTarget(
+            name: "eminor",
+            dependencies: ["EMinorCLIKit"],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]
@@ -27,6 +56,13 @@ let package = Package(
         .testTarget(
             name: "EMinorCoreTests",
             dependencies: ["EMinorCore", "EMinorTestSupport"],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "EMinorCLIKitTests",
+            dependencies: ["EMinorCLIKit", "EMinorCore", "EMinorTestSupport"],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]

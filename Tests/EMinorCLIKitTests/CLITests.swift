@@ -1,0 +1,77 @@
+import ArgumentParser
+import EMinorTestSupport
+import Testing
+
+@testable import EMinorCLIKit
+
+struct CLITests {
+    @Test func versionPrintsTheVersion() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("--version")
+        }
+
+        #expect(result.exitCode == 0)
+        expectSameBytes(result.standardOutput, "0.1.0\n")
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test(arguments: [[], ["--help"], ["-h"]])
+    func rootHelpGoesToStandardOutput(arguments: [String]) async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run(arguments: arguments)
+        }
+
+        #expect(result.exitCode == 0)
+        expectSameBytes(result.standardOutput, RootCommand.helpMessage(columns: 80) + "\n")
+        // The expected text comes from the generator the CLI itself calls, so only these checks pin what the help says
+        #expect(result.standardOutput.contains("USAGE: eminor <subcommand>"))
+        for name in ["note", "search", "folder", "doctor", "config"] {
+            #expect(result.standardOutput.contains("  \(name) "))
+        }
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test(arguments: [
+        (["note"], "note"),
+        (["config"], "config"),
+        (["help", "note"], "note"),
+        (["note", "--help"], "note"),
+        (["help", "config"], "config"),
+    ])
+    func groupHelpGoesToStandardOutput(arguments: [String], group: String) async throws {
+        let command: any ParsableCommand.Type = group == "note" ? NoteCommand.self : ConfigCommand.self
+
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run(arguments: arguments)
+        }
+
+        #expect(result.exitCode == 0)
+        expectSameBytes(result.standardOutput, RootCommand.helpMessage(for: command, columns: 80) + "\n")
+        #expect(result.standardOutput.contains("USAGE: eminor \(group)"))
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test func unknownSubcommandIsAUsageError() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("bogus")
+        }
+
+        #expect(result.exitCode == 1)
+        expectSameBytes(result.standardOutput, "")
+        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.contains("'bogus'"))
+        #expect(result.standardError.contains("Usage: eminor <subcommand>"))
+        #expect(result.standardError.hasSuffix("\n"))
+    }
+
+    @Test func unknownOptionIsAUsageError() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("note", "--bogus")
+        }
+
+        #expect(result.exitCode == 1)
+        expectSameBytes(result.standardOutput, "")
+        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.contains("'--bogus'"))
+    }
+}

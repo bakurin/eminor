@@ -1,0 +1,70 @@
+import EMinorCLIKit
+import EMinorCore
+import EMinorTestSupport
+import Foundation
+import Synchronization
+
+struct CLIRunResult: Sendable {
+    var exitCode: Int32
+    var standardOutput: String
+    var standardError: String
+}
+
+// Runs the CLI in process against a temporary root: no real home directory, environment, terminal or clock
+struct CLITestHarness {
+    // 2100-01-01T00:00:00Z: later than any file's modification time, so dates the CLI writes win over the wall clock
+    static let now = Date(timeIntervalSince1970: 4_102_444_800)
+
+    var homeDirectory: URL
+    var currentDirectory: URL
+    var environment: [String: String] = [:]
+    var standardInput = Data()
+    var timeZone = TimeZone.gmt
+    var fileAccess: any FileAccessCoordinating = PassThroughFileAccess()
+
+    init(root: URL) {
+        homeDirectory = root.appending(component: "home", directoryHint: .isDirectory)
+        currentDirectory = root
+    }
+
+    func run(_ arguments: String...) async -> CLIRunResult {
+        await run(arguments: arguments)
+    }
+
+    func run(arguments: [String]) async -> CLIRunResult {
+        let standardOutput = TextSink()
+        let standardError = TextSink()
+        let input = standardInput
+        let context = CLIContext(
+            homeDirectory: homeDirectory,
+            currentDirectory: currentDirectory,
+            environment: environment,
+            readStandardInput: { input },
+            writeStandardOutput: { standardOutput.append($0) },
+            writeStandardError: { standardError.append($0) },
+            now: { Self.now },
+            timeZone: timeZone,
+            makeRandom: { SeededGenerator(seed: 1) },
+            fileAccess: fileAccess,
+            terminalColumns: 80
+        )
+        let exitCode = await CLI.run(arguments: arguments, context: context)
+        return CLIRunResult(
+            exitCode: exitCode,
+            standardOutput: standardOutput.text,
+            standardError: standardError.text
+        )
+    }
+}
+
+private final class TextSink: Sendable {
+    private let buffer = Mutex("")
+
+    var text: String {
+        buffer.withLock { $0 }
+    }
+
+    func append(_ text: String) {
+        buffer.withLock { $0 += text }
+    }
+}
