@@ -20,12 +20,28 @@ public struct NoteSummary: Sendable, Equatable {
     /// metadata, except that a file that cannot be read can keep the `id` it was last indexed with, as
     /// ``FolderStore/scan()`` and ``FolderStore/refresh(_:)`` describe.
     public let isReadable: Bool
+    /// The file has zero bytes. A note with frontmatter and an empty body is not empty.
+    public let isEmptyFile: Bool
+    /// The note's frontmatter is valid and has a `conflict-of` key, whatever its value.
+    public let isConflictNote: Bool
 
     // The id in the file, whether or not this file owns it
     let frontmatterID: NoteID?
     let attributes: FileAttributes
 
     init(path: NotePath, document: NoteDocument, attributes: FileAttributes) {
+        self.init(path: path, document: document, attributes: attributes, isEmptyFile: document.isEmptyText)
+    }
+
+    init(path: NotePath, data: Data, attributes: FileAttributes) {
+        guard let text = String(validating: data, as: UTF8.self) else {
+            self.init(unreadablePath: path, attributes: attributes, id: nil)
+            return
+        }
+        self.init(path: path, document: NoteDocument(text: text), attributes: attributes, isEmptyFile: data.isEmpty)
+    }
+
+    private init(path: NotePath, document: NoteDocument, attributes: FileAttributes, isEmptyFile: Bool) {
         let metadata = document.metadata
         let isFrontmatterInvalid = if case .invalid = document.frontmatterState { true } else { false }
         self.init(
@@ -34,16 +50,10 @@ public struct NoteSummary: Sendable, Equatable {
             title: document.title(fallback: path.filenameStem),
             isFrontmatterInvalid: isFrontmatterInvalid,
             isReadable: true,
+            isEmptyFile: isEmptyFile,
+            isConflictNote: document.isConflictNote,
             attributes: attributes
         )
-    }
-
-    init(path: NotePath, data: Data, attributes: FileAttributes) {
-        guard let text = String(validating: data, as: UTF8.self) else {
-            self.init(unreadablePath: path, attributes: attributes, id: nil)
-            return
-        }
-        self.init(path: path, document: NoteDocument(text: text), attributes: attributes)
     }
 
     // A note whose content is not valid UTF-8 or cannot be read at all, with the id it is known to carry, if any
@@ -54,6 +64,8 @@ public struct NoteSummary: Sendable, Equatable {
             title: path.filenameStem,
             isFrontmatterInvalid: false,
             isReadable: false,
+            isEmptyFile: false,
+            isConflictNote: false,
             attributes: attributes
         )
     }
@@ -64,6 +76,8 @@ public struct NoteSummary: Sendable, Equatable {
         title: String,
         isFrontmatterInvalid: Bool,
         isReadable: Bool,
+        isEmptyFile: Bool,
+        isConflictNote: Bool,
         attributes: FileAttributes
     ) {
         self.path = path
@@ -75,6 +89,8 @@ public struct NoteSummary: Sendable, Equatable {
         self.updated = attributes.effectiveUpdated(frontmatter: metadata.updated)
         self.isFrontmatterInvalid = isFrontmatterInvalid
         self.isReadable = isReadable
+        self.isEmptyFile = isEmptyFile
+        self.isConflictNote = isConflictNote
         self.frontmatterID = metadata.id
         self.attributes = attributes
     }

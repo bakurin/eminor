@@ -37,6 +37,7 @@ struct Frontmatter: Sendable {
     static let createdKey = "created"
     static let updatedKey = "updated"
     static let tagsKey = "tags"
+    static let conflictOfKey = "conflict-of"
 
     /// The file's style: the opening delimiter is the first line of the file, after an optional byte-order mark.
     private let lineEnding: LineEnding
@@ -140,6 +141,11 @@ struct Frontmatter: Sendable {
             result += separator.text
         }
         return result
+    }
+
+    /// Whether a field's name has exactly the bytes of `name`.
+    func hasField(named name: String) -> Bool {
+        entries.contains { $0.fieldName?.utf8.elementsEqual(name.utf8) == true }
     }
 
     mutating func setID(_ newID: NoteID) {

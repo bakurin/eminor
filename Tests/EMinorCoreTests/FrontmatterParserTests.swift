@@ -311,6 +311,19 @@ struct FrontmatterParserTests {
         #expect(error == .unexpectedLine(line: 3))
     }
 
+    @Test(arguments: [
+        ("conflict-of", true),
+        ("Conflict-of", false),
+        ("conflict", false),
+        ("caf\u{E9}", true),
+        ("cafe\u{301}", false),
+        ("tags", false),
+    ])
+    func hasFieldComparesNamesByteForByte(name: String, isPresent: Bool) throws {
+        let frontmatter = try #require(Self.valid("---\n# tags: no\nconflict-of: x\ncaf\u{E9}: y\n---\n"))
+        #expect(frontmatter.hasField(named: name) == isPresent)
+    }
+
     private static func valid(_ text: String) -> Frontmatter? {
         guard case .valid(let frontmatter, _) = Frontmatter.parse(text[...]) else {
             return nil

@@ -117,6 +117,89 @@ struct NoteSummaryTests {
         #expect(summary.updated == Self.modified)
     }
 
+    // MARK: Doctor flags
+
+    @Test func aZeroByteFileIsEmpty() throws {
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(), attributes: Self.attributes)
+
+        #expect(summary.isEmptyFile)
+        #expect(!summary.isConflictNote)
+        #expect(summary.isReadable)
+    }
+
+    @Test(arguments: [" ", "\n", "\n  \n\t\n", "\u{FEFF}", "---\nid: \(idText)\n---\n", "---\n---\n"])
+    func aFileWithBytesIsNotEmpty(text: String) throws {
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)
+
+        #expect(!summary.isEmptyFile)
+    }
+
+    @Test func anEmptyDocumentIsEmpty() throws {
+        let summary = NoteSummary(
+            path: try NotePath("acme.md"),
+            document: NoteDocument(text: ""),
+            attributes: Self.attributes
+        )
+
+        #expect(summary.isEmptyFile)
+    }
+
+    @Test(arguments: [" ", "\u{FEFF}", "---\nid: \(idText)\n---\n", "---\nid: nope\n---\n"])
+    func aDocumentWithTextIsNotEmpty(text: String) throws {
+        let summary = NoteSummary(
+            path: try NotePath("acme.md"),
+            document: NoteDocument(text: text),
+            attributes: Self.attributes
+        )
+
+        #expect(!summary.isEmptyFile)
+    }
+
+    @Test func aDocumentWhoseBodyWasClearedIsNotEmptyWhenItKeepsFrontmatter() throws {
+        var document = NoteDocument(text: "---\nid: \(Self.idText)\n---\n\nbody\n")
+        document.body = ""
+
+        let summary = NoteSummary(path: try NotePath("acme.md"), document: document, attributes: Self.attributes)
+
+        #expect(!summary.isEmptyFile)
+    }
+
+    @Test(arguments: ["---\nconflict-of: \(idText)\n---\n\nbody\n", "---\nconflict-of:\n---\n"])
+    func aConflictNoteIsFlagged(text: String) throws {
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)
+
+        #expect(summary.isConflictNote)
+        #expect(!summary.isEmptyFile)
+    }
+
+    @Test(arguments: ["body\n", "---\nConflict-of: x\n---\n", "---\nid: nope\nconflict-of: x\n---\n"])
+    func aNoteWithoutAValidConflictKeyIsNotAConflictNote(text: String) throws {
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)
+
+        #expect(!summary.isConflictNote)
+    }
+
+    @Test func anInvalidUTF8FileHasNeitherFlag() throws {
+        let data = Data("---\nconflict-of: x\n---\n".utf8) + Data([0xFF])
+
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: data, attributes: Self.attributes)
+
+        #expect(!summary.isReadable)
+        #expect(!summary.isEmptyFile)
+        #expect(!summary.isConflictNote)
+    }
+
+    @Test func anUnreadableFileHasNeitherFlag() throws {
+        let summary = NoteSummary(
+            unreadablePath: try NotePath("acme.md"),
+            attributes: Self.attributes,
+            id: NoteID(Self.idText)
+        )
+
+        #expect(!summary.isEmptyFile)
+        #expect(!summary.isConflictNote)
+    }
+
     // MARK: Ownership
 
     @Test func aNonOwnerHidesItsIDAndIsMarkedDuplicate() throws {
@@ -142,9 +225,5 @@ struct NoteSummaryTests {
 
         #expect(copy.id == nil)
         #expect(!copy.isDuplicateID)
-    }
-
-    private func tags(_ names: String...) throws -> [EMinorCore.Tag] {
-        try names.map { try EMinorCore.Tag($0) }
     }
 }

@@ -482,6 +482,99 @@ struct NoteDocumentTests {
         expectSameBytes(reparsed.serialized(), doc.serialized())
     }
 
+    // MARK: - appendToBody
+
+    @Test(arguments: [
+        ("---\nid: \(idText)\n---\n\nfirst\n", "second", "---\nid: \(idText)\n---\n\nfirst\nsecond"),
+        ("---\nid: \(idText)\n---\n\nfirst", "second", "---\nid: \(idText)\n---\n\nfirst\nsecond"),
+        ("---\nid: \(idText)\n---\n", "second", "---\nid: \(idText)\n---\nsecond"),
+        ("---\nid: \(idText)\n---\n\n", "second", "---\nid: \(idText)\n---\n\nsecond"),
+        ("", "second", "second"),
+        ("first", "second\n", "first\nsecond\n"),
+        ("first\n", "second\nthird\n", "first\nsecond\nthird\n"),
+        (
+            "---\r\nid: \(idText)\r\n---\r\n\r\nfirst\r\n", "second\n",
+            "---\r\nid: \(idText)\r\n---\r\n\r\nfirst\r\nsecond\r\n"
+        ),
+        ("first\r\nline", "second", "first\r\nline\r\nsecond"),
+        ("a\r\nb\nc\r\r\nd", "e\nf", "a\r\nb\nc\r\r\nd\r\ne\r\nf"),
+        ("a\nb\r\nc\r\r\n", "d\r\n", "a\nb\r\nc\r\r\nd\n"),
+    ])
+    func appendToBodyAddsALineBreakOnlyWhenTheBodyNeedsOne(text: String, appended: String, expected: String) {
+        var doc = NoteDocument(text: text)
+        doc.appendToBody(appended)
+        expectSameBytes(doc.serialized(), expected)
+    }
+
+    @Test(arguments: ["", "first", "first\n", "---\nid: \(idText)\n---\n\nfirst", "a\r\nb\nc\r\n"])
+    func appendingEmptyTextLeavesTheBytesUnchanged(text: String) {
+        var doc = NoteDocument(text: text)
+        doc.appendToBody("")
+        expectSameBytes(doc.serialized(), text)
+    }
+
+    // MARK: - updateTags
+
+    @Test(arguments: [
+        ("---\ntags: [work]\n---\n\nbody", ["meeting"], [String](), "---\ntags: [work, meeting]\n---\n\nbody"),
+        ("---\ntags: [work]\n---\n\nbody", [], ["work"], "---\n---\n\nbody"),
+        ("---\ntags: [work, work/clients]\n---\n\nbody", [], ["work"], "---\ntags: [work/clients]\n---\n\nbody"),
+        ("---\ntags: [a, b]\n---\n\nbody", ["c", "a"], ["B"], "---\ntags: [a, c]\n---\n\nbody"),
+        ("body\n", ["work"], [], "---\ntags: [work]\n---\n\nbody\n"),
+        ("---\ntags: [a]\n---\n\nbody", ["c", "C"], [], "---\ntags: [a, c]\n---\n\nbody"),
+    ])
+    func updateTagsRemovesThenAddsMissingTags(
+        text: String,
+        adding: [String],
+        removing: [String],
+        expected: String
+    ) throws {
+        var doc = NoteDocument(text: text)
+        try doc.updateTags(adding: Self.tags(adding), removing: Self.tags(removing))
+        expectSameBytes(doc.serialized(), expected)
+    }
+
+    @Test(arguments: [
+        ("---\ntags: [Work]\n---\n\nbody", ["work"], [String]()),
+        ("---\ntags: [work]\n---\n\nbody", [], ["absent"]),
+        ("---\ntags: [work/clients]\n---\n\nbody", [], ["work"]),
+        ("body\n", [], ["work"]),
+        ("body\n", [], []),
+    ])
+    func updateTagsThatChangesNothingLeavesTheBytesUnchanged(
+        text: String,
+        adding: [String],
+        removing: [String]
+    ) throws {
+        var doc = NoteDocument(text: text)
+        try doc.updateTags(adding: Self.tags(adding), removing: Self.tags(removing))
+        expectSameBytes(doc.serialized(), text)
+    }
+
+    @Test func updateTagsRejectsInvalidFrontmatterAndStaysUnchanged() throws {
+        let text = "---\nid: nope\ntags: [a]\n---\n\nbody\n"
+        var doc = NoteDocument(text: text)
+        let adding = try Self.tags(["b"])
+        #expect(throws: NoteEditError.frontmatterInvalid) {
+            try doc.updateTags(adding: adding, removing: [])
+        }
+        expectSameBytes(doc.serialized(), text)
+    }
+
+    // MARK: - isConflictNote
+
+    @Test(arguments: [
+        ("---\nid: \(idText)\nconflict-of: \(idText)\n---\n\nbody", true),
+        ("---\nconflict-of:\n---\n\nbody", true),
+        ("---\nid: \(idText)\n---\n\nbody", false),
+        ("---\nConflict-of: \(idText)\n---\n\nbody", false),
+        ("---\nid: nope\nconflict-of: \(idText)\n---\n\nbody", false),
+        ("conflict-of: \(idText)\n", false),
+    ])
+    func recognisesConflictNotesByTheirKey(text: String, isConflict: Bool) {
+        #expect(NoteDocument(text: text).isConflictNote == isConflict)
+    }
+
     private static func tags(_ names: [String]) throws -> [EMinorCore.Tag] {
         try names.map { try EMinorCore.Tag($0) }
     }

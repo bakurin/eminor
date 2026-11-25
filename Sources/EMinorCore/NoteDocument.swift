@@ -111,6 +111,53 @@ public struct NoteDocument: Sendable {
         return fallback
     }
 
+    /// Whether this is a conflict note: its frontmatter is valid and has a key named exactly `conflict-of`.
+    ///
+    /// The key's value is not interpreted.
+    public var isConflictNote: Bool {
+        guard case .valid(let frontmatter) = head else {
+            return false
+        }
+        return frontmatter.hasField(named: Frontmatter.conflictOfKey)
+    }
+
+    // Whether the document serialises to no bytes, checked without serialising the whole note
+    var isEmptyText: Bool {
+        guard case .absent = head else {
+            return false
+        }
+        return !hasByteOrderMark && rawBody.isEmpty
+    }
+
+    /// Appends `text` to the end of the body, after a line break when the body is not empty and does not end with
+    /// one.
+    ///
+    /// Appending to an empty body adds no line break first, and appending empty text is not a change. The existing body
+    /// is kept byte for byte; the added line break and the line breaks in `text` are written as described for `body`.
+    public mutating func appendToBody(_ text: String) {
+        guard !text.isEmpty else {
+            return
+        }
+        let needsLineBreak = !bodyText.isEmpty && bodyText.utf8.last != UInt8(ascii: "\n")
+        rawBody += Self.replacingLineBreaks(in: (needsLineBreak ? "\n" : "") + text, with: lineEnding)
+        bodyText = Self.withLFLineBreaks(rawBody)
+    }
+
+    /// Removes the tags equal to one in `removing`, then adds each tag in `adding` that is not already present, in
+    /// order.
+    ///
+    /// Removing a tag does not remove the tags nested under it. A result with the same names, spelling and order as
+    /// the current tags is not a change.
+    ///
+    /// - Throws: `NoteEditError.frontmatterInvalid` when the frontmatter is invalid; nothing is changed.
+    public mutating func updateTags(adding: [Tag], removing: [Tag]) throws(NoteEditError) {
+        var tags = metadata.tags.filter { !removing.contains($0) }
+        for tag in adding where !tags.contains(tag) {
+            tags.append(tag)
+        }
+        try setTags(tags)
+    }
+
     /// Writes `tags` to the frontmatter without duplicates, keeping the first spelling.
     ///
     /// Setting the same names, spelling and order is not a change. A note without frontmatter gets a new block,
@@ -151,7 +198,7 @@ public struct NoteDocument: Sendable {
         head = .valid(frontmatter)
     }
 
-    // Replaces the `id` of a note whose id another file owns; only the `id` line changes
+    // Gives the note a new `id`; in existing frontmatter only the `id` line changes
     mutating func assignNewID(_ newID: NoteID) throws(NoteEditError) {
         var frontmatter = try editableFrontmatter()
         frontmatter.setID(newID)
