@@ -421,11 +421,12 @@ public enum CLI {
 
 ### Task 15: Verify acceptance criteria
 
-- [ ] verify every command, option and error code in `docs/spec/cli.md` (except UI commands and `--socket`) and the `settings.md` CLI section has a test
-- [ ] verify `print`, `FileHandle.standard*`, `Date.now`, `TimeZone.current`, `ProcessInfo`, `currentDirectoryPath` and `homeDirectoryForCurrentUser` appear only in `Output` and `CLIContext.live()`
-- [ ] run full test suite: `swift test`
-- [ ] run `swift build` and `swift format lint --strict --recursive Sources Tests`
-- [ ] run `swift run eminor note list --dir <scratch folder>` and a create/cat/rm round trip by hand on a scratch folder
+- [x] verify every command, option and error code in `docs/spec/cli.md` (except UI commands and `--socket`) and the `settings.md` CLI section has a test
+- [x] verify `print`, `FileHandle.standard*`, `Date.now`, `TimeZone.current`, `ProcessInfo`, `currentDirectoryPath` and `homeDirectoryForCurrentUser` appear only in `Output` and `CLIContext.live()`
+- [x] run full test suite: `swift test`
+- [x] run `swift build` and `swift format lint --strict --recursive Sources Tests`
+- [x] run `swift run eminor note list --dir <scratch folder>` and a create/cat/rm round trip by hand on a scratch folder
+- ⚠️ during the hand run, `note rm` printed a Foundation log line on stderr (`NSFileSandboxingRequestRelatedItemExtension: Failed to issue extension … Operation not permitted`) from the coordinated move; the run was inside the agent's sandboxed shell, which likely causes it. Recheck in a normal terminal (Post-Completion)
 
 ### Task 16: [Final] Update documentation
 
@@ -443,6 +444,7 @@ public enum CLI {
 - Measure `note list` and `note cat` on a folder with a few thousand notes, and on one with evicted files ("Optimize Mac Storage"); record whether commands wait on downloads and revisit D30 if they do
 - Edit a note in TextEdit without saving, run `note list` and confirm TextEdit is not asked to save (D31); then run `note append` on it and confirm `.forMerging` makes TextEdit save first so the CLI reports `conflict` rather than writing
 - Edit a note in another coordinated app while running `note append` in a loop, and confirm no text is lost
+- Run `note rm` and `note mv` in a normal terminal and confirm stderr stays empty: inside a sandboxed shell the coordinated move logged `NSFileSandboxingRequestRelatedItemExtension: Failed to issue extension …`
 
 **Later slices:**
 - Control protocol: `--socket`, `EMINOR_SOCKET`, `panel *`, `note open`, `note new --open`, app launching and exit code 3
