@@ -5,7 +5,7 @@ struct ConfigSetCommand: EMinorCommand {
     static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Store a setting in the config file.",
-        discussion: SettingKey.allCases.map { CLIError.rules(of: $0) + "." }.joined(separator: "\n")
+        discussion: SettingKey.allCases.map { Settings.rules(of: $0) + "." }.joined(separator: "\n")
     )
 
     @Argument(help: SettingArgument.help)

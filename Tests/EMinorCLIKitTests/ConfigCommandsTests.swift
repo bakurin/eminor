@@ -585,7 +585,7 @@ struct ConfigCommandsTests {
         ("appearance", "Dark", "appearance must be system, light or dark"),
         ("hideOnDeactivate", "yes", "hideOnDeactivate must be true or false"),
         ("editorFont", "serif", "editorFont must be monospaced or proportional"),
-        ("hotkey", "shift+n", CLIError.rules(of: .hotkey)),
+        ("hotkey", "shift+n", Settings.rules(of: .hotkey)),
     ])
     func setRejectsAnInvalidValueAndLeavesTheFileUnchanged(key: String, value: String, rules: String) async throws {
         try await withTemporaryRoot { root in

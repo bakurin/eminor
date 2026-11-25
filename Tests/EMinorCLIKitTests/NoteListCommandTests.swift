@@ -86,7 +86,7 @@ struct NoteListCommandTests {
             expectSameBytes(
                 result.standardError,
                 "warning: the config file has an invalid fontSize, so its default is used; "
-                    + CLIError.rules(of: .fontSize) + "\n"
+                    + Settings.rules(of: .fontSize) + "\n"
             )
         }
     }

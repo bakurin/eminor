@@ -124,7 +124,7 @@ struct CLIError: Error, Equatable {
     init(_ error: SettingValueError) {
         switch error {
         case .invalidValue(let key):
-            self.init(code: .invalidArgument, message: Self.rules(of: key))
+            self.init(code: .invalidArgument, message: Settings.rules(of: key))
         }
     }
 
@@ -170,25 +170,5 @@ struct CLIError: Error, Equatable {
     private static func frontmatterInvalidMessage(_ path: NotePath) -> String {
         "\(path) has invalid frontmatter, so its metadata cannot be changed; fix the frontmatter in an editor "
             + "(see 'eminor doctor')"
-    }
-
-    // The rules of `settings.md` Values, for errors and warnings about one key
-    static func rules(of key: SettingKey) -> String {
-        switch key {
-        case .notesDirectory:
-            "notesDir must be ~, a path starting with ~/, or an absolute path"
-        case .hotkey:
-            "hotkey must be empty, to disable it, or a shortcut such as ctrl+opt+n: modifiers (ctrl, opt, shift, "
-                + "cmd) joined by '+', including at least one of ctrl, opt and cmd, then one key (a-z, 0-9, f1-f20, "
-                + "space, return, tab, escape, up, down, left, right)"
-        case .appearance:
-            "appearance must be system, light or dark"
-        case .fontSize:
-            "fontSize must be a whole number from 10 to 32"
-        case .hideOnDeactivate:
-            "hideOnDeactivate must be true or false"
-        case .editorFont:
-            "editorFont must be monospaced or proportional"
-        }
     }
 }

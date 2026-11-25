@@ -320,9 +320,9 @@ struct NotesRootTests {
                 "warning: the config file's version is not a valid version number, so it is read as version 1; "
                     + "set \"version\" to 1\n"
                     + "warning: the config file has an invalid hotkey, so its default is used; "
-                    + CLIError.rules(of: .hotkey) + "\n"
+                    + Settings.rules(of: .hotkey) + "\n"
                     + "warning: the config file has an invalid appearance, so its default is used; "
-                    + CLIError.rules(of: .appearance) + "\n"
+                    + Settings.rules(of: .appearance) + "\n"
             )
         }
     }

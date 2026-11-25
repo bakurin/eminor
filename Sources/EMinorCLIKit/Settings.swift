@@ -16,6 +16,26 @@ enum Settings {
         return settings
     }
 
+    // The rules of `settings.md` Values, for errors, warnings and help about one key
+    static func rules(of key: SettingKey) -> String {
+        switch key {
+        case .notesDirectory:
+            "notesDir must be ~, a path starting with ~/, or an absolute path"
+        case .hotkey:
+            "hotkey must be empty, to disable it, or a shortcut such as ctrl+opt+n: modifiers (ctrl, opt, shift, "
+                + "cmd) joined by '+', including at least one of ctrl, opt and cmd, then one key (a-z, 0-9, f1-f20, "
+                + "space, return, tab, escape, up, down, left, right)"
+        case .appearance:
+            "appearance must be system, light or dark"
+        case .fontSize:
+            "fontSize must be a whole number from 10 to 32"
+        case .hideOnDeactivate:
+            "hideOnDeactivate must be true or false"
+        case .editorFont:
+            "editorFont must be monospaced or proportional"
+        }
+    }
+
     static func report(_ warnings: [SettingsWarning], to output: Output) {
         for warning in warnings {
             output.warn(message(for: warning))
@@ -25,7 +45,7 @@ enum Settings {
     static func message(for warning: SettingsWarning) -> String {
         switch warning {
         case .invalidValue(let key):
-            "the config file has an invalid \(key.rawValue), so its default is used; \(CLIError.rules(of: key))"
+            "the config file has an invalid \(key.rawValue), so its default is used; \(rules(of: key))"
         case .invalidVersion:
             "the config file's version is not a valid version number, so it is read as version 1; "
                 + "set \"version\" to 1"
