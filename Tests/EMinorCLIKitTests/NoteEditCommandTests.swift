@@ -226,6 +226,35 @@ struct NoteEditCommandTests {
         }
     }
 
+    @Test(arguments: [false, true])
+    func appendToANoteChangedByAnotherWriterIsAConflict(isJSON: Bool) async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeInbox(in: root)
+            let otherText = Self.inboxText(body: "# Inbox\n\n- one\n- from another app")
+            var harness = CLITestHarness(root: root)
+            harness.fileAccess = ConcurrentWriterFileAccess(text: otherText)
+
+            let result = await harness.run(
+                arguments: ["note", "append", "inbox", "two"] + (isJSON ? ["--json"] : []) + Self.directory(root)
+            )
+
+            #expect(result.exitCode == 1)
+            let message =
+                "inbox.md changed on disk while the command was running and was not written; "
+                + "run the command again"
+            if isJSON {
+                expectSameBytes(result.standardError, "")
+                let error = try Self.errorObject(of: result)
+                #expect(error["code"] as? String == "conflict")
+                #expect(error["message"] as? String == message)
+            } else {
+                expectSameBytes(result.standardOutput, "")
+                expectSameBytes(result.standardError, "error: \(message)\n")
+            }
+            expectSameBytes(try Self.fileText("inbox.md", in: root), otherText)
+        }
+    }
+
     // MARK: Write
 
     @Test func writeReplacesTheBodyAndKeepsTheFrontmatterExceptUpdated() async throws {

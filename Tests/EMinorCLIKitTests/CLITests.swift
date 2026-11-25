@@ -53,6 +53,41 @@ struct CLITests {
         expectSameBytes(result.standardError, "")
     }
 
+    @Test(arguments: [["help", "note", "list"], ["note", "list", "--help"]])
+    func commandHelpGoesToStandardOutput(arguments: [String]) async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run(arguments: arguments)
+        }
+
+        #expect(result.exitCode == 0)
+        expectSameBytes(result.standardOutput, RootCommand.helpMessage(for: NoteListCommand.self, columns: 80) + "\n")
+        #expect(result.standardOutput.contains("USAGE: eminor note list"))
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test(arguments: ["zsh", "bash", "fish"])
+    func completionScriptGoesToStandardOutput(shell: String) async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("--generate-completion-script", shell)
+        }
+
+        #expect(result.exitCode == 0)
+        #expect(result.standardOutput.contains("eminor"))
+        #expect(result.standardOutput.hasSuffix("\n"))
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test func optionsBeforeTheSubcommandAreAUsageError() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("--dir", root.path(percentEncoded: false), "note", "list")
+        }
+
+        #expect(result.exitCode == 1)
+        expectSameBytes(result.standardOutput, "")
+        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.contains("'--dir'"))
+    }
+
     @Test func unknownSubcommandIsAUsageError() async throws {
         let result = try await withTemporaryRoot { root in
             await CLITestHarness(root: root).run("bogus")
