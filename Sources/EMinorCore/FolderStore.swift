@@ -159,6 +159,35 @@ public actor FolderStore {
         return try write(preparedForSave(note, replacing: replacedPaths), of: note, replacing: replacedPaths)
     }
 
+    /// Gives the note at `path` an `id` of its own and returns it.
+    ///
+    /// A note that has no `id`, or whose `id` another file owns, gets a new one and is saved: a missing `created` is
+    /// added from the note's effective `created` and `updated` is set to the current time; the body is unchanged.
+    /// A note that owns its `id` is returned as is and not written. The file is replaced only while it still holds
+    /// the content it was read with.
+    ///
+    /// - Throws: `StoreError.frontmatterInvalid` when the note's frontmatter cannot be parsed;
+    ///   `StoreError.conflict` when the file changed while it was being updated; `StoreError.notFound`,
+    ///   `StoreError.invalidPath`, `StoreError.invalidEncoding` and `StoreError.io` as ``load(_:)`` and ``save(_:)``.
+    ///   Nothing is written then.
+    public func assignID(_ path: NotePath) throws(StoreError) -> NoteID {
+        let note = try load(path)
+        if case .invalid = note.document.frontmatterState {
+            throw .frontmatterInvalid(note.path)
+        }
+        let replacedPaths = try replacedPaths(savingAt: note.path, id: note.document.metadata.id)
+        if let id = note.document.metadata.id,
+            !savingAssignsNewID(note.document, at: note.path, replacing: replacedPaths)
+        {
+            return id
+        }
+        let saved = try write(preparedForSave(note, replacing: replacedPaths), of: note, replacing: replacedPaths)
+        guard let id = saved.document.metadata.id else {
+            preconditionFailure("A note with valid or absent frontmatter has an id once prepared for saving")
+        }
+        return id
+    }
+
     /// Writes a new note with `body` into `folder` and adds it to the index.
     ///
     /// `body` is always the note's body: text in it that looks like frontmatter stays body, and its line breaks are
