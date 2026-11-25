@@ -8,6 +8,11 @@ struct CLIRunResult: Sendable {
     var exitCode: Int32
     var standardOutput: String
     var standardError: String
+
+    // Decoded rather than compared as text, so assertions do not depend on the encoder's layout
+    func decodedStandardOutput() throws -> Any {
+        try JSONSerialization.jsonObject(with: Data(standardOutput.utf8), options: [.fragmentsAllowed])
+    }
 }
 
 // Runs the CLI in process against a temporary root: no real home directory, environment, terminal or clock

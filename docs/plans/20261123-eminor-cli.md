@@ -333,12 +333,14 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/NoteListCommand.swift`, `FolderListCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/NoteListCommandTests.swift`, `FolderListCommandTests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/FilterOptions.swift` (`--folder`, `--tag`, `--limit` and their validation, shared with `search` in task 12)
+- ➕ Modify: `Sources/EMinorCLIKit/NoteCommand.swift`, `FolderCommand.swift` (subcommands), `Tests/EMinorCLIKitTests/CLITestHarness.swift` (`decodedStandardOutput()`), `docs/spec/cli.md` (`folder list` order: each folder followed by its subfolders)
 
-- [ ] write end-to-end tests of Task 7's rules through `note list`: an invalid config file does not block it with `--dir`; a config warning appears on stderr and the list still prints
-- [ ] write tests for `note list`: order newest first, `--folder` with subfolders, repeated `--tag` with nested tags, `--limit`, `--limit 0` → `invalid_argument`, a note without an id shows `--------`, JSON array, an empty folder prints nothing (`[]` in JSON), missing root → `io_error`
-- [ ] write tests for `folder list`: counts per folder, root as `.`, nested folders listed separately, JSON
-- [ ] implement both commands
-- [ ] run tests - must pass before task 9
+- [x] write end-to-end tests of Task 7's rules through `note list`: an invalid config file does not block it with `--dir`; a config warning appears on stderr and the list still prints
+- [x] write tests for `note list`: order newest first, `--folder` with subfolders, repeated `--tag` with nested tags, `--limit`, `--limit 0` → `invalid_argument`, a note without an id shows `--------`, JSON array, an empty folder prints nothing (`[]` in JSON), missing root → `io_error`
+- [x] write tests for `folder list`: counts per folder, root as `.`, nested folders listed separately, JSON
+- [x] implement both commands
+- [x] run tests - must pass before task 9
 
 ### Task 9: `note new` and `note cat`
 

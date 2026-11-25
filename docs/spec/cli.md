@@ -171,7 +171,7 @@ eminor search <word>... [--folder F] [--tag T]... [--limit N]
 eminor folder list
 ```
 
-Prints every folder that contains notes directly, with the number of notes directly in it; notes in its subfolders count for those subfolders, which are listed separately. Sorted by folder path. Text: `<count>  <folder>` per line, the root shown as `.`. JSON: an array of `{"folder", "count"}`, the root as `""`.
+Prints every folder that contains notes directly, with the number of notes directly in it; notes in its subfolders count for those subfolders, which are listed separately. Sorted by folder path, each folder followed by its subfolders (`work`, `work/clients`, `work-old`). Text: `<count>  <folder>` per line, the root shown as `.`. JSON: an array of `{"folder", "count"}`, the root as `""`.
 
 ### `eminor doctor`
 
