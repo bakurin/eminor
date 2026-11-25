@@ -155,33 +155,8 @@ public actor FolderStore {
         guard Data(note.document.serialized().utf8) != note.loadedBytes else {
             return note
         }
-        // A file renamed by another app, even only in case, is not written under its new name
-        guard try existingNotePath(note.path) == note.path else {
-            throw .notFound(note.path)
-        }
-        let replacedPaths = try stalePaths(
-            of: note.path,
-            identity: operations.attributes(of: note.path)?.identity,
-            id: note.document.metadata.id,
-            spellings: staleSpellings(of: note.path)
-        )
-        let document = preparedForSave(note, replacing: replacedPaths)
-        let data = Data(document.serialized().utf8)
-        try operations.replace(note.path, ifContentsEqual: note.loadedBytes, with: data)
-        // The note is written by now, so a file that vanished or whose attributes cannot be read only leaves the
-        // index until the next refresh rather than failing the save
-        if let attributes = try? operations.attributes(of: note.path) {
-            reindex(NoteSummary(path: note.path, document: document, attributes: attributes), replacing: replacedPaths)
-        } else {
-            index.remove(note.path)
-            replacedPaths.forEach { index.remove($0) }
-        }
-        return LoadedNote(
-            path: note.path,
-            document: document,
-            loadedBytes: data,
-            effectiveCreated: document.metadata.created ?? note.effectiveCreated
-        )
+        let replacedPaths = try replacedPaths(savingAt: note.path, id: note.document.metadata.id)
+        return try write(preparedForSave(note, replacing: replacedPaths), of: note, replacing: replacedPaths)
     }
 
     /// Writes a new note with `body` into `folder` and adds it to the index.
@@ -281,8 +256,46 @@ public actor FolderStore {
 
     // MARK: Private helpers
 
-    // Expects an edited note. Whether its id belongs to another file is decided now, not when it was loaded, so a
-    // copy whose owner is gone by now keeps the id. An owner among `replacedPaths` is this note under an old name
+    // The indexed paths that stand for the note saved at `path` with `id`
+    private func replacedPaths(savingAt path: NotePath, id: NoteID?) throws(StoreError) -> [NotePath] {
+        // A file renamed by another app, even only in case, is not written under its new name
+        guard try existingNotePath(path) == path else {
+            throw .notFound(path)
+        }
+        return try stalePaths(
+            of: path,
+            identity: operations.attributes(of: path)?.identity,
+            id: id,
+            spellings: staleSpellings(of: path)
+        )
+    }
+
+    // Writes `document` over the file `note` was read from and indexes it as the file the index knew under
+    // `replacedPaths`
+    private func write(
+        _ document: NoteDocument,
+        of note: LoadedNote,
+        replacing replacedPaths: [NotePath]
+    ) throws(StoreError) -> LoadedNote {
+        let data = Data(document.serialized().utf8)
+        try operations.replace(note.path, ifContentsEqual: note.loadedBytes, with: data)
+        // The note is written by now, so a file that vanished or whose attributes cannot be read only leaves the
+        // index until the next refresh rather than failing the save
+        if let attributes = try? operations.attributes(of: note.path) {
+            reindex(NoteSummary(path: note.path, document: document, attributes: attributes), replacing: replacedPaths)
+        } else {
+            index.remove(note.path)
+            replacedPaths.forEach { index.remove($0) }
+        }
+        return LoadedNote(
+            path: note.path,
+            document: document,
+            loadedBytes: data,
+            effectiveCreated: document.metadata.created ?? note.effectiveCreated
+        )
+    }
+
+    // Expects an edited note
     private func preparedForSave(_ note: LoadedNote, replacing replacedPaths: [NotePath]) -> NoteDocument {
         var document = note.document
         if case .invalid = document.frontmatterState {
@@ -290,9 +303,7 @@ public actor FolderStore {
         }
         let moment = now()
         do throws(NoteEditError) {
-            if let id = document.metadata.id, let owner = index.path(for: id), owner != note.path,
-                !replacedPaths.contains(owner)
-            {
+            if savingAssignsNewID(document, at: note.path, replacing: replacedPaths) {
                 try document.assignNewID(NoteID.makeV7(at: Timestamp.truncated(moment), using: &random))
             }
             try document.prepareForSave(now: moment, created: note.effectiveCreated, random: &random)
@@ -300,6 +311,23 @@ public actor FolderStore {
             preconditionFailure("Metadata of a note with valid or absent frontmatter is always editable")
         }
         return document
+    }
+
+    // Whether saving `document` at `path` gives it a new id: it has none, or another file owns it. Ownership is
+    // decided now, not when the note was loaded, so a copy whose owner is gone by now keeps the id. An owner among
+    // `replacedPaths` is this note under an old name
+    private func savingAssignsNewID(
+        _ document: NoteDocument,
+        at path: NotePath,
+        replacing replacedPaths: [NotePath]
+    ) -> Bool {
+        guard let id = document.metadata.id else {
+            return true
+        }
+        guard let owner = index.path(for: id) else {
+            return false
+        }
+        return owner != path && !replacedPaths.contains(owner)
     }
 
     // One reading of the clock sets the id, `created` and `updated`
