@@ -27,25 +27,29 @@ struct DoctorCommand: EMinorCommand {
         let error: CLIError
     }
 
+    private struct FixResults {
+        var fixes: [Fix] = []
+        var failures: [Failure] = []
+    }
+
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let root = try NotesRoot.resolve(global, context: context, output: output)
         let store = try await root.openStore(context: context)
         let report = try await Self.diagnose(store)
         guard fix else {
-            Self.write(report, fixes: nil, failures: nil, root: root, to: output)
+            Self.write(report, fixResults: nil, root: root, to: output)
             return .success
         }
-        var fixes: [Fix] = []
-        var failures: [Failure] = []
+        var results = FixResults()
         for path in (report.missingIDs + report.duplicateIDs.flatMap(\.duplicates)).sorted() {
             do throws(StoreError) {
-                fixes.append(Fix(path: path, id: try await store.assignID(path)))
+                results.fixes.append(Fix(path: path, id: try await store.assignID(path)))
             } catch {
-                failures.append(Failure(path: path, error: CLIError(error)))
+                results.failures.append(Failure(path: path, error: CLIError(error)))
             }
         }
-        Self.write(try await Self.diagnose(store), fixes: fixes, failures: failures, root: root, to: output)
-        return failures.isEmpty ? .success : .failure
+        Self.write(try await Self.diagnose(store), fixResults: results, root: root, to: output)
+        return results.failures.isEmpty ? .success : .failure
     }
 
     private static func diagnose(_ store: FolderStore) async throws(CLIError) -> DoctorReport {
@@ -56,21 +60,15 @@ struct DoctorCommand: EMinorCommand {
         }
     }
 
-    // `fixes` and `failures` are `nil` without `--fix`
-    private static func write(
-        _ report: DoctorReport,
-        fixes: [Fix]?,
-        failures: [Failure]?,
-        root: NotesRoot,
-        to output: Output
-    ) {
+    // `fixResults` is `nil` without `--fix`
+    private static func write(_ report: DoctorReport, fixResults: FixResults?, root: NotesRoot, to output: Output) {
         if output.isJSON {
-            output.writeJSON(jsonValue(report, fixes: fixes, failures: failures, root: root))
+            output.writeJSON(jsonValue(report, fixResults: fixResults, root: root))
             return
         }
         let sections: [(heading: String, lines: [String])] = [
-            ("Fixed", (fixes ?? []).map { "\($0.path): \($0.id)" }),
-            ("Could not fix", (failures ?? []).map { "\($0.path): \($0.error.message)" }),
+            ("Fixed", (fixResults?.fixes ?? []).map { "\($0.path): \($0.id)" }),
+            ("Could not fix", (fixResults?.failures ?? []).map { "\($0.path): \($0.error.message)" }),
             ("Notes that cannot be read", report.unreadableNotes.map(\.description)),
             ("Empty notes", report.emptyNotes.map(\.description)),
             ("Invalid frontmatter", report.invalidFrontmatter.map(\.description)),
@@ -97,12 +95,7 @@ struct DoctorCommand: EMinorCommand {
         output.writeLine(blocks.joined(separator: "\n\n"))
     }
 
-    private static func jsonValue(
-        _ report: DoctorReport,
-        fixes: [Fix]?,
-        failures: [Failure]?,
-        root: NotesRoot
-    ) -> JSONValue {
+    private static func jsonValue(_ report: DoctorReport, fixResults: FixResults?, root: NotesRoot) -> JSONValue {
         func paths(_ list: [NotePath]) -> JSONValue {
             .array(list.map { .string($0.description) })
         }
@@ -123,14 +116,14 @@ struct DoctorCommand: EMinorCommand {
             "missingIDs": paths(report.missingIDs),
             "temporaryFiles": .array(report.temporaryFiles.map { .string(root.relativePath(of: $0)) }),
         ]
-        if let fixes {
+        if let fixResults {
             object["fixed"] = .array(
-                fixes.map { .object(["path": .string($0.path.description), "id": .string($0.id.description)]) }
+                fixResults.fixes.map {
+                    .object(["path": .string($0.path.description), "id": .string($0.id.description)])
+                }
             )
-        }
-        if let failures {
             object["failed"] = .array(
-                failures.map { failure in
+                fixResults.failures.map { failure in
                     .object([
                         "path": .string(failure.path.description),
                         "error": .object(Output.errorObject(failure.error)),

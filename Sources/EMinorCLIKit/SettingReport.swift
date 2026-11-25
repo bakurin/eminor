@@ -32,7 +32,9 @@ struct SettingReport: Equatable {
     }
 
     var jsonObject: [String: JSONValue] {
-        entryObject.merging(["key": .string(key.rawValue)]) { current, _ in current }
+        var object = entryObject
+        object["key"] = .string(key.rawValue)
+        return object
     }
 
     init(key: SettingKey, value: JSONValue, source: Source) {

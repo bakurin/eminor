@@ -3,9 +3,9 @@ import Foundation
 
 // The notes folder one invocation works on: from `--dir`, then `EMINOR_DIR`, then `notesDir` in the config file
 struct NotesRoot: Sendable {
-    enum Source: String, Sendable {
+    enum Source: Sendable {
         case flag
-        case environment = "env"
+        case environment
         case file
     }
 
