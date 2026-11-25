@@ -29,6 +29,11 @@ struct SearchQueryTests {
         #expect(query.tags.map(\.name) == tags)
     }
 
+    @Test(arguments: [("", true), (" \t", true), ("\u{301}\u{302}", true), ("acme", false), ("#work", false)])
+    func isEmptyWithoutWordsOrTags(text: String, isEmpty: Bool) {
+        #expect(SearchQuery(text).isEmpty == isEmpty)
+    }
+
     @Test func tagsKeepTheirSpellingAndAreNotFolded() throws {
         let query = SearchQuery("#Caf\u{E9}")
 

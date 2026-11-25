@@ -73,8 +73,8 @@ struct SearchCommandTests {
         }
     }
 
-    @Test(arguments: [[], [""], ["   "], [" ", "\t"]])
-    func blankQueryIsAnInvalidArgument(words: [String]) async throws {
+    @Test(arguments: [[], [""], ["   "], [" ", "\t"], ["\u{301}"], ["\u{301}", "\u{302}"]])
+    func queryWithNothingToSearchForIsAnInvalidArgument(words: [String]) async throws {
         try await withTemporaryRoot { root in
             try Self.writeNote("a.md", id: "0000000a", updated: "2026-11-01T00:00:00Z", title: "A", in: root)
 

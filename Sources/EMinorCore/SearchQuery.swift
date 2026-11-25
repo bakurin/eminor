@@ -27,4 +27,10 @@ public struct SearchQuery: Sendable {
         self.words = words
         self.tags = tags
     }
+
+    /// Whether the query has neither text words nor tags, such as a blank query or one made only of accents. It
+    /// matches every note.
+    public var isEmpty: Bool {
+        words.isEmpty && tags.isEmpty
+    }
 }

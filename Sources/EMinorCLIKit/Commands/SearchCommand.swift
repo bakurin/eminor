@@ -21,8 +21,8 @@ struct SearchCommand: EMinorCommand {
     @OptionGroup var global: GlobalOptions
 
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
-        let text = words.joined(separator: " ")
-        guard text.contains(where: { !$0.isWhitespace }) else {
+        let query = SearchQuery(words.joined(separator: " "))
+        guard !query.isEmpty else {
             throw CLIError.usage("give at least one word or #tag to search for")
         }
         let noteFilter = try filter.noteFilter()
@@ -31,7 +31,7 @@ struct SearchCommand: EMinorCommand {
         let store = try await root.openStore(context: context)
         let ranked: [SearchMatch]
         do {
-            ranked = try await store.search(SearchQuery(text), filter: noteFilter)
+            ranked = try await store.search(query, filter: noteFilter)
         } catch {
             throw CLIError(thrown: error)
         }

@@ -156,7 +156,7 @@ eminor note rm <ref>...
 eminor search <word>... [--folder F] [--tag T]... [--limit N]
 ```
 
-- The query is every word argument joined with single spaces, so `eminor search meeting notes` and `eminor search "meeting notes"` are the same. A blank query fails with `invalid_argument`. Quote a `#tag` word (`eminor search '#work'`): shells read an unquoted `#` at the start of a word as a comment
+- The query is every word argument joined with single spaces, so `eminor search meeting notes` and `eminor search "meeting notes"` are the same. A query with nothing to search for fails with `invalid_argument`: one that is blank, or whose words are only accents and other marks that matching ignores. Quote a `#tag` word (`eminor search '#work'`): shells read an unquoted `#` at the start of a word as a comment
 - The query is split into words on whitespace. A note matches when it contains every word, in any order, each as a substring of the title or of the body (different words may match in different places). Frontmatter is not searched
 - A word starting with `#` that is a valid tag filters by tag instead, like `--tag` (nested tags included, no accent folding: `#cafe` does not match the tag `café`). Any other word, including `#` alone or `#a.b`, is searched as text. A query of tags only lists every note with those tags
 - Text matching is case- and accent-insensitive: both sides are lowercased and lose the combining accents of their canonical decomposition, so `cafe` matches `Café` in NFC or NFD. There is no compatibility folding: `ﬁ` does not match `fi`, and letters without a decomposition stay distinct (`ø` and `o`, `đ` and `d`, `ß` and `ss`)
