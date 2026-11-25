@@ -385,12 +385,13 @@ public enum CLI {
 ### Task 12: `search`
 
 **Files:**
-- Create: `Sources/EMinorCLIKit/Commands/SearchCommand.swift`
+- Create: `Sources/EMinorCLIKit/Commands/SearchCommand.swift` (moved from the help-only `Sources/EMinorCLIKit/SearchCommand.swift`)
 - Create: `Tests/EMinorCLIKitTests/SearchCommandTests.swift`
+- ➕ Modify: `docs/spec/cli.md` (a title taken from the body shows its line as the matching line)
 
-- [ ] write tests: several words as separate arguments, ranking as the core returns it, matching line indented and trimmed, no line for title-only matches, `#tag` words, `--folder`, `--tag`, `--limit` applied after ranking, blank query → `invalid_argument`, JSON with `line`
-- [ ] implement the command
-- [ ] run tests - must pass before task 13
+- [x] write tests: several words as separate arguments, ranking as the core returns it, matching line indented and trimmed, no line for title-only matches, `#tag` words, `--folder`, `--tag`, `--limit` applied after ranking, blank query → `invalid_argument`, JSON with `line`
+- [x] implement the command
+- [x] run tests - must pass before task 13
 
 ### Task 13: `doctor`
 

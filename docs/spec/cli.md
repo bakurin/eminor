@@ -162,7 +162,7 @@ eminor search <word>... [--folder F] [--tag T]... [--limit N]
 - Text matching is case- and accent-insensitive: both sides are lowercased and lose the combining accents of their canonical decomposition, so `cafe` matches `Café` in NFC or NFD. There is no compatibility folding: `ﬁ` does not match `fi`, and letters without a decomposition stay distinct (`ø` and `o`, `đ` and `d`, `ß` and `ss`)
 - A note whose content cannot be read (an I/O error, invalid UTF-8) is matched by its title only and does not fail the search
 - Ranking: title matches (every word in the title) first, then effective `updated`, newest first, then path. `--limit` applies after ranking
-- The matching line is the first body line, as written, that contains any of the text words; a note matched by its title or tags only has none
+- The matching line is the first body line, as written, that contains any of the text words. The title comes from the first non-empty body line (see [Title](file-format.md#title)), so a title match usually shows that line; a note matched by tags only, or by a title that comes from its filename (an empty or unreadable body), has none
 - Text output: a [list line](#output) per note, followed by the matching line, trimmed of surrounding whitespace and indented by four spaces, when there is one. JSON: an array of note objects, each with a `line` field holding the matching line as written, or `null`
 
 ### `eminor folder list`
