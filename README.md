@@ -13,7 +13,7 @@ What exists:
   - The settings file `~/.config/eminor/config.json`: read, validated and written (see [`docs/spec/settings.md`](docs/spec/settings.md))
   - `FolderStore`, which scans a notes folder into an index and loads, saves, creates, moves and trashes notes on disk. Writes are atomic, reading a note never rewrites it, and duplicate IDs from copied files are resolved. Several processes can share one folder: new filenames are claimed exclusively, and a save reports a conflict instead of overwriting a file that changed since it was read
   - The data logic behind the CLI commands: note refs (full ID, ID suffix or path), listing by folder and tags, search over titles and bodies ignoring case and accents, the `doctor` report and its ID fix, appending to a note and updating its tags
-- The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`. The commands that drive the app (`note open`, `panel …`) arrive with the app
+- The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`. The commands that drive the app (`note open`, `note new --open`, `panel …`) arrive with the app
 
 ## Build and test
 
@@ -40,6 +40,8 @@ Or build a release binary and put it on your `PATH`:
 swift build -c release --product eminor
 cp .build/release/eminor ~/.local/bin/
 ```
+
+This copy is a stop-gap: the app's "Install Command-Line Tool…" will put a link at the same path, so remove the copied binary once the app installs the CLI.
 
 Tell the CLI where your notes are with `--dir PATH` on each command, the `EMINOR_DIR` environment variable, or once in the settings file:
 

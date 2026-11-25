@@ -149,7 +149,7 @@ eminor note rm <ref>...
 - At least one ref is required (`invalid_argument` otherwise)
 - Every ref is resolved first; when one does not resolve, nothing is trashed and the command fails with that ref's error. Refs naming the same note trash it once
 - Notes are moved to `.trash/` in the order given, and each trash path is printed relative to the root (`.trash/work/a.md`, or a suffixed name when that one is taken). JSON: an array of `{"path", "trashPath"}`
-- A failure stops the command. The notes already trashed stay in `.trash/`: text output prints their trash paths, then the error; JSON prints one error object whose `trashed` field lists them. The exit code is the failure's (2 for `not_found`, 1 otherwise)
+- A failure stops the command. The notes already trashed stay in `.trash/`: text output prints their trash paths, then the error; JSON prints one error object whose `trashed` field lists them, `[]` when none was trashed yet. A ref that does not resolve fails before trashing, so its error has no `trashed` field. The exit code is the failure's (2 for `not_found`, 1 otherwise)
 
 ### `eminor search`
 
@@ -285,6 +285,7 @@ Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gre
 - `ambiguous` lists the candidates: as list lines on stderr after the message, or as a `candidates` array of note objects inside `error`
 - With `--json`, a command that cannot read a note back after its work is done, to print the note object, fails with `io_error`; the message says the work was done and how to see the note
 - A `note rm` that fails after trashing some notes lists them: as trash paths on stdout before the message, or as a `trashed` array of `{"path", "trashPath"}` inside `error`
+- `candidates` appears only on `ambiguous` errors, and `trashed` only when `note rm` fails while trashing. Otherwise the error object holds just `code` and `message`
 
 ## Exit codes
 

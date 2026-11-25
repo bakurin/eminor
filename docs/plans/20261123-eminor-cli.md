@@ -52,7 +52,7 @@
 - JSON output is asserted by decoding it (`JSONSerialization`) and comparing values, plus one byte-exact test of the encoder settings
 - No test touches the real home directory, config file or notes folder, and none spawns the built binary
 - Permission-based fixtures restore permissions before the temporary root is removed and are guarded with `@Test(.enabled(if: getuid() != 0))`
-- `EMinorCoreApple` is tested against temporary directories with a real `NSFileCoordinator` (no presenters registered), plus one run of `FolderStore` create, save, move and trash through it; its tests are wrapped in `#if canImport(Darwin)`
+- `EMinorCoreApple` is tested against temporary directories with a real `NSFileCoordinator` (review fix: a `RecordingFilePresenter` is registered in two tests, to observe move announcements and a failed coordination), plus one run of `FolderStore` create, save, move and trash through it; its tests are wrapped in `#if canImport(Darwin)`
 - No e2e tests: no UI in this slice
 - Commands: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests`
 
@@ -443,6 +443,7 @@ public enum CLI {
 **Manual verification:**
 - Run the CLI against the real iCloud Drive notes folder (read-only commands first): `note list`, `search`, `doctor`
 - Measure `note list` and `note cat` on a folder with a few thousand notes, and on one with evicted files ("Optimize Mac Storage"); record whether commands wait on downloads and revisit D30 if they do
+- In the same measurement, time the scan's coordination: every note read is its own `NSFileCoordinator` round trip (review finding). If a scan of thousands of notes takes seconds, coordinate one read of the root folder for the whole scan instead, and check that this still never asks presenters to save (D31)
 - Edit a note in TextEdit without saving, run `note list` and confirm TextEdit is not asked to save (D31); then run `note append` on it and confirm `.forMerging` makes TextEdit save first so the CLI reports `conflict` rather than writing
 - Edit a note in another coordinated app while running `note append` in a loop, and confirm no text is lost
 - Run `note rm` and `note mv` in a normal terminal and confirm stderr stays empty (the `NSFileSandboxingRequestRelatedItemExtension` line from `item(at:willMoveTo:)` is gone since that call was dropped)

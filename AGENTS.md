@@ -20,15 +20,15 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 ## Naming
 
-| Thing                  | Name                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| Display name           | E Minor                                                                                |
-| App bundle / bundle ID | `EMinor.app` / `app.eminor.EMinor`                                                     |
-| CLI                    | `eminor`                                                                               |
-| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app) |
-| Config                 | `~/.config/eminor/config.json`                                                         |
-| Socket                 | `~/Library/Application Support/EMinor/eminor.sock`                                     |
-| Env overrides          | `EMINOR_DIR`, `EMINOR_SOCKET` (CLI only)                                               |
+| Thing                  | Name                                                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Display name           | E Minor                                                                                                                                   |
+| App bundle / bundle ID | `EMinor.app` / `app.eminor.EMinor`                                                                                                        |
+| CLI                    | `eminor`                                                                                                                                  |
+| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app), `EMinorTestSupport` (test helpers, not a product) |
+| Config                 | `~/.config/eminor/config.json`                                                                                                            |
+| Socket                 | `~/Library/Application Support/EMinor/eminor.sock`                                                                                        |
+| Env overrides          | `EMINOR_DIR`, `EMINOR_SOCKET` (CLI only)                                                                                                  |
 
 ## Invariants that must never be broken
 
@@ -104,7 +104,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - Apple targets log with `os.Logger`, subsystem `app.eminor.EMinor`, one category per area (`store`, `control`, `editor`, …)
 - `EMinorCore` does not log; it returns errors and results
-- `print` only in the CLI's output layer. CLI results go to stdout, diagnostics to stderr
+- The CLI writes only through `Output` (`EMinorCLIKit`): results to stdout, warnings and text-mode errors to stderr; never `print` or `FileHandle` directly. Commands take the environment, the working and home directories, stdin, the clock, the time zone, randomness and file access from `CLIContext`; only `CLIContext.live()` reads them from the process. Leaf commands conform to `EMinorCommand`, include `GlobalOptions` as an `@OptionGroup`, and report failures by throwing `CLIError`
 
 ### Comments
 
@@ -146,7 +146,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - File coordination is checked with `RecordingFileAccess`, a `FileAccessCoordinating` fake that records every coordinated read, write and move and can run a hook inside the block to act as another writer. Fakes shared across threads guard their state with `Mutex` from `Synchronization`, not `@unchecked Sendable`
 - Cross-process behaviour (the CLI and the app on one folder) is tested with two `FolderStore` instances on the same root; concurrent work runs in a `TaskGroup`
 - CLI commands are tested end to end in process with `CLITestHarness` (`Tests/EMinorCLIKitTests/CLITestHarness.swift`): it runs `CLI.run(arguments:context:)` with a test `CLIContext` (home and current directory under the temporary root, an explicit `environment`, `standardInput` data, captured stdout and stderr, the clock fixed at 2100-01-01T00:00:00Z, GMT, `SeededGenerator`, `PassThroughFileAccess` or a fake such as `ConcurrentWriterFileAccess`, help width 80). Tests assert the exit code, stdout and stderr exactly, and the files on disk; JSON output is compared after `decodedStandardOutput()`. Fixture notes get a past modification time (`writeNoteFile(…, modified: StoreFixtures.modified)`) so effective dates do not depend on the wall clock. CLI tests never spawn the built binary or touch the real home directory, config or notes folder
-- `EMinorCoreApple` is tested with a real `NSFileCoordinator` (no presenters) against temporary directories; its tests are wrapped in `#if canImport(Darwin)`
+- `EMinorCoreApple` is tested with a real `NSFileCoordinator` against temporary directories, with a `RecordingFilePresenter` registered only to observe what other apps hear; its tests are wrapped in `#if canImport(Darwin)`
 - Tests that depend on the file system's case sensitivity check `isTemporaryVolumeCaseSensitive` at runtime (`@Test(.enabled(if: …))`). Collision tests assert the store's own case- and normalisation-insensitive check, so they pass on any volume
 - Foundation on Apple platforms stores created file names decomposed (NFD); fixtures that need an exact NFC or NFD name are created with POSIX `open` / `mkdir`
 - Tests that rely on Darwin-only file system behaviour (birth time through `.creationDate`, BSD file flags such as `.immutable`) are wrapped in `#if canImport(Darwin)`; tests that rely on permissions being enforced skip themselves when run as the superuser (`@Test(.enabled(if: getuid() != 0))`)
