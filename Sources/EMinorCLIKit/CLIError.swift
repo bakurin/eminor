@@ -176,7 +176,8 @@ struct CLIError: Error, Equatable {
             + "(see 'eminor doctor')"
     }
 
-    private static func rules(of key: SettingKey) -> String {
+    // The rules of `settings.md` Values, for errors and warnings about one key
+    static func rules(of key: SettingKey) -> String {
         switch key {
         case .notesDirectory:
             "notesDir must be ~, a path starting with ~/, or an absolute path"

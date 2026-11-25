@@ -319,12 +319,14 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/GlobalOptions.swift`, `NotesRoot.swift`, `Settings.swift`
 - Create: `Tests/EMinorCLIKitTests/NotesRootTests.swift`
+- ➕ Create: `Tests/EMinorCLIKitTests/GlobalOptionsTests.swift` (parsing and `isJSONOutput` through a test-only leaf)
+- ➕ Modify: `Sources/EMinorCLIKit/EMinorCommand.swift` (requires `global: GlobalOptions`; `isJSONOutput` comes from it), `CLIError.swift` (`rules(of:)` internal, shared with config warnings)
 
-- [ ] write tests for root resolution (calling `NotesRoot` directly with a test context; no leaf command exists yet): `--dir` beats `EMINOR_DIR` beats config; `~`, `~/x`, absolute and relative (against the context's current directory) for flag and environment; `--dir ""` and `~user/x` → `invalid_argument`; empty `EMINOR_DIR` ignored; none → `no_notes_root` mentioning `--dir`, `EMINOR_DIR` and `eminor config set notesDir`
-- [ ] write tests for config handling, also directly: with `--dir` or `EMINOR_DIR` an invalid config file is not read; without them an invalid file → `config_invalid`, an unreadable one → `io_error`; warnings written to the stderr sink for an invalid key value, an invalid version and a newer version, and resolution still succeeds
-- [ ] write tests for the relative-path helper: a URL under a root reached through a symbolic link is relativised against the resolved root
-- [ ] implement `GlobalOptions`, `NotesRoot` (resolution, the resolved root, the relative-path helper, the `FolderStore` factory with and without a scan) and lazy settings loading
-- [ ] run tests - must pass before task 8
+- [x] write tests for root resolution (calling `NotesRoot` directly with a test context; no leaf command exists yet): `--dir` beats `EMINOR_DIR` beats config; `~`, `~/x`, absolute and relative (against the context's current directory) for flag and environment; `--dir ""` and `~user/x` → `invalid_argument`; empty `EMINOR_DIR` ignored; none → `no_notes_root` mentioning `--dir`, `EMINOR_DIR` and `eminor config set notesDir`
+- [x] write tests for config handling, also directly: with `--dir` or `EMINOR_DIR` an invalid config file is not read; without them an invalid file → `config_invalid`, an unreadable one → `io_error`; warnings written to the stderr sink for an invalid key value, an invalid version and a newer version, and resolution still succeeds
+- [x] write tests for the relative-path helper: a URL under a root reached through a symbolic link is relativised against the resolved root
+- [x] implement `GlobalOptions`, `NotesRoot` (resolution, the resolved root, the relative-path helper, the `FolderStore` factory with and without a scan) and lazy settings loading
+- [x] run tests - must pass before task 8
 
 ### Task 8: `note list` and `folder list`
 
