@@ -11,8 +11,8 @@ struct NoteCatCommand: EMinorCommand {
     @Argument(help: NoteRef.help)
     var ref: String
 
-    @Flag(help: "Print the whole file as it is, including its frontmatter.")
-    var raw = false
+    @Flag(name: .customLong("raw"), help: "Print the whole file as it is, including its frontmatter.")
+    var printsRawFile = false
 
     @OptionGroup var global: GlobalOptions
 
@@ -21,12 +21,12 @@ struct NoteCatCommand: EMinorCommand {
         let store = try await root.openStore(context: context)
         let note = try await NoteRef.load(ref, in: store)
         guard output.isJSON else {
-            output.write(raw ? note.document.serialized() : note.document.body)
+            output.write(printsRawFile ? note.document.serialized() : note.document.body)
             return .success
         }
         var object = try await NoteJSON.describing(note.path, in: store).object
         object["body"] = .string(note.document.body)
-        if raw {
+        if printsRawFile {
             object["raw"] = .string(note.document.serialized())
         }
         output.writeJSON(.object(object))

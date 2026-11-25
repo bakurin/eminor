@@ -12,8 +12,11 @@ struct DoctorCommand: EMinorCommand {
             """
     )
 
-    @Flag(help: "Give a new ID to every note without one and to every note whose ID another note keeps.")
-    var fix = false
+    @Flag(
+        name: .customLong("fix"),
+        help: "Give a new ID to every note without one and to every note whose ID another note keeps."
+    )
+    var fixesIDs = false
 
     @OptionGroup var global: GlobalOptions
 
@@ -36,7 +39,7 @@ struct DoctorCommand: EMinorCommand {
         let root = try NotesRoot.resolve(global, context: context, output: output)
         let store = try await root.openStore(context: context)
         let report = try await Self.diagnose(store)
-        guard fix else {
+        guard fixesIDs else {
             Self.write(report, fixResults: nil, root: root, to: output)
             return .success
         }
