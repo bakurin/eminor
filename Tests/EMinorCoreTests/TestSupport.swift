@@ -1,66 +1,9 @@
+import EMinorTestSupport
 import Foundation
 import Synchronization
 import Testing
 
 @testable import EMinorCore
-
-// `String ==` treats canonically equivalent strings as equal, which hides normalisation and byte-level differences
-func expectSameBytes(
-    _ actual: String,
-    _ expected: String,
-    sourceLocation: SourceLocation = #_sourceLocation
-) {
-    #expect(Array(actual.utf8) == Array(expected.utf8), sourceLocation: sourceLocation)
-}
-
-struct SeededGenerator: RandomNumberGenerator {
-    private var state: UInt64
-
-    init(seed: UInt64) {
-        state = seed
-    }
-
-    // SplitMix64: deterministic and good enough to make distinct values in tests
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var value = state
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
-    }
-}
-
-// Every file system test gets its own directory, so tests never touch the real notes folder and can run in parallel
-func withTemporaryRoot<T>(
-    isolation: isolated (any Actor)? = #isolation,
-    _ body: (URL) async throws -> T
-) async throws -> T {
-    let fileManager = FileManager.default
-    let directory = fileManager.temporaryDirectory.appending(component: "eminor-tests-\(UUID().uuidString)")
-    try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-    defer {
-        // A leftover directory in the system temporary folder does not affect other tests
-        try? fileManager.removeItem(at: directory)
-    }
-    return try await body(directory.resolvingSymlinksInPath())
-}
-
-// Some behaviour (two names differing only in case) exists only on case-sensitive volumes
-let isTemporaryVolumeCaseSensitive: Bool = {
-    let fileManager = FileManager.default
-    let directory = fileManager.temporaryDirectory.appending(component: "eminor-case-\(UUID().uuidString)")
-    defer {
-        // A leftover directory in the system temporary folder does not affect other tests
-        try? fileManager.removeItem(at: directory)
-    }
-    // Failing to create the probe means file system tests fail anyway; reporting case-insensitive skips the rest
-    guard (try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)) != nil,
-        fileManager.createFile(atPath: directory.appending(component: "a").path, contents: Data())
-    else {
-        return false
-    }
-    return !fileManager.fileExists(atPath: directory.appending(component: "A").path)
-}()
 
 final class RecordingFileAccess: FileAccessCoordinating {
     enum Access: Equatable, Sendable {
@@ -143,23 +86,6 @@ func makeStore(
     seed: UInt64 = 1
 ) -> FolderStore {
     FolderStore(root: root, fileAccess: fileAccess, now: now, timeZone: timeZone, random: SeededGenerator(seed: seed))
-}
-
-// Creates missing folders. An explicit modification time keeps effective dates independent of the wall clock
-@discardableResult
-func writeNoteFile(_ relativePath: String, _ data: Data, in root: URL, modified: Date? = nil) throws -> URL {
-    let file = root.appending(path: relativePath, directoryHint: .notDirectory)
-    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try data.write(to: file)
-    if let modified {
-        try FileManager.default.setAttributes([.modificationDate: modified], ofItemAtPath: file.path)
-    }
-    return file
-}
-
-@discardableResult
-func writeNoteFile(_ relativePath: String, _ text: String, in root: URL, modified: Date? = nil) throws -> URL {
-    try writeNoteFile(relativePath, Data(text.utf8), in: root, modified: modified)
 }
 
 // Through POSIX because Foundation on Apple platforms stores new names decomposed (NFD), and fixtures need an exact

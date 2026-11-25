@@ -1,3 +1,4 @@
+import EMinorTestSupport
 import Testing
 
 @testable import EMinorCore

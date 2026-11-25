@@ -137,11 +137,12 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Assert string output where bytes or normalisation matter (round trips, serialisation, bodies, slugs, tag names) with `expectSameBytes`; `String ==` treats canonically equivalent strings as equal
 - Test files mirror source files: `NotePath.swift` → `NotePathTests.swift`. A large type's tests may be split by area as `<Type><Area>Tests.swift` (`FolderStoreSaveTests.swift`). Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
-- Randomness comes from the seeded `SeededGenerator`; it and `expectSameBytes` live in `Tests/EMinorCoreTests/TestSupport.swift`
+- Randomness comes from the seeded `SeededGenerator`
+- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
 - Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
-- File system tests run against temporary directories, never against the real config or notes folder. Use `withTemporaryRoot { root in … }` from `TestSupport.swift`: it gives each test its own symlink-resolved directory and removes it afterwards
+- File system tests run against temporary directories, never against the real config or notes folder. Use `withTemporaryRoot { root in … }` from `EMinorTestSupport`: it gives each test its own symlink-resolved directory and removes it afterwards
 - File coordination is checked with `RecordingFileAccess`, a `FileAccessCoordinating` fake that records every coordinated read, write and move and can run a hook inside the block to act as another writer. Fakes shared across threads guard their state with `Mutex` from `Synchronization`, not `@unchecked Sendable`
 - Cross-process behaviour (the CLI and the app on one folder) is tested with two `FolderStore` instances on the same root; concurrent work runs in a `TaskGroup`
 - Tests that depend on the file system's case sensitivity check `isTemporaryVolumeCaseSensitive` at runtime (`@Test(.enabled(if: …))`). Collision tests assert the store's own case- and normalisation-insensitive check, so they pass on any volume

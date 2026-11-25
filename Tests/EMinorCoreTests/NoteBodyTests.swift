@@ -1,4 +1,5 @@
 import EMinorCore
+import EMinorTestSupport
 import Testing
 
 struct NoteBodyTests {

@@ -260,10 +260,10 @@ public enum CLI {
 - Modify: `Tests/EMinorCoreTests/TestSupport.swift`
 - Modify: `AGENTS.md` (Testing conventions: where the shared helpers live)
 
-- [ ] move `expectSameBytes`, `SeededGenerator` (declared `Sendable` explicitly, since it is now public in another module), `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive` and `writeNoteFile` into `EMinorTestSupport`, made `public`; keep `RecordingFileAccess`, `fileIdentity`, `entries`, `fixedStoreNow` and `makeStore` in `EMinorCoreTests`
-- [ ] add the target (not a product) and the dependency from `EMinorCoreTests`; import it where the moved helpers are used
-- [ ] confirm `import Testing` in a non-test target builds with the toolchain in use, with both `swift build` (which builds it as a regular target) and `swift test`; if it does not, keep `expectSameBytes` in each test target and record why here
-- [ ] run tests - the existing suite passes unchanged (refactor commit) before task 4
+- [x] move `expectSameBytes`, `SeededGenerator` (declared `Sendable` explicitly, since it is now public in another module), `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive` and `writeNoteFile` into `EMinorTestSupport`, made `public`; keep `RecordingFileAccess`, `fileIdentity`, `entries`, `fixedStoreNow` and `makeStore` in `EMinorCoreTests`
+- [x] add the target (not a product) and the dependency from `EMinorCoreTests`; import it where the moved helpers are used
+- [x] confirm `import Testing` in a non-test target builds with the toolchain in use, with both `swift build` (which builds it as a regular target) and `swift test`; if it does not, keep `expectSameBytes` in each test target and record why here (builds with Swift 6.4.2 under both)
+- [x] run tests - the existing suite passes unchanged (refactor commit) before task 4
 
 ### Task 4: Package targets and the CLI skeleton
 

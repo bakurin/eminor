@@ -1,3 +1,4 @@
+import EMinorTestSupport
 import Foundation
 import Synchronization
 import Testing
