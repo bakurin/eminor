@@ -1,6 +1,10 @@
 import EMinorCore
 import Foundation
 
+#if os(macOS) || os(iOS)
+    import EMinorCoreApple
+#endif
+
 /// Everything a CLI invocation reads from or writes to the outside world, so commands can run in process with
 /// test doubles.
 public struct CLIContext: Sendable {
@@ -47,6 +51,11 @@ public struct CLIContext: Sendable {
     /// and time zone.
     public static func live() -> CLIContext {
         let fileManager = FileManager.default
+        #if os(macOS) || os(iOS)
+            let fileAccess: any FileAccessCoordinating = CoordinatedFileAccess()
+        #else
+            let fileAccess: any FileAccessCoordinating = PassThroughFileAccess()
+        #endif
         return CLIContext(
             homeDirectory: fileManager.homeDirectoryForCurrentUser,
             currentDirectory: URL(filePath: fileManager.currentDirectoryPath, directoryHint: .isDirectory),
@@ -63,7 +72,7 @@ public struct CLIContext: Sendable {
             now: { Date.now },
             timeZone: TimeZone.current,
             makeRandom: { SystemRandomNumberGenerator() },
-            fileAccess: PassThroughFileAccess(),
+            fileAccess: fileAccess,
             terminalColumns: nil
         )
     }

@@ -288,12 +288,15 @@ public enum CLI {
 - Create: `Sources/EMinorCoreApple/CoordinatedFileAccess.swift`
 - Create: `Tests/EMinorCoreAppleTests/CoordinatedFileAccessTests.swift`
 - Modify: `Sources/EMinorCLIKit/CLIContext.swift`
+- ➕ Modify: `Package.swift` (the `EMinorCoreAppleTests` target; `EMinorCLIKitTests` depends on `EMinorCoreApple` on macOS and iOS)
+- ➕ Delete: `Sources/EMinorCoreApple/Placeholder.swift`
+- ➕ Create: `Tests/EMinorCLIKitTests/CLIContextTests.swift` (`live()` uses `CoordinatedFileAccess`)
 
-- [ ] write tests: each method runs the body once and returns its result; a `StoreError` thrown by the body comes out unchanged; the body receives URLs naming the requested items (compared with `standardizedFileURL`); a move through `coordinateMoving` moves the file; a body that returns `false` leaves both files where they were
-- [ ] write an integration test: a `FolderStore` over `CoordinatedFileAccess` scans, loads, creates, saves, moves, renames in case only, and trashes a note in a temporary root (trash with an existing first candidate exercises suffix choice; the "body returned `false`" path is covered by the unit test above)
-- [ ] implement `CoordinatedFileAccess` as in Technical Details, sources and tests wrapped in `#if canImport(Darwin)`
-- [ ] use it in `CLIContext.live()` under `#if os(macOS) || os(iOS)`
-- [ ] run tests - must pass before task 6
+- [x] write tests: each method runs the body once and returns its result; a `StoreError` thrown by the body comes out unchanged; the body receives URLs naming the requested items (compared with `standardizedFileURL`); a move through `coordinateMoving` moves the file; a body that returns `false` leaves both files where they were
+- [x] write an integration test: a `FolderStore` over `CoordinatedFileAccess` scans, loads, creates, saves, moves, renames in case only, and trashes a note in a temporary root (trash with an existing first candidate exercises suffix choice; the "body returned `false`" path is covered by the unit test above)
+- [x] implement `CoordinatedFileAccess` as in Technical Details, sources and tests wrapped in `#if canImport(Darwin)`
+- [x] use it in `CLIContext.live()` under `#if os(macOS) || os(iOS)`
+- [x] run tests - must pass before task 6
 
 ### Task 6: Errors and the output layer
 

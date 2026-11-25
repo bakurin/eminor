@@ -61,8 +61,20 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "EMinorCoreAppleTests",
+            dependencies: ["EMinorCoreApple", "EMinorCore", "EMinorTestSupport"],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
             name: "EMinorCLIKitTests",
-            dependencies: ["EMinorCLIKit", "EMinorCore", "EMinorTestSupport"],
+            dependencies: [
+                "EMinorCLIKit",
+                "EMinorCore",
+                .target(name: "EMinorCoreApple", condition: .when(platforms: [.macOS, .iOS])),
+                "EMinorTestSupport",
+            ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]
