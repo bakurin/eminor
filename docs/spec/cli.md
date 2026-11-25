@@ -191,7 +191,7 @@ Reports, each note under the first category that applies:
 
 `--fix` assigns missing and duplicate IDs only. It never touches unreadable or empty notes, invalid frontmatter, conflict notes or temporary files. It assigns an ID to every note without one and to every duplicate, continues after a failure, then checks the folder again; the report describes the folder after the fixes.
 
-Text output: with `--fix`, a `Fixed:` section and a `Could not fix:` section come first. Then one section for each category that has entries, in the order above, headed `Notes that cannot be read`, `Empty notes`, `Invalid frontmatter`, `Conflict notes`, `Duplicate IDs`, `Notes without an ID`, `Leftover temporary files (may be a write in progress)`, with one path per line indented by two spaces. A duplicate group is one line: `<id>: <owner> (kept), <duplicate>, …`. A report without problems prints `No problems found.`
+Text output: with `--fix`, a `Fixed:` section (`<path>: <new id>` per note) and a `Could not fix:` section (`<path>: <message>` per note) come first. Then one section for each category that has entries, in the order above, headed `Notes that cannot be read:`, `Empty notes:`, `Invalid frontmatter:`, `Conflict notes:`, `Duplicate IDs:`, `Notes without an ID:`, `Leftover temporary files (may be a write in progress):`, with one path per line indented by two spaces. A duplicate group is one line: `<id>: <owner> (kept), <duplicate>, …`. Sections without entries are left out, and sections are separated by a blank line. A report without problems prints `No problems found.`, after the `--fix` sections when there are any.
 
 JSON output:
 

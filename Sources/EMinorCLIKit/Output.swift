@@ -60,7 +60,7 @@ struct Output: Sendable {
         }
     }
 
-    private static func errorObject(_ error: CLIError) -> [String: JSONValue] {
+    static func errorObject(_ error: CLIError) -> [String: JSONValue] {
         var object: [String: JSONValue] = [
             "code": .string(error.code.rawValue),
             "message": .string(error.message),

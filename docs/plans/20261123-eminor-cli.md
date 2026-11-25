@@ -398,11 +398,13 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/DoctorCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/DoctorCommandTests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/CommandStatus.swift`, `Tests/EMinorCLIKitTests/CommandStatusTests.swift` (separate refactoring commit: `execute` returns a status, so a failed fix exits 1 after printing the report)
+- ➕ Modify: every leaf command, `EMinorCommand.swift`, `CLI.swift`, `GlobalOptionsTests.swift` (the refactoring), `Output.swift` (`errorObject` shared with `failed`), `docs/spec/cli.md` (doctor text layout)
 
-- [ ] write tests for the report: clean folder prints `No problems found.`, one fixture per category in text and JSON (keys as in Technical Details), a temporary file shown relative to the root, exit 0 with problems
-- [ ] write tests for `--fix`: missing and duplicate IDs fixed and listed under `fixed`, the follow-up report no longer lists them, conflict/invalid/empty/unreadable notes untouched (bytes unchanged), a failing fix (the note's folder set to `0o555` before running the command: scanning and diagnosing only read, the replace into it fails; restored before cleanup, root-guarded) is listed under `failed` while the rest is still fixed, exit 1
-- [ ] implement the command
-- [ ] run tests - must pass before task 14
+- [x] write tests for the report: clean folder prints `No problems found.`, one fixture per category in text and JSON (keys as in Technical Details), a temporary file shown relative to the root, exit 0 with problems
+- [x] write tests for `--fix`: missing and duplicate IDs fixed and listed under `fixed`, the follow-up report no longer lists them, conflict/invalid/empty/unreadable notes untouched (bytes unchanged), a failing fix (the note's folder set to `0o555` before running the command: scanning and diagnosing only read, the replace into it fails; restored before cleanup, root-guarded) is listed under `failed` while the rest is still fixed, exit 1
+- [x] implement the command
+- [x] run tests - must pass before task 14
 
 ### Task 14: `config` commands
 
