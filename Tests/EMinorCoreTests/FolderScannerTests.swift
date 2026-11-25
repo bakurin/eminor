@@ -104,10 +104,10 @@ struct FolderScannerTests {
             try writeNoteFile("inbox.md", "text", in: root)
             try writeNoteFile("private/acme.md", "text", in: root)
             let folder = root.appending(component: "private")
-            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+            try setPermissions(0o000, of: folder)
             defer {
                 // Without this the temporary root cannot be removed; a leftover there affects no other test
-                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+                try? setPermissions(0o755, of: folder)
             }
 
             #expect(throws: StoreError.io(folder, reason: "list folder")) {
@@ -146,10 +146,6 @@ struct FolderScannerTests {
     }
 
     // MARK: Helpers
-
-    private func paths(_ descriptions: String...) throws -> [NotePath] {
-        try descriptions.map { description in try NotePath(description) }
-    }
 
     private func createLink(_ relativePath: String, to destination: URL, in root: URL) throws {
         try FileManager.default.createSymbolicLink(

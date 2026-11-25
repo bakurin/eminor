@@ -698,24 +698,6 @@ struct FileOperationsTests {
         Slug.candidates(for: slug).lazy.map(NotePath.filename(stem:))
     }
 
-    private func createFile(_ relativePath: String, _ text: String, in root: URL) throws {
-        let descriptor = open(root.path + "/" + relativePath, O_CREAT | O_TRUNC | O_WRONLY, 0o644)
-        guard descriptor >= 0 else {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-        defer { close(descriptor) }
-        let bytes = Array(text.utf8)
-        guard write(descriptor, bytes, bytes.count) == bytes.count else {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-    }
-
-    private func createFolder(_ relativePath: String, in root: URL) throws {
-        guard mkdir(root.path + "/" + relativePath, 0o755) == 0 else {
-            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-        }
-    }
-
     private func isInside(_ url: URL, _ folder: URL) -> Bool {
         url.resolvingSymlinksInPath().pathComponents.starts(with: folder.resolvingSymlinksInPath().pathComponents)
     }

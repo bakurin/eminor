@@ -828,14 +828,6 @@ struct FolderStoreScanTests {
 
     // MARK: Helpers
 
-    private func paths(_ descriptions: String...) throws -> [NotePath] {
-        try descriptions.map { description in try NotePath(description) }
-    }
-
-    private func tags(_ names: String...) throws -> [EMinorCore.Tag] {
-        try names.map { try EMinorCore.Tag($0) }
-    }
-
     private func expectOwner(
         _ path: String,
         in store: FolderStore,
@@ -864,10 +856,6 @@ struct FolderStoreScanTests {
         guard rename(root.path + "/" + source, root.path + "/" + target) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-    }
-
-    private func setPermissions(_ permissions: Int, of file: URL) throws {
-        try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: file.path)
     }
 
     private func setDates(birth: Date, modified: Date, of file: URL) throws {

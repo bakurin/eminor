@@ -153,3 +153,35 @@ func writeNoteFile(_ relativePath: String, _ data: Data, in root: URL, modified:
 func writeNoteFile(_ relativePath: String, _ text: String, in root: URL, modified: Date? = nil) throws -> URL {
     try writeNoteFile(relativePath, Data(text.utf8), in: root, modified: modified)
 }
+
+// Through POSIX because Foundation on Apple platforms stores new names decomposed (NFD), and fixtures need an exact
+// NFC or NFD name
+func createFile(_ relativePath: String, _ text: String, in root: URL) throws {
+    let descriptor = open(root.path + "/" + relativePath, O_CREAT | O_TRUNC | O_WRONLY, 0o644)
+    guard descriptor >= 0 else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    defer { close(descriptor) }
+    let bytes = Array(text.utf8)
+    guard write(descriptor, bytes, bytes.count) == bytes.count else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+}
+
+func createFolder(_ relativePath: String, in root: URL) throws {
+    guard mkdir(root.path + "/" + relativePath, 0o755) == 0 else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+}
+
+func paths(_ descriptions: String...) throws -> [NotePath] {
+    try descriptions.map { description in try NotePath(description) }
+}
+
+func tags(_ names: String...) throws -> [EMinorCore.Tag] {
+    try names.map { name in try EMinorCore.Tag(name) }
+}
+
+func setPermissions(_ permissions: Int, of item: URL) throws {
+    try FileManager.default.setAttributes([.posixPermissions: permissions], ofItemAtPath: item.path)
+}
