@@ -360,12 +360,14 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/NoteAppendCommand.swift`, `NoteWriteCommand.swift`, `NoteTagCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/NoteEditCommandTests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/NoteEdit.swift` (load, change and save one note, shared by the three commands)
+- ➕ Modify: `docs/spec/cli.md` (`note tag` without options on invalid frontmatter, unchanged tags not written)
 
-- [ ] write tests for `append`: TEXT and `--stdin`, text starting with `-` after `--` (`note append r -- "- item"`), both or neither → `invalid_argument`, newline inserted only when needed, `updated` set to the clock, empty text writes nothing (bytes and mtime unchanged)
-- [ ] write tests for `write`: body replaced, frontmatter kept except `updated`, missing `--stdin` → `invalid_argument`, the same body writes nothing
-- [ ] write tests for `tag`: no options prints tags; add and remove; result printed; invalid tag → `invalid_argument`; invalid frontmatter → `frontmatter_invalid` exit 1, file unchanged. A write conflict cannot be staged between load and save inside one in-process run; its mapping is covered by Task 6 and the store's own conflict tests
-- [ ] implement the three commands
-- [ ] run tests - must pass before task 11
+- [x] write tests for `append`: TEXT and `--stdin`, text starting with `-` after `--` (`note append r -- "- item"`), both or neither → `invalid_argument`, newline inserted only when needed, `updated` set to the clock, empty text writes nothing (bytes and mtime unchanged)
+- [x] write tests for `write`: body replaced, frontmatter kept except `updated`, missing `--stdin` → `invalid_argument`, the same body writes nothing
+- [x] write tests for `tag`: no options prints tags; add and remove; result printed; invalid tag → `invalid_argument`; invalid frontmatter → `frontmatter_invalid` exit 1, file unchanged. A write conflict cannot be staged between load and save inside one in-process run; its mapping is covered by Task 6 and the store's own conflict tests
+- [x] implement the three commands
+- [x] run tests - must pass before task 11
 
 ### Task 11: `note mv` and `note rm`
 

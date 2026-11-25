@@ -125,7 +125,7 @@ Prints nothing. JSON: the note object.
 eminor note tag <ref> [--add T]... [--remove T]...
 ```
 
-With no options, prints the note's tags. Otherwise adds and removes tags, then prints the tags after the change. Text: one tag per line, as written. JSON: the note object. A note whose frontmatter is invalid fails with `frontmatter_invalid` and is not written.
+With no options, prints the note's tags. Otherwise adds and removes tags, then prints the tags after the change. Text: one tag per line, as written. JSON: the note object. Adding or removing tags on a note whose frontmatter is invalid fails with `frontmatter_invalid`, and the note is not written; with no options such a note prints no tags. A change that leaves the tags as they were does not write the note.
 
 ### `eminor note mv`
 
