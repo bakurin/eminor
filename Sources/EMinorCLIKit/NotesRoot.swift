@@ -14,7 +14,7 @@ struct NotesRoot: Sendable {
     let url: URL
     let source: Source
     // The folder the store works in, with symbolic links resolved; paths reported relative to the root use it
-    let resolvedURL: URL
+    private let resolvedURL: URL
 
     init(url: URL, source: Source) {
         self.url = url

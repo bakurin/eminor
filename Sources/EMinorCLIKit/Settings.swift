@@ -42,7 +42,7 @@ enum Settings {
         }
     }
 
-    static func message(for warning: SettingsWarning) -> String {
+    private static func message(for warning: SettingsWarning) -> String {
         switch warning {
         case .invalidValue(let key):
             "the config file has an invalid \(key.rawValue), so its default is used; \(rules(of: key))"

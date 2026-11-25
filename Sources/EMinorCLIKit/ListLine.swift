@@ -3,7 +3,7 @@ import Foundation
 
 // The path rather than the title identifies a note, because titles can repeat and contain anything
 enum ListLine {
-    static let missingID = "--------"
+    private static let missingID = "--------"
 
     static func format(_ summary: NoteSummary, timeZone: TimeZone) -> String {
         let shortID = summary.id?.shortID ?? missingID
