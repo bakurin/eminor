@@ -125,7 +125,7 @@ public enum CLI {
 ```
 
 - `RootCommand.configuration` is a `static let` with `commandName: "eminor"`, so usage text names the real command
-- `parseAsRoot` throws for help, `--version`, `--generate-completion-script` and usage errors. `RootCommand.exitCode(for:)` tells them apart: a clean exit prints `RootCommand.fullMessage(for:columns: context.terminalColumns)` to stdout with exit 0; a usage error prints that message to stderr in ArgumentParser's own `Error: …` form with exit 1, or, when `--json` is among the raw arguments, the JSON `invalid_argument` error built from `RootCommand.message(for:)` on stdout
+- `parseAsRoot` throws for help, `--version`, `--generate-completion-script` and usage errors. `RootCommand.exitCode(for:)` tells them apart: a clean exit prints `RootCommand.fullMessage(for:columns: context.terminalColumns)` to stdout with exit 0; a usage error prints `error: <RootCommand.message(for:)>` followed by the usage ArgumentParser adds to stderr with exit 1 (review fix: ArgumentParser's own `Error: …` prefix differed from every other error), or, when `--json` is among the raw arguments, the JSON `invalid_argument` error built from `RootCommand.message(for:)` on stdout
 - a parsed command that is not an `EMinorCommand` (a group such as `eminor note`, or ArgumentParser's built-in `help` subcommand as in `eminor help note`) is run with its own `run()`; the `CleanExit` it throws goes through the same handling, so groups print their help and `eminor help note` prints the help for `note`, with exit 0
 - `--version` prints `EMinorVersion.current` (a constant in `EMinorCLIKit`, `0.1.0` for now); documented as `eminor --version`
 

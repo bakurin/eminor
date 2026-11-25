@@ -42,11 +42,21 @@ public enum CLI {
         // Parsing failed, so `--json` can only be looked for among the raw options; text after `--` is not one
         let options = arguments.prefix { $0 != "--" }
         guard options.contains("--json") else {
-            context.writeStandardError(RootCommand.fullMessage(for: error, columns: context.terminalColumns) + "\n")
+            context.writeStandardError(textUsageError(error, columns: context.terminalColumns))
             return 1
         }
         let usageError = CLIError.usage(RootCommand.message(for: error))
         Output(context: context, isJSON: true).report(usageError)
         return usageError.exitCode
+    }
+
+    // The parser's message under the `error: ` prefix every other error has, then the usage the parser adds to it
+    private static func textUsageError(_ error: any Error, columns: Int?) -> String {
+        let message = RootCommand.message(for: error)
+        let fullMessage = RootCommand.fullMessage(for: error, columns: columns)
+        guard !message.isEmpty, let messageRange = fullMessage.range(of: message) else {
+            return fullMessage + "\n"
+        }
+        return "error: \(message)\(fullMessage[messageRange.upperBound...])\n"
     }
 }

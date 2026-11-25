@@ -84,7 +84,7 @@ struct CLITests {
 
         #expect(result.exitCode == 1)
         expectSameBytes(result.standardOutput, "")
-        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.hasPrefix("error: "))
         #expect(result.standardError.contains("'--dir'"))
     }
 
@@ -95,7 +95,7 @@ struct CLITests {
 
         #expect(result.exitCode == 1)
         expectSameBytes(result.standardOutput, "")
-        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.hasPrefix("error: "))
         #expect(result.standardError.contains("'bogus'"))
         #expect(result.standardError.contains("Usage: eminor <subcommand>"))
         #expect(result.standardError.hasSuffix("\n"))
@@ -108,13 +108,31 @@ struct CLITests {
 
         #expect(result.exitCode == 1)
         expectSameBytes(result.standardOutput, "")
-        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.hasPrefix("error: "))
         #expect(result.standardError.contains("'--bogus'"))
+    }
+
+    @Test func aValueTheParserRejectsIsAUsageErrorFollowedByTheUsage() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("note", "list", "--limit", "abc")
+        }
+
+        #expect(result.exitCode == 1)
+        expectSameBytes(result.standardOutput, "")
+        #expect(result.standardError.hasPrefix("error: "))
+        #expect(result.standardError.contains("'abc'"))
+        #expect(result.standardError.contains("Usage: eminor note list"))
+        #expect(!result.standardError.contains("Error:"))
+        #expect(result.standardError.hasSuffix("\n"))
     }
 }
 
 extension CLITests {
-    @Test(arguments: [(["note", "--bogus", "--json"], "'--bogus'"), (["bogus", "--json"], "'--json'")])
+    @Test(arguments: [
+        (["note", "--bogus", "--json"], "'--bogus'"),
+        (["bogus", "--json"], "'--json'"),
+        (["note", "cat", "--json"], "'<ref>'"),
+    ])
     func usageErrorWithJSONIsTheJSONErrorOnStandardOutput(arguments: [String], culprit: String) async throws {
         let result = try await withTemporaryRoot { root in
             await CLITestHarness(root: root).run(arguments: arguments)
@@ -145,6 +163,6 @@ extension CLITests {
 
         #expect(result.exitCode == 1)
         expectSameBytes(result.standardOutput, "")
-        #expect(result.standardError.hasPrefix("Error: "))
+        #expect(result.standardError.hasPrefix("error: "))
     }
 }

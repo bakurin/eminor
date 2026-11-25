@@ -17,7 +17,7 @@ Status: **Draft**. The `eminor` command-line tool.
 | `--socket PATH` | Control socket, overrides `EMINOR_SOCKET`; accepted by the UI commands only |
 | `--json` | JSON output |
 
-- Options go after the subcommand: `eminor note list --json`, `eminor search todo --dir ~/Notes`. Options given before the subcommand are not passed down to it
+- Options go after the subcommand: `eminor note list --json`, `eminor search todo --dir ~/Notes`. Options given before the subcommand are a usage error: `eminor --dir ~/Notes note list` fails with `invalid_argument`
 - `eminor --version` prints the version and exits
 - `eminor help <command>` (`eminor help note list`), `--help` after any command, and a command group without a subcommand (`eminor`, `eminor note`, `eminor config`) print help to stdout and exit 0
 - A usage error (an unknown command or option, a missing or invalid argument) exits 1 with `invalid_argument`. With `--json` anywhere among the arguments before a `--` that ends the options, it is printed as the JSON error object on stdout, like any other error
@@ -278,7 +278,7 @@ Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gre
 
 ### Errors
 
-- Without `--json`: `error: <message>` on stderr
+- Without `--json`: `error: <message>` on stderr. A usage error found while parsing the arguments (an unknown command or option, a missing argument, a value of the wrong type) is followed by the command's usage
 - With `--json`: `{"error": {"code": "...", "message": "..."}}` on stdout
 - Messages say what happened and what to do; they never contain note content
 - `ambiguous` lists the candidates: as list lines on stderr after the message, or as a `candidates` array of note objects inside `error`

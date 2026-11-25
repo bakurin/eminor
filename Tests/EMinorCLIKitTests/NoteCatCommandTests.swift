@@ -136,7 +136,7 @@ struct NoteCatCommandTests {
 
             #expect(result.exitCode == 1)
             expectSameBytes(result.standardOutput, "")
-            #expect(result.standardError.hasPrefix("Error: "))
+            #expect(result.standardError.hasPrefix("error: "))
         }
     }
 
