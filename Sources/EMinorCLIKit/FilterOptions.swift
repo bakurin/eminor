@@ -19,7 +19,7 @@ struct FilterOptions: ParsableArguments {
     var limit: Int?
 
     func noteFilter() throws(CLIError) -> NoteFilter {
-        NoteFilter(folder: folder, tags: try TagArgument.parse(tags))
+        NoteFilter(folder: FolderArgument.normalized(folder), tags: try TagArgument.parse(tags))
     }
 
     func validatedLimit() throws(CLIError) -> Int? {

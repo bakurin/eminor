@@ -141,6 +141,51 @@ struct NoteListCommandTests {
         }
     }
 
+    @Test func folderWithATrailingSlashIsTheFolder() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote("root.md", id: Self.id("00000001"), updated: "2026-11-01T00:00:00Z", in: root)
+            try Self.writeNote("work/a.md", id: Self.id("00000002"), updated: "2026-11-02T00:00:00Z", in: root)
+
+            let result = await Self.listNote(["--folder", "work/"], root: root)
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardOutput, "00000002  2026-11-02 00:00  work/a\n")
+            expectSameBytes(result.standardError, "")
+        }
+    }
+
+    @Test(arguments: ["../x", "/abs", "/"])
+    func invalidFolderIsAnInvalidArgument(folder: String) async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote("a.md", id: Self.id("0000000a"), updated: "2026-11-20T10:00:00Z", in: root)
+
+            let text = await Self.listNote(["--folder", folder], root: root)
+            let json = await Self.listNote(["--folder", folder, "--json"], root: root)
+
+            #expect(text.exitCode == 1)
+            expectSameBytes(text.standardOutput, "")
+            #expect(text.standardError.hasPrefix("error: '\(folder)' is not a valid path in the notes folder"))
+            #expect(json.exitCode == 1)
+            #expect(try Self.errorCode(of: json) == "invalid_argument")
+        }
+    }
+
+    @Test func folderThatIsASymbolicLinkIsAnInvalidArgument() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote("work/a.md", id: Self.id("00000002"), updated: "2026-11-02T00:00:00Z", in: root)
+            try FileManager.default.createSymbolicLink(
+                at: root.appending(component: "link"),
+                withDestinationURL: root.appending(component: "work")
+            )
+
+            let result = await Self.listNote(["--folder", "link"], root: root)
+
+            #expect(result.exitCode == 1)
+            expectSameBytes(result.standardOutput, "")
+            #expect(result.standardError.hasSuffix("that does not go through a symbolic link\n"))
+        }
+    }
+
     @Test func folderThatDoesNotExistListsNothing() async throws {
         try await withTemporaryRoot { root in
             try Self.writeNote("a.md", id: Self.id("0000000a"), updated: "2026-11-20T10:00:00Z", in: root)

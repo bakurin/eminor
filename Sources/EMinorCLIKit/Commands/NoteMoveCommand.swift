@@ -43,7 +43,7 @@ struct NoteMoveCommand: EMinorCommand {
             target = requestedTarget
         } else {
             do throws(StoreError) {
-                target = try NotePath(folder: folder ?? "", filename: source.filename)
+                target = try NotePath(folder: FolderArgument.normalized(folder ?? ""), filename: source.filename)
             } catch {
                 throw CLIError(error)
             }

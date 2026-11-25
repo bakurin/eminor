@@ -42,8 +42,8 @@ struct CLIError: Error, Equatable {
         case .invalidPath(let path):
             self.init(
                 code: .invalidArgument,
-                message: "'\(path)' is not a valid note path; use a path relative to the notes folder, "
-                    + "without '..' or a leading '/'"
+                message: "'\(path)' is not a valid path in the notes folder; use a path relative to the notes folder, "
+                    + "without '..' or a leading '/', that does not go through a symbolic link"
             )
         case .notFound(let path):
             self.init(

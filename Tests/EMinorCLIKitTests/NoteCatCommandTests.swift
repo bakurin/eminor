@@ -148,8 +148,8 @@ struct NoteCatCommandTests {
             expectSameBytes(result.standardOutput, "")
             expectSameBytes(
                 result.standardError,
-                "error: '../x' is not a valid note path; use a path relative to the notes folder, "
-                    + "without '..' or a leading '/'\n"
+                "error: '../x' is not a valid path in the notes folder; use a path relative to the notes folder, "
+                    + "without '..' or a leading '/', that does not go through a symbolic link\n"
             )
 
             let jsonResult = await Self.catNote(["../x", "--json"], root: root)

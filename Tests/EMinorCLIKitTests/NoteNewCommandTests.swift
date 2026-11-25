@@ -144,6 +144,16 @@ struct NoteNewCommandTests {
         }
     }
 
+    @Test func folderWithATrailingSlashIsTheFolder() async throws {
+        try await withTemporaryRoot { root in
+            let result = await Self.newNote(["--title", "Plan", "--folder", "work/"], root: root)
+
+            #expect(result.exitCode == 0)
+            let files = try Self.noteFiles(in: root)
+            #expect(files == ["work/plan.md"])
+        }
+    }
+
     @Test func invalidFolderIsAnInvalidArgument() async throws {
         try await withTemporaryRoot { root in
             let notes = root.appending(component: "notes", directoryHint: .isDirectory)

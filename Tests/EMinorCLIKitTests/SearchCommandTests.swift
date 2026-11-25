@@ -313,7 +313,8 @@ struct SearchCommandTests {
 
     // MARK: Filters
 
-    @Test func folderIncludesItsSubfolders() async throws {
+    @Test(arguments: ["work", "work/"])
+    func folderIncludesItsSubfolders(folder: String) async throws {
         try await withTemporaryRoot { root in
             try Self.writeNote("root.md", id: "00000001", updated: "2026-11-01T00:00:00Z", title: "Plan", in: root)
             try Self.writeNote("work/a.md", id: "00000002", updated: "2026-11-02T00:00:00Z", title: "Plan", in: root)
@@ -332,7 +333,7 @@ struct SearchCommandTests {
                 in: root
             )
 
-            let result = await Self.search(["plan", "--folder", "work"], root: root)
+            let result = await Self.search(["plan", "--folder", folder], root: root)
 
             #expect(result.exitCode == 0)
             expectSameBytes(
@@ -348,6 +349,21 @@ struct SearchCommandTests {
         }
     }
 
+    @Test(arguments: ["../x", "/abs"])
+    func invalidFolderIsAnInvalidArgument(folder: String) async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote("a.md", id: "0000000a", updated: "2026-11-01T00:00:00Z", title: "Plan", in: root)
+
+            let text = await Self.search(["plan", "--folder", folder], root: root)
+            let json = await Self.search(["plan", "--folder", folder, "--json"], root: root)
+
+            #expect(text.exitCode == 1)
+            expectSameBytes(text.standardOutput, "")
+            #expect(text.standardError.hasPrefix("error: '\(folder)' is not a valid path in the notes folder"))
+            #expect(json.exitCode == 1)
+            #expect(try Self.errorCode(of: json) == "invalid_argument")
+        }
+    }
     @Test func tagOptionsCombineWithTagWords() async throws {
         try await withTemporaryRoot { root in
             try Self.writeNote(

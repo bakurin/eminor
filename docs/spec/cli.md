@@ -64,6 +64,7 @@ Inputs shared by several commands:
 - `--stdin` reads all of stdin, which must be valid UTF-8 (`invalid_argument` otherwise)
 - `--tag T` must be a valid tag (see [file-format.md](file-format.md#tags)); an invalid one fails with `invalid_argument` naming it
 - `--limit N` must be a whole number of at least 1
+- `--folder F` (`note list`, `note new`, `note mv`, `search`) and `--to PATH` (`note mv`) are relative to the notes folder, without `..` or a leading `/`; `--folder ""` is the notes folder itself, and one trailing `/` after a folder is ignored (`--folder work/`, as shell completion types it). An invalid path, or one that goes through a folder that is a symbolic link, fails with `invalid_argument`. `note list` and `search` compare the folder case- and normalisation-insensitively, like note names
 - A text argument that starts with `-` goes after `--`, otherwise it is read as an option: `eminor note append inbox -- "- buy milk"`
 
 ### `eminor note list`

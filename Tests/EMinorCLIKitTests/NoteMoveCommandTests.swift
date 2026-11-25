@@ -72,7 +72,7 @@ struct NoteMoveCommandTests {
 
             #expect(result.exitCode == 1)
             expectSameBytes(result.standardOutput, "")
-            #expect(result.standardError.hasPrefix("error: '../outside' is not a valid note path"))
+            #expect(result.standardError.hasPrefix("error: '../outside' is not a valid path in the notes folder"))
             expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
         }
     }
@@ -90,6 +90,48 @@ struct NoteMoveCommandTests {
             expectSameBytes(result.standardError, "")
             expectSameBytes(try Self.fileText("archive/2026/plan.md", in: root), Self.planText)
             #expect(!Self.exists("work/plan.md", in: root))
+        }
+    }
+
+    @Test func folderWithATrailingSlashIsTheFolder() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writePlan(in: root)
+
+            let result = await Self.moveNote(["4a77", "--folder", "archive/"], root: root)
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardOutput, "archive/plan.md\n")
+            expectSameBytes(try Self.fileText("archive/plan.md", in: root), Self.planText)
+        }
+    }
+
+    @Test func invalidFolderIsAnInvalidArgumentAndNothingMoves() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writePlan(in: root)
+
+            let text = await Self.moveNote(["4a77", "--folder", "../x"], root: root)
+            let json = await Self.moveNote(["4a77", "--folder", "../x", "--json"], root: root)
+
+            #expect(text.exitCode == 1)
+            expectSameBytes(text.standardOutput, "")
+            #expect(text.standardError.hasPrefix("error: '../x/plan.md' is not a valid path in the notes folder"))
+            #expect(json.exitCode == 1)
+            let error = try Self.errorObject(of: json)
+            #expect(error["code"] as? String == "invalid_argument")
+            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
+        }
+    }
+
+    @Test func invalidTargetPathIsAnInvalidArgumentWithJSON() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writePlan(in: root)
+
+            let result = await Self.moveNote(["4a77", "--to", "../outside", "--json"], root: root)
+
+            #expect(result.exitCode == 1)
+            let error = try Self.errorObject(of: result)
+            #expect(error["code"] as? String == "invalid_argument")
+            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
         }
     }
 

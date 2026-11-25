@@ -41,7 +41,7 @@ struct NoteNewCommand: EMinorCommand {
         let store = root.makeStore(context: context)
         let note: LoadedNote
         do throws(StoreError) {
-            note = try await store.create(body: body, folder: folder, tags: parsedTags)
+            note = try await store.create(body: body, folder: FolderArgument.normalized(folder), tags: parsedTags)
         } catch {
             throw CLIError(error)
         }
