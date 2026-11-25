@@ -16,14 +16,24 @@ public enum StoreError: Error, Equatable, Sendable {
     case invalidEncoding(NotePath)
     /// A file system operation failed; `reason` names the operation.
     case io(URL, reason: String)
+    /// No note matches the ref, given as typed.
+    case unknownRef(String)
+    /// Several notes match the ref, given as typed; `candidates` are sorted by path.
+    case ambiguousRef(String, candidates: [NotePath])
+    /// The note's frontmatter cannot be parsed, so the operation cannot edit its metadata.
+    case frontmatterInvalid(NotePath)
 
     /// The stable error code from the CLI and control protocol specs.
     public var code: String {
         switch self {
         case .invalidPath:
             "invalid_argument"
-        case .notFound:
+        case .notFound, .unknownRef:
             "not_found"
+        case .ambiguousRef:
+            "ambiguous"
+        case .frontmatterInvalid:
+            "frontmatter_invalid"
         case .nameTaken:
             "name_taken"
         case .conflict:

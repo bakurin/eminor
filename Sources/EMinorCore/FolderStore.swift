@@ -332,7 +332,7 @@ public actor FolderStore {
     }
 
     // The note file `path` names, as spelled on disk
-    private func existingNotePath(_ path: NotePath) throws(StoreError) -> NotePath {
+    func existingNotePath(_ path: NotePath) throws(StoreError) -> NotePath {
         let diskPath = try canonical(path)
         try operations.checkFolder(diskPath.folderComponents)
         guard try isNoteFile(diskPath) else {

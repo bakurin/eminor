@@ -113,7 +113,7 @@ struct NotePathTests {
 
     @Test func orderingFollowsUTF8Bytes() throws {
         let paths = try ["work/b.md", "caf\u{E9}.md", "Work.md", "cafe\u{301}.md", "work-x/a.md", "work/a.md"]
-            .map(NotePath.init)
+            .map(NotePath.init(_:))
         let sorted = paths.sorted().map(\.description)
         let expected = ["Work.md", "cafe\u{301}.md", "caf\u{E9}.md", "work-x/a.md", "work/a.md", "work/b.md"]
         #expect(sorted.map { Array($0.utf8) } == expected.map { Array($0.utf8) })
@@ -159,6 +159,29 @@ struct NotePathTests {
     func validatedFolderComponentsRejectAnInvalidFolder(folder: String) {
         #expect(throws: StoreError.invalidPath(folder)) {
             try NotePath.validatedFolderComponents(folder)
+        }
+    }
+
+    @Test(arguments: [
+        ("a", "a.md"),
+        ("a.md", "a.md"),
+        ("a.MD", "a.MD"),
+        ("a.Md", "a.Md"),
+        ("work/a", "work/a.md"),
+        ("work/a.md", "work/a.md"),
+        ("a.txt", "a.txt.md"),
+        ("a.mdx", "a.mdx.md"),
+        ("4a77", "4a77.md"),
+        ("cafe\u{301}", "cafe\u{301}.md"),
+    ])
+    func optionalExtensionIsAppendedWhenMissing(ref: String, description: String) throws {
+        expectSameBytes(try NotePath(withOptionalExtension: ref).description, description)
+    }
+
+    @Test(arguments: ["", "../x", "work/../x", "/x", "/Users/me/notes/x.md", "work/", ".hidden", ".md", "a\u{0}b"])
+    func invalidRefWithOptionalExtensionThrowsWithTheRefAsTyped(ref: String) {
+        #expect(throws: StoreError.invalidPath(ref)) {
+            try NotePath(withOptionalExtension: ref)
         }
     }
 }

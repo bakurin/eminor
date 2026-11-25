@@ -59,6 +59,19 @@ public struct NotePath: Hashable, Sendable, Comparable, CustomStringConvertible 
         self.description = joined
     }
 
+    /// Validates a note ref given as a path, such as `work/acme`, appending `.md` unless `ref` already ends in
+    /// `.md`, compared case-insensitively.
+    ///
+    /// - Throws: `StoreError.invalidPath` with `ref` as given when the resulting path breaks a rule.
+    public init(withOptionalExtension ref: String) throws(StoreError) {
+        let relativePath = Self.hasNoteExtension(ref) ? ref : ref + Self.defaultExtension
+        do throws(StoreError) {
+            try self.init(relativePath)
+        } catch {
+            throw .invalidPath(ref)
+        }
+    }
+
     // Splits a folder (`""` for the root) into components after checking them with the rules for a path's folder
     static func validatedFolderComponents(_ folder: String) throws(StoreError) -> [String] {
         let parts = splitFolder(folder)
@@ -110,10 +123,11 @@ public struct NotePath: Hashable, Sendable, Comparable, CustomStringConvertible 
     }
 
     private static func isValidFilename(_ filename: String) -> Bool {
-        guard isValidComponent(filename) else {
-            return false
-        }
-        let suffix = filename.utf8.suffix(extensionBytes.count)
+        isValidComponent(filename) && hasNoteExtension(filename)
+    }
+
+    private static func hasNoteExtension(_ name: String) -> Bool {
+        let suffix = name.utf8.suffix(extensionBytes.count)
         return suffix.count == extensionBytes.count
             && zip(suffix, extensionBytes).allSatisfy { byte, expected in
                 asciiLowercased(byte) == expected

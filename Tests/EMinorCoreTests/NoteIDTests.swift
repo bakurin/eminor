@@ -134,4 +134,42 @@ struct NoteIDTests {
         let id = try #require(NoteID("0195f3a2-7c1e-7b3d-9f2a-1c2d3e4f5a6b"))
         #expect(!id.matches(suffix: suffix))
     }
+
+    @Test(arguments: [
+        "5a6b",
+        "5A6B",
+        "4a77",
+        "-5a6b",
+        "5a-6b",
+        "----5a6b",
+        "3e4f5a6b",
+        "0195f3a2-7c1e-7b3d-9f2a-1c2d3e4f5a6b",
+        "10195f3a2-7c1e-7b3d-9f2a-1c2d3e4f5a6b",
+    ])
+    func hexWithAtLeastFourDigitsIsASuffix(text: String) {
+        #expect(NoteID.isSuffix(text))
+    }
+
+    @Test(arguments: [
+        "",
+        "a6b",
+        "5a-b",
+        "----",
+        "5a6g",
+        "5a 6b",
+        "x5a6b",
+        "5a6b.md",
+        "work/5a6b",
+        "\u{FF15}a6b",
+    ])
+    func shortOrNonHexTextIsNotASuffix(text: String) {
+        #expect(!NoteID.isSuffix(text))
+    }
+
+    // Every text here is either a suffix of the id or not suffix-shaped, so the two checks must agree
+    @Test(arguments: ["5a6b", "5A6B", "3e4f-5a6b", "4f5a6b", "a6b", "5a-b", "5a6g", "x5a6b", "", "----"])
+    func isSuffixAgreesWithMatchesSuffix(text: String) throws {
+        let id = try #require(NoteID("0195f3a2-7c1e-7b3d-9f2a-1c2d3e4f5a6b"))
+        #expect(NoteID.isSuffix(text) == id.matches(suffix: text))
+    }
 }

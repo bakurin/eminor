@@ -75,18 +75,31 @@ public struct NoteID: Hashable, Sendable, CustomStringConvertible {
     /// Dashes in `suffix` are ignored and the comparison is case-insensitive. A suffix with fewer than 4 hex
     /// characters, or with anything other than hex characters and dashes, never matches.
     public func matches(suffix: String) -> Bool {
-        let digits = suffix.lowercased().utf8.filter { $0 != UInt8(ascii: "-") }
-        guard digits.count >= Self.minimumSuffixLength, digits.allSatisfy(Self.isHexDigit) else {
+        guard let digits = Self.suffixDigits(suffix) else {
             return false
         }
         let ownDigits = description.utf8.filter { $0 != UInt8(ascii: "-") }
         return ownDigits.suffix(digits.count).elementsEqual(digits)
     }
 
+    // Whether `text` has the shape of a suffix: at least 4 hex characters, dashes ignored, any case
+    static func isSuffix(_ text: String) -> Bool {
+        suffixDigits(text) != nil
+    }
+
     private static let canonicalLength = 36
     private static let dashOffsets: Set<Int> = [8, 13, 18, 23]
     private static let minimumSuffixLength = 4
     private static let maxTimestamp: UInt64 = (1 << 48) - 1
+
+    // The lowercase hex digits of a suffix-shaped `text`, or nil when it is not one
+    private static func suffixDigits(_ text: String) -> [UInt8]? {
+        let digits = text.lowercased().utf8.filter { $0 != UInt8(ascii: "-") }
+        guard digits.count >= minimumSuffixLength, digits.allSatisfy(isHexDigit) else {
+            return nil
+        }
+        return digits
+    }
 
     private static func isHexDigit(_ byte: UInt8) -> Bool {
         switch byte {
