@@ -170,9 +170,10 @@ eminor config unset <key>          back to the default
 | `config get <key>` | the value | `{"key", "value", "source"}` |
 | `config set`, `config unset` | nothing | `{"key", "value", "source"}` |
 
+- `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `editorFont`
 - `get` and `list` show the effective value in the form `config set` accepts: `notesDir` as an absolute path with `~` expanded and no trailing `/`, `hotkey` in canonical form, the other settings as stored. An unset `notesDir` and a disabled `hotkey` show as an empty value (an empty line for `get`)
 - JSON values keep their JSON types: `fontSize` is a number, `hideOnDeactivate` a boolean, `notesDir` a string or `null`, `hotkey` a string (`""` when disabled)
-- Sources: `default`, `file`, `env` (`EMINOR_DIR`), `flag` (`--dir`). Only `notesDir` can come from `env` or `flag`. The `config` commands accept `--dir`, so `eminor config get notesDir --dir ~/Work` reports `flag`. A key whose value in the file is invalid shows its default, with source `default`
+- Sources: `default`, `file`, `env` (`EMINOR_DIR`), `flag` (`--dir`). Only `notesDir` can come from `env` or `flag`. The `config` commands accept `--dir`, so `eminor config get notesDir --dir ~/Work` reports `flag`. Only `list` and `get notesDir` look at `--dir` and `EMINOR_DIR`, so only they reject an invalid one. A key whose value in the file is invalid shows its default, with source `default`
 - `set` and `unset` report the value the file holds after the change, with source `file`, or the default with source `default` after an unset; `notesDir` is reported as written (`~/Notes`). `--dir` and `EMINOR_DIR` do not affect what they report
 - Warnings about the file (an invalid value, naming the key; an invalid or newer `version`) are printed to stderr as `warning: …`, also with `--json`. `set` and `unset` print the warnings of the file as it is after the change, so an invalid value in another key is still reported
 - `config set` and `config unset` fail with `config_invalid` or `io_error` as described in [Invalid configuration](#invalid-configuration)
@@ -187,7 +188,7 @@ Environment variables and flags apply to the CLI only, for the current invocatio
 Precedence for the CLI: flag, then environment variable, then config file, then default.
 
 - `--dir` and `EMINOR_DIR` accept a path relative to the current directory as well as the forms allowed for `notesDir`; the file itself keeps rejecting relative paths, because the app has no working directory to resolve them against. `--dir ""` and `~user/…` are invalid; an empty `EMINOR_DIR` counts as unset (see [cli.md](cli.md#configuration))
-- The CLI reads the config file only when it needs a value from it. A note command given `--dir` or a non-empty `EMINOR_DIR` does not read it, so an invalid or unreadable file does not stop it; `config path` never reads it
+- The CLI reads the config file only when it needs a value from it. A note command or `config get notesDir` given `--dir` or a non-empty `EMINOR_DIR` does not read it, so an invalid or unreadable file does not stop it; `config path` never reads it
 
 ## UI state (not settings)
 

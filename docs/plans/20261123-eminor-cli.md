@@ -409,13 +409,15 @@ public enum CLI {
 ### Task 14: `config` commands
 
 **Files:**
-- Create: `Sources/EMinorCLIKit/Commands/ConfigCommands.swift`
+- Create: `Sources/EMinorCLIKit/Commands/ConfigCommands.swift` (➕ split into `ConfigPathCommand.swift`, `ConfigListCommand.swift`, `ConfigGetCommand.swift`, `ConfigSetCommand.swift`, `ConfigUnsetCommand.swift`, one command per file like the note commands)
+- ➕ Create: `Sources/EMinorCLIKit/SettingArgument.swift`, `SettingReport.swift`, `ConfigChange.swift`
+- ➕ Modify: `Sources/EMinorCLIKit/ConfigCommand.swift` (subcommands), `docs/spec/settings.md` (list order, which config commands look at `--dir`)
 - Create: `Tests/EMinorCLIKitTests/ConfigCommandsTests.swift`
 
-- [ ] write tests for `path`, `list` (defaults, file values, `notesDir` from `EMINOR_DIR` as `env` and from `--dir` as `flag`, no trailing `/`), `get` (each key's text form, unset `notesDir` and disabled `hotkey` print an empty line, unknown key → `invalid_argument` listing keys)
-- [ ] write tests for `set` / `unset`: valid values stored (canonical hotkey), invalid value → `invalid_argument` with the key's rules and file unchanged, invalid or newer-version file → `config_invalid` and file unchanged, dangling `config.json` symlink → `io_error`, missing file created on `set`, `unset` of a missing key creates nothing, JSON results report the file's value (`notesDir` as written) even with `EMINOR_DIR` set, another key's invalid value prints a warning on `set`
-- [ ] implement the commands
-- [ ] run tests - must pass before task 15
+- [x] write tests for `path`, `list` (defaults, file values, `notesDir` from `EMINOR_DIR` as `env` and from `--dir` as `flag`, no trailing `/`), `get` (each key's text form, unset `notesDir` and disabled `hotkey` print an empty line, unknown key → `invalid_argument` listing keys)
+- [x] write tests for `set` / `unset`: valid values stored (canonical hotkey), invalid value → `invalid_argument` with the key's rules and file unchanged, invalid or newer-version file → `config_invalid` and file unchanged, dangling `config.json` symlink → `io_error`, missing file created on `set`, `unset` of a missing key creates nothing, JSON results report the file's value (`notesDir` as written) even with `EMINOR_DIR` set, another key's invalid value prints a warning on `set`
+- [x] implement the commands
+- [x] run tests - must pass before task 15
 
 ### Task 15: Verify acceptance criteria
 
