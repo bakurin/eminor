@@ -201,7 +201,7 @@ public enum CLI {
 - `public struct CoordinatedFileAccess: FileAccessCoordinating` with a fresh `NSFileCoordinator(filePresenter: nil)` per call (the coordinator is not `Sendable`; the struct holds no state)
 - reading: `coordinate(readingItemAt:options: .withoutChanges)`. A plain coordinated read asks every file presenter to save first; scanning reads every note, so without this every `note list`, `search` or `doctor` would make the app and editors such as TextEdit save all their open notes. Reads see what is on disk
 - writing: `coordinate(writingItemAt:options: .forMerging)`, the one point where presenters are asked to save. The store reads, compares and replaces inside one coordinated write, so it must see what other writers hold: an editor with unsaved changes saves them first, the comparison sees different bytes, and the CLI reports `conflict` instead of writing over text that would then come back as a conflict note. Recorded as D31
-- moving: `coordinate(writingItemAt: source, options: .forMoving, writingItemAt: target, options: [])`. The store never replaces an existing target, and for a case-only rename the target is the note itself, so `.forReplacing` would tell its presenters it is being deleted. Inside the accessor, with the URLs it received: `item(at:willMoveTo:)`, then the body, then `item(at:didMoveTo:)` only when the body returned `true`
+- moving: `coordinate(writingItemAt: source, options: .forMoving, writingItemAt: target, options: [])`. The store never replaces an existing target, and for a case-only rename the target is the note itself, so `.forReplacing` would tell its presenters it is being deleted. Inside the accessor, with the URLs it received: the body, then `item(at:didMoveTo:)` only when the body returned `true` (no `item(at:willMoveTo:)`, see the review fixes under Task 15)
 - the accessor cannot throw, so the body's `Result` is captured and rethrown as the typed `StoreError` after `coordinate` returns. A coordination failure (the `NSError` out-parameter), or an accessor that never ran without an error, → `StoreError.io(url, reason: "coordinate file access")`
 
 ### D30 (recorded in Task 1)
@@ -427,6 +427,7 @@ public enum CLI {
 - [x] run `swift build` and `swift format lint --strict --recursive Sources Tests`
 - [x] run `swift run eminor note list --dir <scratch folder>` and a create/cat/rm round trip by hand on a scratch folder
 - ⚠️ during the hand run, `note rm` printed a Foundation log line on stderr (`NSFileSandboxingRequestRelatedItemExtension: Failed to issue extension … Operation not permitted`) from the coordinated move; the run was inside the agent's sandboxed shell, which likely causes it. Recheck in a normal terminal (Post-Completion)
+- ➕ review fix: the line came from `item(at:willMoveTo:)`, which asks for a sandbox extension for the destination; it reproduced for both `note mv` and `note rm` in a second hand run. `CoordinatedFileAccess` no longer sends it, and `note mv`/`note rm` runs leave stderr empty
 
 ### Task 16: [Final] Update documentation
 
@@ -444,7 +445,7 @@ public enum CLI {
 - Measure `note list` and `note cat` on a folder with a few thousand notes, and on one with evicted files ("Optimize Mac Storage"); record whether commands wait on downloads and revisit D30 if they do
 - Edit a note in TextEdit without saving, run `note list` and confirm TextEdit is not asked to save (D31); then run `note append` on it and confirm `.forMerging` makes TextEdit save first so the CLI reports `conflict` rather than writing
 - Edit a note in another coordinated app while running `note append` in a loop, and confirm no text is lost
-- Run `note rm` and `note mv` in a normal terminal and confirm stderr stays empty: inside a sandboxed shell the coordinated move logged `NSFileSandboxingRequestRelatedItemExtension: Failed to issue extension …`
+- Run `note rm` and `note mv` in a normal terminal and confirm stderr stays empty (the `NSFileSandboxingRequestRelatedItemExtension` line from `item(at:willMoveTo:)` is gone since that call was dropped)
 
 **Later slices:**
 - Control protocol: `--socket`, `EMINOR_SOCKET`, `panel *`, `note open`, `note new --open`, app launching and exit code 3

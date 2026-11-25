@@ -56,7 +56,6 @@
                 options: [],
                 error: &coordinationError
             ) { coordinatedSource, coordinatedTarget in
-                coordinator.item(at: coordinatedSource, willMoveTo: coordinatedTarget)
                 let moveResult = Result { () throws(StoreError) -> Bool in
                     try body(coordinatedSource, coordinatedTarget)
                 }

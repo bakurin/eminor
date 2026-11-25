@@ -70,7 +70,7 @@ Queries for the CLI (and later the app) work on the index, so callers `scan()` f
 
 - **Read:** `.withoutChanges`. A scan reads every note, and a plain coordinated read would make every app with the note open save it on each command
 - **Write:** `.forMerging`, the one point where other apps are asked to save. The store compares disk content with what it read inside the coordinated write, so unsaved text in another app turns into a `conflict` error instead of an overwrite
-- **Move:** the source `.forMoving`, the destination with no options, since the store never replaces an existing destination and a case-only rename targets the note itself. Presenters hear `item(at:willMoveTo:)` before the body and `item(at:didMoveTo:)` only when the body reports that it moved the file
+- **Move:** the source `.forMoving`, the destination with no options, since the store never replaces an existing destination and a case-only rename targets the note itself. Presenters hear `item(at:didMoveTo:)` only when the body reports that it moved the file. `item(at:willMoveTo:)` is not sent: it exists to extend sandbox access to the destination, which a process without a sandbox does not need, and it logs a failure on stderr for every move
 - A coordination failure is `StoreError.io` with the reason "coordinate file access"; errors thrown by the body come out unchanged
 
 Known gap until download-state awareness arrives: reading a note that iCloud has evicted downloads it, so a scan can wait on the network (D30).
