@@ -18,9 +18,8 @@ struct ConfigSetCommand: EMinorCommand {
 
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let settingKey = try SettingArgument.parse(key)
-        let text = value
         try ConfigChange.apply(settingKey, in: context, output: output) { file throws(SettingValueError) in
-            try file.set(settingKey, to: text)
+            try file.set(settingKey, to: value)
         }
         return .success
     }

@@ -34,7 +34,15 @@ struct NoteMoveCommand: EMinorCommand {
         guard (targetPath == nil) != (folder == nil) else {
             throw CLIError.usage("give either --to or --folder, not both or neither")
         }
-        let requestedTarget = try targetPath.map { (path) throws(CLIError) in try Self.notePath(path) }
+        // Checked before the notes folder is looked up, so an invalid path is reported first
+        let requestedTarget: NotePath?
+        do throws(StoreError) {
+            requestedTarget = try targetPath.map { (path) throws(StoreError) in
+                try NotePath(withOptionalExtension: path)
+            }
+        } catch {
+            throw CLIError(error)
+        }
         let root = try NotesRoot.resolve(global, context: context, output: output)
         let store = try await root.openStore(context: context)
         let source = try await NoteRef.resolve(ref, in: store)
@@ -60,13 +68,5 @@ struct NoteMoveCommand: EMinorCommand {
         }
         output.writeJSON(try await NoteJSON.describing(moved, in: store).jsonValue)
         return .success
-    }
-
-    private static func notePath(_ path: String) throws(CLIError) -> NotePath {
-        do throws(StoreError) {
-            return try NotePath(withOptionalExtension: path)
-        } catch {
-            throw CLIError(error)
-        }
     }
 }

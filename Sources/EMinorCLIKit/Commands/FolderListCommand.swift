@@ -7,13 +7,13 @@ struct FolderListCommand: EMinorCommand {
         abstract: "List the folders that contain notes, with the number of notes directly in each."
     )
 
+    @OptionGroup var global: GlobalOptions
+
     private struct FolderCount {
         // As spelled on disk, `""` for the root
         var folder: String
         var count: Int
     }
-
-    @OptionGroup var global: GlobalOptions
 
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let root = try NotesRoot.resolve(global, context: context, output: output)
