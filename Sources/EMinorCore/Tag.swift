@@ -40,6 +40,15 @@ public struct Tag: Hashable, Sendable {
         hasher.combine(identity)
     }
 
+    /// Whether `other` is this tag or nested under it: `work` includes `Work`, `work/clients` and
+    /// `work/clients/acme`, but not `workshop` or `work-life`. A nested tag does not include its parent.
+    ///
+    /// Names compare as for equality: case-insensitively, canonically equivalent spellings match, accents count.
+    public func includes(_ other: Tag) -> Bool {
+        // A tag never has a combining mark right after `/`, so a prefix ending in `/` cannot split a character
+        other == self || other.identity.hasPrefix(identity + "/")
+    }
+
     private static func isAllowed(_ character: Character) -> Bool {
         switch character {
         case "_", "/", "-":

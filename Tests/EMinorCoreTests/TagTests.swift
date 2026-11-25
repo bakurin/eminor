@@ -69,4 +69,32 @@ struct TagTests {
     func lowercasingIsNotFullCaseFolding(first: String, second: String) throws {
         #expect(try Tag(first) != Tag(second))
     }
+    @Test(arguments: [
+        ("work", "work"),
+        ("work", "WORK"),
+        ("Work", "work"),
+        ("caf\u{E9}", "cafe\u{301}"),
+        ("cafe\u{301}", "CAF\u{C9}"),
+        ("work", "work/clients"),
+        ("work", "Work/Clients/acme"),
+        ("work/clients", "work/clients/acme"),
+        ("caf\u{E9}", "cafe\u{301}/x"),
+    ])
+    func includesItselfAndNestedTags(tag: String, other: String) throws {
+        #expect(try EMinorCore.Tag(tag).includes(EMinorCore.Tag(other)))
+    }
+
+    @Test(arguments: [
+        ("work/clients", "work"),
+        ("work/clients/acme", "work"),
+        ("work", "workshop"),
+        ("work", "work-life"),
+        ("work", "work_life"),
+        ("work/clients", "work/client"),
+        ("cafe", "caf\u{E9}/x"),
+        ("work", "home/work"),
+    ])
+    func doesNotIncludeParentsOrOtherTags(tag: String, other: String) throws {
+        #expect(try !EMinorCore.Tag(tag).includes(EMinorCore.Tag(other)))
+    }
 }
