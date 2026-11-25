@@ -74,7 +74,7 @@
 - **Value types** for pure logic, tested without a disk: `SearchText` (folding and matching), `SearchQuery` (parsing a query into words and tags), `NoteFilter` (folder and tags), `DoctorReport`, plus `Tag.includes(_:)` and `NoteDocument` helpers
 - **`FolderStore` methods** for everything that needs the index or the disk: `resolve(_:)`, `summaries(matching:)`, `search(_:filter:)`, `diagnose()`, `assignID(_:)`. They run inside the actor, read note files through the coordinator, and never write except `assignID`
 - **Errors:** `StoreError` gains `unknownRef` (`not_found`, message names the ref as typed), `ambiguousRef` (`ambiguous`) and `frontmatterInvalid` (`frontmatter_invalid`); `NoteEditError` gains a `code` (`frontmatter_invalid`), so every core error that reaches the CLI maps to a spec code
-- **Files:** resolution, listing/search and the doctor report live in extensions `FolderStore+Resolve.swift`, `FolderStore+Search.swift` and `FolderStore+Doctor.swift` (separate responsibilities; `FolderStore.swift` is already 455 lines). The helpers they need become `internal` and stay actor-isolated: `operations`, `existingNotePath`, `canonical`, `isNoteFile`; `index` becomes `private(set)`, so only `FolderStore.swift` changes it. `assignID` stays in `FolderStore.swift` next to `save`, so `stalePaths`, `staleSpellings`, `preparedForSave` and the id predicate remain `private`
+- **Files:** resolution, listing, search and the doctor report live in extensions `FolderStore+Resolve.swift`, `FolderStore+List.swift`, `FolderStore+Search.swift` and `FolderStore+Doctor.swift` (separate responsibilities; `FolderStore.swift` is already 455 lines). The helpers they need become `internal` and stay actor-isolated: `operations`, `existingNotePath`, `isNoteFile` and `scanner`; `canonical` and `index` stay `private`, and the extensions read the index through `summaries()` and `path(for:)`. `assignID` stays in `FolderStore.swift` next to `save`, so `stalePaths`, `staleSpellings`, `preparedForSave` and the id predicate remain `private`
 - **Index first:** `resolve` (for ID and suffix refs), `summaries(matching:)`, `search` and `diagnose` work on the index, so callers `scan()` first. The CLI scans once per command
 
 ## Technical Details
@@ -135,7 +135,7 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 
 ### Search
 
-- `SearchText.folded(_ text: some StringProtocol) -> String`: canonical decomposition (`decomposedStringWithCanonicalMapping`), drop scalars in the combining diacritical mark blocks (U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF, U+20D0–20FF, U+FE20–FE2F), recompose (`precomposedStringWithCanonicalMapping`, as `Slug` already does), then `lowercased()`. Recomposing keeps Hangul syllables and voiced kana whole, so `하` does not match `한` and `か` does not match `が`. Marks outside the dropped blocks (Indic vowel signs, for example) are kept. No compatibility folding (`ﬁ` ≠ `fi`), and letters without a decomposition stay distinct (`ø` ≠ `o`, `đ` ≠ `d`, `ß` ≠ `ss`). `İstanbul` folds to `istanbul`
+- `SearchText.folded(_ text: some StringProtocol) -> String`: `lowercased()`, canonical decomposition (`decomposedStringWithCanonicalMapping`), drop scalars in the combining diacritical mark blocks (U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF, U+20D0–20FF, U+FE20–FE2F), then recompose (`precomposedStringWithCanonicalMapping`, as `Slug` already does). Lowercasing first lets marks that lowercasing itself produces (the dot of a lowercased `İ`) be dropped; composing last keeps the result NFC. Recomposing keeps Hangul syllables and voiced kana whole, so `하` does not match `한` and `か` does not match `が`. Marks outside the dropped blocks (Indic vowel signs, for example) are kept. No compatibility folding (`ﬁ` ≠ `fi`), and letters without a decomposition stay distinct (`ø` ≠ `o`, `đ` ≠ `d`, `ß` ≠ `ss`). `İstanbul` folds to `istanbul`
 - Matching is a byte substring search on the UTF-8 views, `folded.utf8.firstRange(of: word.utf8)` (from the toolchain's `_StringProcessing`), not `String.firstRange(of:)`, which compares `Character`s; both sides are folded to the same normal form, so NFC and NFD spellings match
 - `SearchQuery(_ text: String)`: words split on whitespace. A word starting with `#` that is a valid `Tag` is a tag filter; any other word, including `#` alone or `#a.b`, is a text word. Text words are stored folded and dropped when empty after folding (a word of combining marks only); a query with no words left matches every note that passes the filter
 - `FolderStore.search(_ query: SearchQuery, filter: NoteFilter) async throws -> [SearchMatch]` (throws `StoreError` or `CancellationError`):
@@ -187,13 +187,13 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Modify: `docs/spec/file-format.md`
 - Modify: `docs/decisions.md`
 
-- [ ] `cli.md` "Note refs": resolution order as in Technical Details (a full UUID without an owner falls back to a path); `.md` optional in path refs; path refs resolve case- and normalisation-insensitively; a ref that is not a valid path (`../x`, empty, absolute) fails with `invalid_argument`; a duplicate-ID note is reachable only by path
-- [ ] `cli.md` list and search: `--tag` includes nested tags; tag filters compare like tags (case only, no accent folding), text words are folded; `--folder` that does not exist lists nothing; ties ordered by path; several query words must all match, in any order, each in the title or the body; a `#word` that is not a valid tag is searched as text; folding rules (case, accents from canonical decomposition, no compatibility folding); first matching line = first body line containing any word; a note whose content cannot be read is matched by its title only
-- [ ] `cli.md` `note new`: no `$EDITOR`, body from stdin or empty; `note append` to an empty body adds no newline first, and appending empty text changes nothing; `note rm <ref>...` resolves every ref first and trashes nothing when one does not resolve, refs naming the same note trash it once; shell completion via `eminor --generate-completion-script <shell>`; remove the Open questions section
-- [ ] `cli.md` doctor: add unreadable notes, empty notes and leftover temporary files (possibly a write in progress); `--fix` assigns missing and duplicate IDs only and leaves those, invalid frontmatter and conflict notes alone
-- [ ] `file-format.md` Conflict notes: a note is a conflict note when its valid frontmatter has a `conflict-of` key; the value is not interpreted
-- [ ] `decisions.md`: D28 search matching (all words, core folding instead of `folding(options:locale:)`), D29 tag filters include nested tags
-- [ ] no code, so no tests in this task; re-read the changed sections against Technical Details for consistency
+- [x] `cli.md` "Note refs": resolution order as in Technical Details (a full UUID without an owner falls back to a path); `.md` optional in path refs; path refs resolve case- and normalisation-insensitively; a ref that is not a valid path (`../x`, empty, absolute) fails with `invalid_argument`; a duplicate-ID note is reachable only by path
+- [x] `cli.md` list and search: `--tag` includes nested tags; tag filters compare like tags (case only, no accent folding), text words are folded; `--folder` that does not exist lists nothing; ties ordered by path; several query words must all match, in any order, each in the title or the body; a `#word` that is not a valid tag is searched as text; folding rules (case, accents from canonical decomposition, no compatibility folding); first matching line = first body line containing any word; a note whose content cannot be read is matched by its title only
+- [x] `cli.md` `note new`: no `$EDITOR`, body from stdin or empty; `note append` to an empty body adds no newline first, and appending empty text changes nothing; `note rm <ref>...` resolves every ref first and trashes nothing when one does not resolve, refs naming the same note trash it once; shell completion via `eminor --generate-completion-script <shell>`; remove the Open questions section
+- [x] `cli.md` doctor: add unreadable notes, empty notes and leftover temporary files (possibly a write in progress); `--fix` assigns missing and duplicate IDs only and leaves those, invalid frontmatter and conflict notes alone
+- [x] `file-format.md` Conflict notes: a note is a conflict note when its valid frontmatter has a `conflict-of` key; the value is not interpreted
+- [x] `decisions.md`: D28 search matching (all words, core folding instead of `folding(options:locale:)`), D29 tag filters include nested tags
+- [x] no code, so no tests in this task; re-read the changed sections against Technical Details for consistency
 
 ### Task 2: Search text folding
 
@@ -201,10 +201,10 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Create: `Sources/EMinorCore/SearchText.swift`
 - Create: `Tests/EMinorCoreTests/SearchTextTests.swift`
 
-- [ ] write parameterized tests for `folded`: case (`ÉCOLE` → `ecole`), NFC and NFD `café` → same bytes, `İstanbul` → `istanbul`, Vietnamese stacked marks, Devanagari `हिंदी` unchanged, Hangul `한` and kana `が` unchanged (recomposed), `ø`, `ß`, `ﬁ` unchanged apart from case
-- [ ] write tests for `contains(word:in:)` on folded text: substring at start, middle, end; no match; `đ` does not match `d`; `하` does not match `한`; `か` does not match `が`
-- [ ] implement `SearchText` (enum namespace, internal)
-- [ ] run tests - must pass before task 3
+- [x] write parameterized tests for `folded`: case (`ÉCOLE` → `ecole`), NFC and NFD `café` → same bytes, `İstanbul` → `istanbul`, Vietnamese stacked marks, Devanagari `हिंदी` unchanged, Hangul `한` and kana `が` unchanged (recomposed), `ø`, `ß`, `ﬁ` unchanged apart from case
+- [x] write tests for `contains(word:in:)` on folded text: substring at start, middle, end; no match; `đ` does not match `d`; `하` does not match `한`; `か` does not match `が`
+- [x] implement `SearchText` (enum namespace, internal)
+- [x] run tests - must pass before task 3
 
 ### Task 3: Tag inclusion and NoteFilter
 
@@ -214,10 +214,10 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Modify: `Tests/EMinorCoreTests/TagTests.swift`
 - Create: `Tests/EMinorCoreTests/NoteFilterTests.swift`
 
-- [ ] write parameterized tests for `Tag.includes`: equal (any case, NFC/NFD), nested one and two levels, NFC `café` includes NFD `café/x`, parent not included by child, `work` vs `workshop`, `work` vs `work-life`
-- [ ] write tests for `NoteFilter` matching a summary: root folder matches all, folder prefix on components (`work` matches `work/clients/a.md`, not `workshop/a.md`), all tags required, nested tags
-- [ ] implement `Tag.includes(_:)` and `NoteFilter` with an internal `matches(_ summary:folderComponents:)` that takes already-resolved folder components
-- [ ] run tests - must pass before task 4
+- [x] write parameterized tests for `Tag.includes`: equal (any case, NFC/NFD), nested one and two levels, NFC `café` includes NFD `café/x`, parent not included by child, `work` vs `workshop`, `work` vs `work-life`
+- [x] write tests for `NoteFilter` matching a summary: root folder matches all, folder prefix on components (`work` matches `work/clients/a.md`, not `workshop/a.md`), all tags required, nested tags
+- [x] implement `Tag.includes(_:)` and `NoteFilter` with an internal `matches(_ summary:folderComponents:)` that takes already-resolved folder components
+- [x] run tests - must pass before task 4
 
 ### Task 4: NoteDocument edit helpers and conflict-note recognition
 
@@ -229,22 +229,23 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Modify: `Tests/EMinorCoreTests/FrontmatterParserTests.swift`
 - Create: `Tests/EMinorCoreTests/NoteEditErrorTests.swift`
 
-- [ ] write tests for `appendToBody`: body ending with LF, without LF, empty body, CRLF file keeps CRLF (byte-exact serialisation), text with its own trailing newline, empty text leaves the bytes unchanged
-- [ ] write tests for `updateTags`: add new, add existing in another case (no change, bytes unchanged), remove present, remove absent, remove parent leaves nested tag, add and remove together, no frontmatter, invalid frontmatter throws and leaves bytes unchanged
-- [ ] write tests for `isConflictNote`: `conflict-of` present (with and without value), absent, `Conflict-of` (not matched), invalid frontmatter → `false`; `Frontmatter.hasField(named:)` byte-exact
-- [ ] write a test for `NoteEditError.code` → `frontmatter_invalid`
-- [ ] implement `appendToBody`, `updateTags(adding:removing:)`, `isConflictNote`, `Frontmatter.hasField(named:)`, `NoteEditError.code`
-- [ ] run tests - must pass before task 5
+- [x] write tests for `appendToBody`: body ending with LF, without LF, empty body, CRLF file keeps CRLF (byte-exact serialisation), text with its own trailing newline, empty text leaves the bytes unchanged
+- [x] write tests for `updateTags`: add new, add existing in another case (no change, bytes unchanged), remove present, remove absent, remove parent leaves nested tag, add and remove together, no frontmatter, invalid frontmatter throws and leaves bytes unchanged
+- [x] write tests for `isConflictNote`: `conflict-of` present (with and without value), absent, `Conflict-of` (not matched), invalid frontmatter → `false`; `Frontmatter.hasField(named:)` byte-exact
+- [x] write a test for `NoteEditError.code` → `frontmatter_invalid`
+- [x] implement `appendToBody`, `updateTags(adding:removing:)`, `isConflictNote`, `Frontmatter.hasField(named:)`, `NoteEditError.code`
+- [x] run tests - must pass before task 5
 
 ### Task 5: NoteSummary flags for doctor
 
 **Files:**
 - Modify: `Sources/EMinorCore/NoteSummary.swift`
 - Modify: `Tests/EMinorCoreTests/NoteSummaryTests.swift`
+- Modify: `Sources/EMinorCore/NoteDocument.swift` (internal `isEmptyText` for the document path)
 
-- [ ] write tests: zero-byte file → `isEmptyFile`; a file with only whitespace, and frontmatter with an empty body, are not empty; conflict note → `isConflictNote`; unreadable and invalid-UTF-8 files → both `false`
-- [ ] add `isEmptyFile` and `isConflictNote` as in Technical Details
-- [ ] run tests - must pass before task 6
+- [x] write tests: zero-byte file → `isEmptyFile`; a file with only whitespace, and frontmatter with an empty body, are not empty; conflict note → `isConflictNote`; unreadable and invalid-UTF-8 files → both `false`
+- [x] add `isEmptyFile` and `isConflictNote` as in Technical Details
+- [x] run tests - must pass before task 6
 
 ### Task 6: StoreError cases and ref resolution
 
@@ -259,54 +260,55 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Modify: `Tests/EMinorCoreTests/NotePathTests.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreResolveTests.swift`
 
-- [ ] write tests for the new codes: `unknownRef` → `not_found`, `ambiguousRef` → `ambiguous`, `frontmatterInvalid` → `frontmatter_invalid`
-- [ ] write tests for `NoteID.isSuffix` (agrees with `matches(suffix:)`: ≥4 hex, dashes ignored, any case) and `NotePath(withOptionalExtension:)` (`a`, `a.md`, `a.MD`, `work/a`, invalid input)
-- [ ] write resolve tests for success: full UUID (lower and upper case), 8-char short ID, 4-char suffix, suffix with dashes, path with `.md`, `.MD` and without, path in another case (APFS only) and NFD spelling, path `4a77` existing beats the suffix `4a77`, full UUID without an owner finds a file named `<uuid>.md` whose own `id` differs, full UUID owned by an unreadable note, path ref before `scan()`
-- [ ] for "full UUID owned by an unreadable note": scan while readable, `chmod 000`, `refresh`, then resolve; guarded by `@Test(.enabled(if: getuid() != 0))` (a note unreadable on its first listing has no `id`)
-- [ ] write resolve tests for failure: unknown full UUID, suffix with no match, ambiguous suffix (candidates sorted), 3 hex chars → `unknownRef`, missing path → `unknownRef`, suffix ref before `scan()` → `unknownRef`, duplicate-ID note not found by suffix but found by path, `../x` and empty ref → `invalidPath`, path under a symlinked folder → `invalidPath`
-- [ ] add the `StoreError` cases and helpers, implement `resolve(_:)` as in Technical Details
-- [ ] run tests - must pass before task 7
+- [x] write tests for the new codes: `unknownRef` → `not_found`, `ambiguousRef` → `ambiguous`, `frontmatterInvalid` → `frontmatter_invalid`
+- [x] write tests for `NoteID.isSuffix` (agrees with `matches(suffix:)`: ≥4 hex, dashes ignored, any case) and `NotePath(withOptionalExtension:)` (`a`, `a.md`, `a.MD`, `work/a`, invalid input)
+- [x] write resolve tests for success: full UUID (lower and upper case), 8-char short ID, 4-char suffix, suffix with dashes, path with `.md`, `.MD` and without, path in another case (APFS only) and NFD spelling, path `4a77` existing beats the suffix `4a77`, full UUID without an owner finds a file named `<uuid>.md` whose own `id` differs, full UUID owned by an unreadable note, path ref before `scan()`
+- [x] for "full UUID owned by an unreadable note": scan while readable, `chmod 000`, `refresh`, then resolve; guarded by `@Test(.enabled(if: getuid() != 0))` (a note unreadable on its first listing has no `id`)
+- [x] write resolve tests for failure: unknown full UUID, suffix with no match, ambiguous suffix (candidates sorted), 3 hex chars → `unknownRef`, missing path → `unknownRef`, suffix ref before `scan()` → `unknownRef`, duplicate-ID note not found by suffix but found by path, `../x` and empty ref → `invalidPath`, path under a symlinked folder → `invalidPath`
+- [x] add the `StoreError` cases and helpers, implement `resolve(_:)` as in Technical Details
+- [x] run tests - must pass before task 7
 
 ### Task 7: Filtered listing
 
 **Files:**
-- Create: `Sources/EMinorCore/FolderStore+Search.swift` (listing and search share the filter)
+- Create: `Sources/EMinorCore/FolderStore+List.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreListTests.swift`
 
-- [ ] write tests: no filter returns all, newest `updated` first, ties by path; folder filter includes subfolders; folder given in another case resolves (APFS); missing folder → empty; `../x` → `invalidPath`; symlinked folder → `invalidPath`; tag filter with nested tags; folder and tags combined
-- [ ] implement `summaries(matching:)`
-- [ ] run tests - must pass before task 8
+- [x] write tests: no filter returns all, newest `updated` first, ties by path; folder filter includes subfolders; folder given in another case resolves (APFS); missing folder → empty; `../x` → `invalidPath`; symlinked folder → `invalidPath`; tag filter with nested tags; folder and tags combined
+- [x] implement `summaries(matching:)`
+- [x] run tests - must pass before task 8
 
 ### Task 8: Search
 
 **Files:**
 - Create: `Sources/EMinorCore/SearchQuery.swift`
 - Create: `Sources/EMinorCore/SearchMatch.swift`
-- Modify: `Sources/EMinorCore/FolderStore+Search.swift`
+- Create: `Sources/EMinorCore/FolderStore+Search.swift` (search filters through `summaries(matching:)`)
 - Create: `Tests/EMinorCoreTests/SearchQueryTests.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreSearchTests.swift`
 
-- [ ] write parameterized tests for `SearchQuery`: words, `#tag` words, `#` alone and `#a.b` as text, extra whitespace, empty query, folding of words, a word of combining marks only is dropped
-- [ ] write store tests for matching: all words required, any order, title-or-body per word (one word only in a filename-derived title, the other only in the body), accent- and case-insensitive (NFD file vs NFC query), `#cafe` does not match tag `café`, frontmatter text not searched, tag-only query reads no file (`RecordingFileAccess` shows no reads), query tags combined with filter tags
-- [ ] write store tests for results: title matches ranked first, then newest `updated`, then path; `line` is the first body line containing any word, as written; `line` from a CRLF file has no CR; `line` nil for a title-only match; `isTitleMatch` false for a tag-only query; reads go through the coordinator
-- [ ] write store tests for failure paths: unreadable (`chmod 000` after the scan, `@Test(.enabled(if: getuid() != 0))`) and invalid-UTF-8 notes matched by title only and not failing the search; a note deleted after the scan, a note replaced by a symbolic link after the scan, and a note whose folder was replaced by a symbolic link are not in the results and nothing outside the root is read; cancellation throws `CancellationError` (the test cancels its own `Task` before calling `search`, so there is no race)
-- [ ] implement `SearchQuery`, `SearchMatch` and `search(_:filter:)`
-- [ ] run tests - must pass before task 9
+- [x] write parameterized tests for `SearchQuery`: words, `#tag` words, `#` alone and `#a.b` as text, extra whitespace, empty query, folding of words, a word of combining marks only is dropped
+- [x] write store tests for matching: all words required, any order, title-or-body per word (one word only in a filename-derived title, the other only in the body), accent- and case-insensitive (NFD file vs NFC query), `#cafe` does not match tag `café`, frontmatter text not searched, tag-only query reads no file (`RecordingFileAccess` shows no reads), query tags combined with filter tags
+  - ⚠️ a title is taken from the filename only when the body has no text, so that case cannot exist; covered instead by one word in a body-derived title and the other only in a later body line, plus a separate filename-derived title match
+- [x] write store tests for results: title matches ranked first, then newest `updated`, then path; `line` is the first body line containing any word, as written; `line` from a CRLF file has no CR; `line` nil for a title-only match; `isTitleMatch` false for a tag-only query; reads go through the coordinator
+- [x] write store tests for failure paths: unreadable (`chmod 000` after the scan, `@Test(.enabled(if: getuid() != 0))`) and invalid-UTF-8 notes matched by title only and not failing the search; a note deleted after the scan, a note replaced by a symbolic link after the scan, and a note whose folder was replaced by a symbolic link are not in the results and nothing outside the root is read; cancellation throws `CancellationError` (the test cancels its own `Task` before calling `search`, so there is no race)
+- [x] implement `SearchQuery`, `SearchMatch` and `search(_:filter:)`
+- [x] run tests - must pass before task 9
 
 ### Task 9: Doctor report
 
 **Files:**
-- Create: `Sources/EMinorCore/DoctorReport.swift`
+- Create: `Sources/EMinorCore/DoctorReport.swift`, `Sources/EMinorCore/DuplicateID.swift`
 - Modify: `Sources/EMinorCore/FolderScanner.swift`
 - Create: `Sources/EMinorCore/FolderStore+Doctor.swift`
 - Modify: `Tests/EMinorCoreTests/FolderScannerTests.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreDoctorTests.swift`
 
-- [ ] extract the scanner's walk so `scan()` and the temporary-file listing can share it (refactor commit, existing scanner tests unchanged and passing)
-- [ ] write scanner tests for temporary files: `.eminor-x.tmp` in the root and a subfolder found; inside `.trash` or `.git` not found; `.eminor-x.md`, `eminor-x.tmp` and a symlink named `.eminor-x.tmp` not found
-- [ ] write doctor tests: a clean folder is `isClean`; a leftover temporary file alone makes it not clean; one fixture per category (unreadable via `chmod 000`, root-guarded); an unreadable owner is listed as unreadable and still named as its group's `owner`; a note fitting several categories appears only in the first (an empty file is empty, not missing-ID; an invalid conflict note is invalid); duplicate group lists the owner and every duplicate; lists sorted
-- [ ] implement the temporary-file listing, `DoctorReport`, `DuplicateID` and `diagnose()`
-- [ ] run tests - must pass before task 10
+- [x] extract the scanner's walk so `scan()` and the temporary-file listing can share it (refactor commit, existing scanner tests unchanged and passing)
+- [x] write scanner tests for temporary files: `.eminor-x.tmp` in the root and a subfolder found; inside `.trash` or `.git` not found; `.eminor-x.md`, `eminor-x.tmp` and a symlink named `.eminor-x.tmp` not found
+- [x] write doctor tests: a clean folder is `isClean`; a leftover temporary file alone makes it not clean; one fixture per category (unreadable via `chmod 000`, root-guarded); an unreadable owner is listed as unreadable and still named as its group's `owner`; a note fitting several categories appears only in the first (an empty file is empty, not missing-ID; an invalid conflict note is invalid); duplicate group lists the owner and every duplicate; lists sorted
+- [x] implement the temporary-file listing, `DoctorReport`, `DuplicateID` and `diagnose()`
+- [x] run tests - must pass before task 10
 
 ### Task 10: ID fix
 
@@ -314,26 +316,26 @@ A full UUID with no owner therefore still finds a file named `<uuid>.md`, a path
 - Modify: `Sources/EMinorCore/FolderStore.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreAssignIDTests.swift`
 
-- [ ] extract the write half of `save` and the "would a save assign a new `id`" predicate of `preparedForSave` into helpers used by `save` and `assignID` (refactor commit, existing save tests unchanged and passing)
-- [ ] write tests: a note without `id` gets a UUIDv7 from the clock and the seeded generator, `created` from its effective `created`, body bytes unchanged; a duplicate gets a new `id` and the owner keeps its own; an owner is returned unchanged and not written (`RecordingFileAccess` shows no write); an owner renamed by another app while its old path is still indexed is not written; afterwards `diagnose()` reports both lists empty
-- [ ] write failure tests: invalid frontmatter → `frontmatterInvalid`, file untouched; invalid UTF-8 → `invalidEncoding`; folder replaced by a symbolic link → `invalidPath`; file changed on disk after loading (coordinator hook) → `conflict`, nothing written; missing file → `notFound`
-- [ ] implement `assignID(_:)`
-- [ ] run tests - must pass before task 11
+- [x] extract the write half of `save` and the "would a save assign a new `id`" predicate of `preparedForSave` into helpers used by `save` and `assignID` (refactor commit, existing save tests unchanged and passing)
+- [x] write tests: a note without `id` gets a UUIDv7 from the clock and the seeded generator, `created` from its effective `created`, body bytes unchanged; a duplicate gets a new `id` and the owner keeps its own; an owner is returned unchanged and not written (`RecordingFileAccess` shows no write); an owner renamed by another app while its old path is still indexed is not written; afterwards `diagnose()` reports both lists empty
+- [x] write failure tests: invalid frontmatter → `frontmatterInvalid`, file untouched; invalid UTF-8 → `invalidEncoding`; folder replaced by a symbolic link → `invalidPath`; file changed on disk after loading (coordinator hook) → `conflict`, nothing written; missing file → `notFound`
+- [x] implement `assignID(_:)`
+- [x] run tests - must pass before task 11
 
 ### Task 11: Verify acceptance criteria
 
-- [ ] verify every item in Overview and Technical Details is implemented or listed as out of scope
-- [ ] verify every rule added to `docs/spec/cli.md` in Task 1 that this plan implements has a test (`note rm`, `note new` and completion belong to Plan B)
-- [ ] verify every new public symbol matches the Public surface section, has `///` contract docs, and every type crossing the actor is `Sendable`
-- [ ] check that no Darwin-only API entered `EMinorCore` (`rg` for `NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, `CryptoKit`, `Combine`, `folding(`, `os.Logger`, `Date()`, `Date.now`, `DateFormatter`)
-- [ ] run full test suite: `swift test`
-- [ ] run `swift build` and `swift format lint --strict --recursive Sources Tests`
+- [x] verify every item in Overview and Technical Details is implemented or listed as out of scope
+- [x] verify every rule added to `docs/spec/cli.md` in Task 1 that this plan implements has a test (`note rm`, `note new` and completion belong to Plan B)
+- [x] verify every new public symbol matches the Public surface section, has `///` contract docs, and every type crossing the actor is `Sendable`
+- [x] check that no Darwin-only API entered `EMinorCore` (`rg` for `NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, `CryptoKit`, `Combine`, `folding(`, `os.Logger`, `Date()`, `Date.now`, `DateFormatter`)
+- [x] run full test suite: `swift test`
+- [x] run `swift build` and `swift format lint --strict --recursive Sources Tests`
 
 ### Task 12: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: Folder store section gains ref resolution, filtering, search and doctor; note that search reads every candidate file and has no index yet
-- [ ] `docs/README.md` and `AGENTS.md`: update if the status or conventions changed (search folding goes through `SearchText`, not Foundation folding)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: Folder store section gains ref resolution, filtering, search and doctor; note that search reads every candidate file and has no index yet
+- [x] `docs/README.md` and `AGENTS.md`: update if the status or conventions changed (search folding goes through `SearchText`, not Foundation folding)
+- [x] move this plan to docs/plans/completed/ (done by the orchestrator after reviews)
 
 ## Post-Completion
 

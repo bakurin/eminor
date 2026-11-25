@@ -39,6 +39,14 @@ File primitives, from Foundation only so they build on Linux:
 
 Duplicate IDs are settled by the index: one comparator (effective `created`, then birth time, then path) picks the owner on the first scan and whenever an owner leaves the index or loses its `id`; otherwise an owner keeps its `id` for the session. A newly seen or saved path takes over the owner's entry only when it is the same file (same volume and file number), as after a rename the index has not seen yet; a copy never does. A save assigns a new `id` only when the index says another file owns the note's `id`.
 
+Queries for the CLI (and later the app) work on the index, so callers `scan()` first:
+
+- **Ref resolution** (`resolve`): a full UUID owned by an indexed note, then a note file at the path (`.md` optional, matched like `load`), then the owners whose `id` ends with the suffix. Several suffix matches are `ambiguousRef`, none is `unknownRef`. A duplicate is reachable only by its path
+- **Filtering** (`summaries(matching:)`): a `NoteFilter` of a folder (subfolders included, resolved against the disk, a missing folder gives nothing) and tags (nested tags included, compared as tags, without accent folding). Ordered by effective `updated`, newest first, then path
+- **Search** (`search(_:filter:)`): `SearchQuery` splits the text into folded words and `#tag` filters. Every candidate the filter leaves is read through `FileAccessCoordinating` on each search; there is no body index yet. A note matches when every word occurs in its title or body. Folding (`SearchText`) is lowercasing, canonical decomposition, removal of the combining diacritical mark blocks and recomposition to NFC (which keeps `하` ≠ `한` and `か` ≠ `が`), so it behaves the same on Linux. Each note is read and parsed in full; its body is then folded line by line, and folding stops once every word and the first matching line are found. A note gone since the scan is left out; one that cannot be read is matched on its title only. The loop checks for cancellation between notes
+- **Doctor** (`diagnose`): a `DoctorReport` built from the index (unreadable, empty, invalid frontmatter, conflict notes, duplicate and missing IDs, each note in the first list that applies), plus a walk of the same folders the scan visits for leftover `.eminor-*.tmp` files. It writes nothing
+- **ID fix** (`assignID`): gives a note a new `id` through the same write path as `save`, only when it has none or another file owns it; otherwise it returns the existing `id` without writing. Invalid frontmatter is `frontmatterInvalid`, and a file that changed since it was read is a `conflict`
+
 ## Data flow
 
 **Editing in the app**

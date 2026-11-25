@@ -45,7 +45,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - **No network:** the app and the CLI make no network requests and collect no telemetry. Sync is the file system's job
 - **No sandbox, no App Store APIs:** distribution is personal and locally signed (see `docs/decisions.md` D3). Do not add entitlements, iCloud containers or App Store-only APIs
 - **No storyboards or XIBs:** UI is built in code. SwiftUI for the switcher and the Settings window; AppKit for the panel and the editor
-- **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core. Timestamps go through `Timestamp`, not `DateFormatter` or `ISO8601DateFormatter`; NFC comes from `precomposedStringWithCanonicalMapping`; note bytes are decoded with `String(validating:as: UTF8.self)` (`String(data:encoding:)` strips a BOM on Darwin, `String(decoding:as:)` replaces invalid bytes)
+- **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core. Timestamps go through `Timestamp`, not `DateFormatter` or `ISO8601DateFormatter`; NFC comes from `precomposedStringWithCanonicalMapping`; note bytes are decoded with `String(validating:as: UTF8.self)` (`String(data:encoding:)` strips a BOM on Darwin, `String(decoding:as:)` replaces invalid bytes); case- and accent-insensitive matching folds through `SearchText`, not `folding(options:locale:)`
 - **Scale:** design for thousands of notes and notes up to a few MB. No file I/O and no markdown parsing of the whole folder on the main actor
 - **Privacy:** never log note content or titles. Paths in logs use `privacy: .private`
 
@@ -58,7 +58,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 ### Files and structure
 
-- One primary type per file, named after the type (`FolderStore.swift`). Protocol conformances in extensions, in the same file or in `Type+Protocol.swift` when large
+- One primary type per file, named after the type (`FolderStore.swift`). Protocol conformances in extensions, in the same file or in `Type+Protocol.swift` when large. A large type's separate areas of responsibility may live in extensions in `Type+Area.swift` (`FolderStore+Search.swift`); helpers they share are `internal`, never `public`
 - Order inside a type: properties, initialisers, public API, private helpers
 - Keep files focused; split a file when it mixes unrelated responsibilities, not when it reaches a line count
 
