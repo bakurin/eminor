@@ -82,6 +82,59 @@ struct FolderScannerTests {
         }
     }
 
+    // MARK: Temporary files
+
+    @Test func findsTemporaryFilesInTheRootAndInSubfolders() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(".eminor-x.tmp", "text", in: root)
+            try writeNoteFile("work/clients/.eminor-y.tmp", "text", in: root)
+            try writeNoteFile("inbox.md", "text", in: root)
+
+            #expect(
+                try FolderScanner(root: root).temporaryFiles() == [
+                    root.appending(component: ".eminor-x.tmp", directoryHint: .notDirectory),
+                    root.appending(path: "work/clients/.eminor-y.tmp", directoryHint: .notDirectory),
+                ]
+            )
+        }
+    }
+
+    @Test(arguments: [".git", ".trash"])
+    func doesNotListTemporaryFilesInDotDirectories(folder: String) async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("\(folder)/.eminor-x.tmp", "text", in: root)
+            try writeNoteFile("work/\(folder)/.eminor-y.tmp", "text", in: root)
+
+            #expect(try FolderScanner(root: root).temporaryFiles().isEmpty)
+        }
+    }
+
+    @Test(arguments: [".eminor-x.md", "eminor-x.tmp", ".eminor-x.tmp.md", ".Eminor-x.tmp", ".eminor-x.TMP"])
+    func doesNotListFilesNamedUnlikeTemporaryFiles(filename: String) async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(filename, "text", in: root)
+
+            #expect(try FolderScanner(root: root).temporaryFiles().isEmpty)
+        }
+    }
+
+    @Test func doesNotListASymbolicLinkNamedLikeATemporaryFile() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("target.md", "text", in: root)
+            try createLink(".eminor-x.tmp", to: root.appending(component: "target.md"), in: root)
+
+            #expect(try FolderScanner(root: root).temporaryFiles().isEmpty)
+        }
+    }
+
+    @Test func doesNotListAFolderNamedLikeATemporaryFile() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(".eminor-x.tmp/inner.md", "text", in: root)
+
+            #expect(try FolderScanner(root: root).temporaryFiles().isEmpty)
+        }
+    }
+
     // MARK: Errors
 
     @Test func aMissingRootIsAnIOError() async throws {
@@ -112,6 +165,35 @@ struct FolderScannerTests {
 
             #expect(throws: StoreError.io(folder, reason: "list folder")) {
                 try FolderScanner(root: root).scan()
+            }
+        }
+    }
+
+    @Test func temporaryFilesOfAMissingRootIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            let missing = root.appending(component: "missing")
+
+            #expect {
+                try FolderScanner(root: missing).temporaryFiles()
+            } throws: { error in
+                isIOError(error)
+            }
+        }
+    }
+
+    @Test(.enabled(if: getuid() != 0))
+    func temporaryFilesOfAFolderThatCannotBeListedIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("private/acme.md", "text", in: root)
+            let folder = root.appending(component: "private")
+            try setPermissions(0o000, of: folder)
+            defer {
+                // Without this the temporary root cannot be removed; a leftover there affects no other test
+                try? setPermissions(0o755, of: folder)
+            }
+
+            #expect(throws: StoreError.io(folder, reason: "list folder")) {
+                try FolderScanner(root: root).temporaryFiles()
             }
         }
     }

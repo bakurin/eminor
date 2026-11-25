@@ -19,7 +19,7 @@ public actor FolderStore {
     private static let trashFolderName = ".trash"
 
     let operations: FileOperations
-    private let scanner: FolderScanner
+    let scanner: FolderScanner
     private let now: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
     private var random: StoredGenerator

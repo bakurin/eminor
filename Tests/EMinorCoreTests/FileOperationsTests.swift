@@ -72,11 +72,20 @@ struct FileOperationsTests {
         for name in names {
             #expect(name.hasPrefix(".eminor-"))
             #expect(name.hasSuffix(".tmp"))
+            #expect(FileOperations.isTemporaryName(name))
             #expect(throws: StoreError.self) {
                 try NotePath(name)
             }
         }
         #expect(Set(names).count == names.count)
+    }
+
+    @Test(arguments: [
+        (".eminor-x.tmp", true), (".eminor-.tmp", true), (".eminor-x.md", false), ("eminor-x.tmp", false),
+        (".Eminor-x.tmp", false), (".eminor-x.TMP", false), (".eminor-tmp", false), (".eminor-x.tmp.md", false),
+    ])
+    func recognisesTemporaryNamesByteExactly(name: String, isTemporary: Bool) {
+        #expect(FileOperations.isTemporaryName(name) == isTemporary)
     }
 
     @Test func replaceFallsBackToTheTargetFolderWhenTheReplacementDirectoryIsInsideTheRoot() async throws {

@@ -5,6 +5,8 @@ import Foundation
 // and normalisation on APFS
 struct FileOperations: Sendable {
     private static let maximumCandidateCount = 1000
+    private static let temporaryNamePrefix = ".eminor-"
+    private static let temporaryNameSuffix = ".tmp"
 
     let root: URL
     private let fileAccess: any FileAccessCoordinating
@@ -39,7 +41,16 @@ struct FileOperations: Sendable {
 
     // Dot-prefixed and not `.md`, so no scanner ever takes a leftover for a note
     static func makeTemporaryName() -> String {
-        ".eminor-\(UUID().uuidString).tmp"
+        temporaryNamePrefix + UUID().uuidString + temporaryNameSuffix
+    }
+
+    // Byte-exact, since only names this store made count
+    static func isTemporaryName(_ name: String) -> Bool {
+        let bytes = name.utf8
+        let prefix = temporaryNamePrefix.utf8
+        let suffix = temporaryNameSuffix.utf8
+        return bytes.count >= prefix.count + suffix.count && bytes.starts(with: prefix)
+            && bytes.suffix(suffix.count).elementsEqual(suffix)
     }
 
     func folderURL(_ components: [String]) -> URL {
