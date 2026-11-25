@@ -61,7 +61,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 - An overlay inside the panel, not a separate window
 - A search field with a result list below it, sorted by effective `updated` when the query is empty
-- Fuzzy match over title and folder path. Query words starting with `#` filter by tag (all must match)
+- Fuzzy match over title and folder path. Query words starting with `#` filter by tag (all must match); a tag also matches its nested tags, as in `cli.md` (D29)
 - Each row shows the title, folder, tags and relative update time
 - `↑`/`↓` move, `↵` opens, `⌘↵` creates a new note titled with the query (excluding `#tag` words, which become its tags)
 - Tags of the selected note can be edited from the switcher (`⌘T`)

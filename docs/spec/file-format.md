@@ -169,6 +169,8 @@ A new note's filename is derived from its title when the file is first created, 
 
 When another version of a note must be kept (see [sync-and-conflicts.md](sync-and-conflicts.md)), it is saved next to the original as `<slug> (conflict YYYY-MM-DD HH-MM).md` with a **new** `id`, the original `created`, and an extra unknown key `conflict-of: <original id>`.
 
+A note is a conflict note when its frontmatter is valid and has a key named exactly `conflict-of`. The value is not interpreted, so a conflict note whose original was deleted or renamed is still one.
+
 ## Versioning
 
 - This is format version 1. Files carry no version marker; absence means v1

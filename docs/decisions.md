@@ -157,3 +157,16 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** hard links are the usual way to claim a name without an empty file, but their behaviour in File Provider domains such as iCloud Drive is unverified and they fail across volumes. Writing first and renaming into place cannot claim a name, because a rename replaces an existing file. Hidden, non-`.md` temporary names keep scanners, our own and other tools', from taking a leftover for a note
 - **Trade-off:** an empty note can be visible for a moment while it is created; a create interrupted between the two steps (a crash, a forced quit) leaves an empty note, and an interrupted case-only rename leaves the note under its hidden temporary name. No text is lost in either case, and `eminor doctor` is the place to report both
 - **Rejected:** `link()`-based claiming (unverified in sync providers, fails across volumes); write then rename (replaces another writer's file)
+
+## D28. Search matches every word, folded in the core
+
+- **Decision:** a search query with several words matches notes that contain every word, in any order, each in the title or the body. Text is folded by `EMinorCore` itself: lowercasing, canonical decomposition, removal of the combining diacritical mark blocks, then recomposition. There is no compatibility folding, and letters without a decomposition (`ø`, `đ`, `ß`) stay distinct
+- **Why:** all-words matching is what users expect from note search (Raycast Notes, Obsidian) and narrows results as words are added. `String.folding(options:locale:)` is unverified in swift-corelibs-foundation, and the core must behave the same on Linux; canonical decomposition is already used through its sibling `precomposedStringWithCanonicalMapping`. Recomposing keeps Hangul syllables and voiced kana whole, so folding never merges distinct letters of scripts without accents
+- **Trade-off:** `o` does not find `ø`, `ss` does not find `ß`, and `fi` does not find the `ﬁ` ligature
+- **Rejected:** matching the query as one phrase (word order and spacing would matter); any-word matching (results grow as words are added); `folding(options:locale:)` (unverified on Linux, locale-dependent)
+
+## D29. Tag filters include nested tags
+
+- **Decision:** a tag filter (`--tag work`, `#work` in a search query) matches the tag itself and every tag nested under it (`work/clients`, `work/clients/acme`), compared as tags are (case-insensitive, canonical equivalence, no accent folding). `work` does not match `workshop` or `work-life`
+- **Why:** `/` expresses hierarchy, as in Obsidian, where searching a parent tag finds its children; filtering by a parent tag that misses its children would surprise those users
+- **Rejected:** exact tag matching only (a parent tag would be useless as a filter); accent folding for tags (tags are identifiers, and `#cafe` and `#café` are different tags)
