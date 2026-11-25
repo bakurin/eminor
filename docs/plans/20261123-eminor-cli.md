@@ -430,10 +430,10 @@ public enum CLI {
 
 ### Task 16: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: modules that now exist, the CLI data-command flow with `CLIContext`, `CoordinatedFileAccess`, the changed `coordinateMoving` contract
-- [ ] `docs/README.md` and the repository `README.md`: how to build and run the CLI (`swift run eminor …`)
-- [ ] `AGENTS.md`: the CLI test harness under Testing conventions
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: modules that now exist, the CLI data-command flow with `CLIContext`, `CoordinatedFileAccess`, the changed `coordinateMoving` contract
+- [x] `docs/README.md` and the repository `README.md`: how to build and run the CLI (`swift run eminor …`)
+- [x] `AGENTS.md`: the CLI test harness under Testing conventions
+- [x] move this plan to `docs/plans/completed/` (done by orchestrator after reviews)
 
 ## Post-Completion
 

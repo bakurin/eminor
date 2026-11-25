@@ -16,6 +16,10 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 
 Each spec ends with **Open questions** to settle before its implementation is planned; the section is removed once all are resolved.
 
+## Building and running
+
+The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#using-the-cli) shows how to build a release binary and set the notes folder. [architecture.md](architecture.md#cli) describes how a CLI command runs.
+
 ## Process
 
 1. Review one spec at a time and resolve its open questions

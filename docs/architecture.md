@@ -13,14 +13,19 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
 | `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
-| `EMinorCoreApple` | Folder watching (FSEvents), `NSFileCoordinator`-backed file access, iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
-| `EMinorCLIKit` | ArgumentParser command tree, output formatting, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS only), `swift-argument-parser` | macOS (Linux later) |
+| `EMinorCoreApple` | `NSFileCoordinator`-backed file access (`CoordinatedFileAccess`), folder watching (FSEvents), iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
+| `EMinorCLIKit` | ArgumentParser command tree, command execution, output formatting, notes root and config resolution, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS and iOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
+| `EMinorTestSupport` | Test helpers that need only public API, shared by every test target; not a product | — | macOS, iOS, Linux |
 | `EMinor` (app) | Panel, editor, switcher, menu bar, hotkey, `ControlServer` | all of the above except the CLI | macOS |
+
+Built so far: `EMinorCore` without `MarkdownStyler` and the `ControlProtocol` types; `EMinorCoreApple` with `CoordinatedFileAccess` only; `EMinorCLIKit` and `eminor` with the data and `config` commands (no socket client, UI commands or app launching); `EMinorTestSupport`. The app does not exist yet.
+
+`EMinorCoreApple` wraps its sources in `#if canImport(Darwin)`, and `EMinorCLIKit` depends on it only on macOS and iOS, so `swift build` works on Linux for the whole package.
 
 `EMinorCore` never imports AppKit, UIKit, Combine, CryptoKit, `NSFileCoordinator` or `NSFileVersion`. Platform-specific behaviour enters through protocols:
 
-- `FileAccessCoordinating`: wraps every read, write and move of a note file. Default is a pass-through (`PassThroughFileAccess`); the Apple layer wraps it in `NSFileCoordinator`
+- `FileAccessCoordinating`: wraps every read, write and move of a note file, running the body once with the URL to use. A move's body returns whether it moved the file and `coordinateMoving` returns that value, so a coordinator announces only moves that happened (a trash candidate taken by another writer is not moved). Default is a pass-through (`PassThroughFileAccess`); the Apple layer wraps it in `NSFileCoordinator` (`CoordinatedFileAccess`, see [File coordination](#file-coordination))
 - `Clock` / `now` provider: owned by the store and the app; the store takes `now`, the local `timeZone` and the random source in its initialiser, and value types in `EMinorCore` (`NoteDocument`, `NoteID`, `Slug`) take them as parameters, so tests control time and randomness
 
 There is no store protocol: `FolderStore` is the only store, and tests run it against temporary directories. A protocol is introduced together with a second store implementation.
@@ -47,6 +52,29 @@ Queries for the CLI (and later the app) work on the index, so callers `scan()` f
 - **Doctor** (`diagnose`): a `DoctorReport` built from the index (unreadable, empty, invalid frontmatter, conflict notes, duplicate and missing IDs, each note in the first list that applies), plus a walk of the same folders the scan visits for leftover `.eminor-*.tmp` files. It writes nothing
 - **ID fix** (`assignID`): gives a note a new `id` through the same write path as `save`, only when it has none or another file owns it; otherwise it returns the existing `id` without writing. Invalid frontmatter is `frontmatterInvalid`, and a file that changed since it was read is a `conflict`
 
+## CLI
+
+`eminor` is two lines: it builds `CLIContext.live()` and exits with `CLI.run(arguments:context:)`. Everything else lives in `EMinorCLIKit`, so commands run in process in tests.
+
+- **`CLIContext`** carries everything an invocation touches outside itself: home and current directory, environment, a stdin reader, stdout and stderr sinks, clock, time zone, random source, file access and the help width. `live()` is the only place that reads `ProcessInfo`, the `FileManager` directories, `Date.now`, `TimeZone.current` or the standard file handles; it uses `CoordinatedFileAccess` on macOS and iOS and `PassThroughFileAccess` elsewhere
+- **Parsing and execution are separate.** ArgumentParser types only parse. `CLI.run` parses with `RootCommand.parseAsRoot`, then calls the leaf's `EMinorCommand.execute(in:output:)`, which throws a typed `CLIError` or returns a `CommandStatus` (a command that reports its own failures, such as `doctor --fix`, returns `.failure` after printing its report). Help, `--version` and completion scripts go to stdout with exit 0; usage errors exit 1 as `invalid_argument`
+- **Global options** (`--dir`, `--json`) are an option group in every leaf command, so they go after the subcommand
+- **Notes root** (`NotesRoot`): `--dir`, then `EMINOR_DIR`, then `notesDir` from the config file. The config file is read only when a value is needed from it, so a broken file never blocks a command that has `--dir` or `EMINOR_DIR`; its warnings go to stderr. Paths reported relative to the root are relativised against the root with symbolic links resolved, the root the store works in
+- **One store per invocation.** Every note command creates a `FolderStore` and scans the root before it runs, because refs, list, search and the duplicate-ID decision in `save` need the index; `note new` skips the scan, since `create` assigns a fresh `id` and checks names on disk (D30)
+- **Output** is the only writer to the stdout and stderr sinks. Text mode prints results on stdout and `warning: …` / `error: …` on stderr; `--json` prints results and errors as JSON on stdout, built as `JSONValue` (explicit `null`s) with sorted keys
+- **Errors** (`CLIError`) carry the spec's error code, a user-facing message and the exit code: 2 for `not_found` and `ambiguous`, 1 for everything else. Core errors map through their `code`; an unexpected error becomes `io_error` without exposing its description
+
+## File coordination
+
+`CoordinatedFileAccess` (`EMinorCoreApple`) implements `FileAccessCoordinating` with a fresh `NSFileCoordinator(filePresenter: nil)` per call (D31):
+
+- **Read:** `.withoutChanges`. A scan reads every note, and a plain coordinated read would make every app with the note open save it on each command
+- **Write:** `.forMerging`, the one point where other apps are asked to save. The store compares disk content with what it read inside the coordinated write, so unsaved text in another app turns into a `conflict` error instead of an overwrite
+- **Move:** the source `.forMoving`, the destination with no options, since the store never replaces an existing destination and a case-only rename targets the note itself. Presenters hear `item(at:willMoveTo:)` before the body and `item(at:didMoveTo:)` only when the body reports that it moved the file
+- A coordination failure is `StoreError.io` with the reason "coordinate file access"; errors thrown by the body come out unchanged
+
+Known gap until download-state awareness arrives: reading a note that iCloud has evicted downloads it, so a scan can wait on the network (D30).
+
 ## Data flow
 
 **Editing in the app**
@@ -61,10 +89,12 @@ keystroke → NSTextView → MarkdownStyler (restyle attributes)
 **CLI data command** (`eminor note append`, works without the app)
 
 ```
-eminor → EMinorCLIKit → FolderStore → atomic write
-                                         │
-                 app (if running) ◄── FSEvents notification → reload or conflict handling
+eminor → CLI.run → command.execute → NotesRoot → FolderStore.scan → load → save → CoordinatedFileAccess → atomic write
+                                                                                                             │
+                                                    app (if running) ◄── FSEvents notification → reload or conflict handling
 ```
+
+See [CLI](#cli) for each step.
 
 **CLI UI command** (`eminor note open`)
 
@@ -105,6 +135,7 @@ The app and the CLI are separate processes writing the same folder. Safety comes
 
 ## Build
 
-- `Package.swift` defines `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor` and their tests
+- `Package.swift` defines `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor`, `EMinorTestSupport` and the test targets `EMinorCoreTests`, `EMinorCoreAppleTests` and `EMinorCLIKitTests`. `swift run eminor …` runs the CLI during development
+- `Package.resolved` is committed, so dependency versions are reproducible
 - `project.yml` (XcodeGen) defines the app target, which depends on the local package. The `.xcodeproj` is generated, not committed
 - macOS 26+, Swift 6, local signing
