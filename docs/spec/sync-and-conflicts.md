@@ -27,6 +27,7 @@ With "Optimize Mac Storage", iCloud can keep a file in the cloud only.
 - Title, tags and dates fill in when the download completes
 - Opening such a note shows a "Downloading…" placeholder in the editor
 - Scanning never blocks waiting for the network
+- Known gap until download state is checked: the CLI reads every note on each command, so an evicted note is downloaded and the command waits for it (see [decisions.md](../decisions.md#d30-note-commands-scan-the-whole-folder))
 
 ## External change to the open note
 

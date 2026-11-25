@@ -170,3 +170,17 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** a tag filter (`--tag work`, `#work` in a search query) matches the tag itself and every tag nested under it (`work/clients`, `work/clients/acme`), compared as tags are (case-insensitive, canonical equivalence, no accent folding). `work` does not match `workshop` or `work-life`
 - **Why:** `/` expresses hierarchy, as in Obsidian, where searching a parent tag finds its children; filtering by a parent tag that misses its children would surprise those users
 - **Rejected:** exact tag matching only (a parent tag would be useless as a filter); accent folding for tags (tags are identifiers, and `#cafe` and `#café` are different tags)
+
+## D30. Note commands scan the whole folder
+
+- **Decision:** every CLI note command except `eminor note new` scans the whole notes root before it runs
+- **Why:** ID-suffix refs, `note list`, `search` and the duplicate-ID decision in a save all need the index; a partial index would make a save hand out wrong IDs. `note new` needs none of it: creating a note assigns a fresh `id` and checks names on disk, so quick capture never reads the folder
+- **Cost:** every note file is read, each through one coordinated read, on every command. In an iCloud Drive folder with "Optimize Mac Storage", reading an evicted note downloads it, so a command can wait on the network and end up downloading the folder, against "scanning never blocks waiting for the network" in [sync-and-conflicts.md](spec/sync-and-conflicts.md#files-not-yet-downloaded). Accepted for v1; to revisit with download-state awareness in `EMinorCoreApple`, or an index cache, if a real folder proves slow
+- **Rejected:** resolving refs and listing from file names without reading the notes (suffix refs and duplicate IDs need the frontmatter of every note)
+
+## D31. Coordination options of the CLI's file access
+
+- **Decision:** on Apple platforms the CLI coordinates reads with `.withoutChanges`, content writes with `.forMerging`, and moves with `.forMoving` on the source and no options on the destination
+- **Why:** reads happen for every note on every scan and must not make other apps save their open documents; a plain coordinated read asks every file presenter to save first. The write is the moment the store compares the disk content with what it read, so that is when presenters must flush: an editor's unsaved changes reach the disk first, the comparison sees them, and the CLI reports `conflict` for the user to retry instead of writing over text that would then come back as a conflict note. The store never replaces a move's destination, and for a rename that changes only case the destination is the note itself, so `.forReplacing` would tell its presenters it is being deleted
+- **Trade-off:** a read can miss unsaved text in another app; harmless, since nothing is written from a read
+- **Rejected:** plain coordinated reads (every `note list` or `search` would make the app and editors save every open note); `.forReplacing` on the move destination

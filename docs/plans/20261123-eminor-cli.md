@@ -229,13 +229,14 @@ public enum CLI {
 - Modify: `docs/spec/cli.md`
 - Modify: `docs/spec/settings.md`
 - Modify: `docs/decisions.md`
+- ➕ Modify: `docs/spec/sync-and-conflicts.md` (the D30 known gap next to "Scanning never blocks waiting for the network")
 
-- [ ] `cli.md` Global options: options go after the subcommand (`eminor --version` shown at the top level); `--socket` arrives with the UI commands; `--dir` and `EMINOR_DIR` accept relative paths (resolved against the current directory) and `~`, `--dir ""` and `~user` are invalid, an empty `EMINOR_DIR` is unset; usage errors exit 1 with `invalid_argument` (JSON form under `--json`); `eminor help <command>` and a group without a subcommand print help
-- [ ] `cli.md` Output: the text and JSON shapes from the Commands table and the Doctor section, explicit `null`s (a duplicate-ID note has `id: null`), the `candidates` and `trashed` error fields, list line format (`--------` for notes without an id, path instead of title), local time format, `note cat` body with LF line breaks
-- [ ] `cli.md` commands: synopses `note mv <ref> (--to PATH | --folder F)` and `note append` with exactly one of TEXT / `--stdin`; `--limit` ≥ 1; `--stdin` must be UTF-8; text starting with `-` goes after `--`; `search` words as several arguments and quoting `#tag`; `note new --title` heading rule and no line breaks in the title; `note rm` duplicate refs, stop at the first failure and its exit code; `doctor` exit codes and the `--fix` re-check; `folder list` counts notes directly in each folder
-- [ ] `settings.md` CLI section: relative `--dir` / `EMINOR_DIR` while the file keeps rejecting relative paths; the config is read only when a value is needed from it (flag or environment); `config get/list/set/unset` output, the `env` / `flag` sources, and warnings printed by `set` / `unset`
-- [ ] `decisions.md`: D30 and D31 as in Technical Details
-- [ ] no code, so no tests in this task; re-read the changed sections against Technical Details for consistency
+- [x] `cli.md` Global options: options go after the subcommand (`eminor --version` shown at the top level); `--socket` arrives with the UI commands; `--dir` and `EMINOR_DIR` accept relative paths (resolved against the current directory) and `~`, `--dir ""` and `~user` are invalid, an empty `EMINOR_DIR` is unset; usage errors exit 1 with `invalid_argument` (JSON form under `--json`); `eminor help <command>` and a group without a subcommand print help
+- [x] `cli.md` Output: the text and JSON shapes from the Commands table and the Doctor section, explicit `null`s (a duplicate-ID note has `id: null`), the `candidates` and `trashed` error fields, list line format (`--------` for notes without an id, path instead of title), local time format, `note cat` body with LF line breaks
+- [x] `cli.md` commands: synopses `note mv <ref> (--to PATH | --folder F)` and `note append` with exactly one of TEXT / `--stdin`; `--limit` ≥ 1; `--stdin` must be UTF-8; text starting with `-` goes after `--`; `search` words as several arguments and quoting `#tag`; `note new --title` heading rule and no line breaks in the title; `note rm` duplicate refs, stop at the first failure and its exit code; `doctor` exit codes and the `--fix` re-check; `folder list` counts notes directly in each folder
+- [x] `settings.md` CLI section: relative `--dir` / `EMINOR_DIR` while the file keeps rejecting relative paths; the config is read only when a value is needed from it (flag or environment); `config get/list/set/unset` output, the `env` / `flag` sources, and warnings printed by `set` / `unset`
+- [x] `decisions.md`: D30 and D31 as in Technical Details
+- [x] no code, so no tests in this task; re-read the changed sections against Technical Details for consistency
 
 ### Task 2: Core additions for the CLI
 

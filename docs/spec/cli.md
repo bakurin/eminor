@@ -7,22 +7,30 @@ Status: **Draft**. The `eminor` command-line tool.
 - **Data commands** use `EMinorCore` directly on the notes folder and work whether or not the app is running
 - **UI commands** talk to the running app over the [control protocol](control-protocol.md) and launch the app when needed
 - Every command supports `--json` for machine-readable output
-- stdout carries results; stderr carries errors and warnings
+- stdout carries results; stderr carries warnings, and errors unless `--json` is given
 
 ## Global options
 
 | Option | Meaning |
 |---|---|
-| `--dir PATH` | Notes root, overrides config and `EMINOR_DIR` |
-| `--socket PATH` | Control socket, overrides `EMINOR_SOCKET` |
+| `--dir PATH` | Notes root, overrides `EMINOR_DIR` and the config |
+| `--socket PATH` | Control socket, overrides `EMINOR_SOCKET`; accepted by the UI commands only |
 | `--json` | JSON output |
-| `--version` | Print version and exit |
+
+- Options go after the subcommand: `eminor note list --json`, `eminor search todo --dir ~/Notes`. Options given before the subcommand are not passed down to it
+- `eminor --version` prints the version and exits
+- `eminor help <command>` (`eminor help note list`), `--help` after any command, and a command group without a subcommand (`eminor`, `eminor note`, `eminor config`) print help to stdout and exit 0
+- A usage error (an unknown command or option, a missing or invalid argument) exits 1 with `invalid_argument`. With `--json` anywhere among the arguments, it is printed as the JSON error object on stdout, like any other error
 
 ## Configuration
 
 Settings are defined in [settings.md](settings.md), including the `eminor config` commands.
 
-Notes root resolution order: `--dir`, then `EMINOR_DIR`, then `notesDir` from the config. If none is set, commands fail with exit code 1 and a hint to set one. `~` is expanded.
+Notes root resolution order: `--dir`, then `EMINOR_DIR`, then `notesDir` from the config. If none is set, commands fail with exit code 1 `no_notes_root` and a hint naming `--dir`, `EMINOR_DIR` and `eminor config set notesDir`.
+
+- `--dir` and `EMINOR_DIR` accept `~`, a path starting with `~/`, an absolute path, or a path relative to the current directory (`--dir .`). Unlike `notesDir` in the config file, which has no working directory to resolve against, relative paths are allowed here
+- `--dir ""` and `~user/…` are invalid (`invalid_argument`). An empty `EMINOR_DIR` counts as unset
+- The config file is read only when a value is needed from it. A note command run with `--dir` or a non-empty `EMINOR_DIR` does not read it, so an invalid config file does not block it. When the file is read, each warning (an invalid value, naming the key; an invalid or newer `version`) is printed to stderr as `warning: …`, also with `--json` (see [settings.md](settings.md#invalid-configuration))
 
 Socket resolution order: `--socket`, then `EMINOR_SOCKET`, then `~/Library/Application Support/EMinor/eminor.sock`.
 
@@ -42,12 +50,21 @@ Resolution, in order:
 
 1. A full UUID (canonical 36-character form, either case) that is the `id` of a note: that note
 2. A path: `.md` is appended unless the ref already ends in `.md` (any case). A ref that is not a valid path (`../x`, an empty ref, an absolute path) fails with exit 1 `invalid_argument`. When a note file exists at that path, compared case- and normalisation-insensitively like any note name, it wins. A full UUID that is no note's `id` falls back to this step, so a file named `<uuid>.md` is found
-3. A UUID suffix (≥4 hex characters, dashes ignored, any case): the notes whose `id` ends with it. Several matches → exit 2 `ambiguous`, candidates sorted by path and printed to stderr
+3. A UUID suffix (≥4 hex characters, dashes ignored, any case): the notes whose `id` ends with it. Several matches → exit 2 `ambiguous`, with the candidates sorted by path (see [Errors](#errors))
 4. No match → exit 2 `not_found`
 
 A note whose `id` is a duplicate of another note's (see [file-format.md](file-format.md#identity)) is reachable only by its path; its `id` and suffixes name the original.
 
 ## Data commands
+
+Data commands read the whole notes folder before they run, except `note new`, which reads no other note (see [decisions.md](../decisions.md#d30-note-commands-scan-the-whole-folder)).
+
+Inputs shared by several commands:
+
+- `--stdin` reads all of stdin, which must be valid UTF-8 (`invalid_argument` otherwise)
+- `--tag T` must be a valid tag (see [file-format.md](file-format.md#tags)); an invalid one fails with `invalid_argument` naming it
+- `--limit N` must be a whole number of at least 1
+- A text argument that starts with `-` goes after `--`, otherwise it is read as an option: `eminor note append inbox -- "- buy milk"`
 
 ### `eminor note list`
 
@@ -58,7 +75,7 @@ eminor note list [--folder F] [--tag T]... [--limit N]
 - `--folder` includes subfolders; a folder that does not exist lists nothing
 - `--tag` also matches nested tags (`--tag work` matches `work/clients`); repeated, all tags must match. Tags compare as in [file-format.md](file-format.md#tags): case-insensitive, no accent folding
 - Sorted by effective `updated`, newest first, then by path
-- Text output, one note per line: `<short id>  <updated, local time>  <folder/><title>`
+- Text output: one [list line](#output) per note; nothing for an empty result. JSON: an array of note objects (`[]` when empty)
 
 ### `eminor note new`
 
@@ -66,9 +83,10 @@ eminor note list [--folder F] [--tag T]... [--limit N]
 eminor note new [--title T] [--folder F] [--tag T]... [--stdin] [--open]
 ```
 
-- Body from stdin when `--stdin` is given, otherwise empty; `$EDITOR` is never opened. `--title` becomes a `# T` first line when the body does not start with a heading
+- Body from stdin when `--stdin` is given, otherwise empty; `$EDITOR` is never opened
+- `--title T` puts `# T` before the body unless the body's first non-blank line is already a heading: `#` to `######` at the very start of the line, followed by a space, a tab or the line end (`   # x` indented, `#x` and `####### x` are not headings). The heading line is followed by a blank line and the body, or ends the note when the body is empty (`# T` and a line break). A title containing a line break fails with `invalid_argument`
 - The folder is created when missing
-- Prints the new note's full `id`
+- Prints the new note's full `id`. JSON: the note object
 - `--open` also opens it in the app (UI command)
 
 ### `eminor note cat`
@@ -77,15 +95,19 @@ eminor note new [--title T] [--folder F] [--tag T]... [--stdin] [--open]
 eminor note cat <ref> [--raw]
 ```
 
-Prints the body. `--raw` prints the whole file including frontmatter. `--json` prints the note object with a `body` field.
+- Prints the body with LF line breaks, whatever the file uses, and without adding a final newline
+- `--raw` prints the whole file byte for byte, including frontmatter, a byte order mark and the original line breaks
+- JSON: the note object with a `body` field (LF line breaks); with `--raw` also a `raw` field holding the whole file
 
 ### `eminor note append`
 
 ```
-eminor note append <ref> [TEXT | --stdin]
+eminor note append <ref> (TEXT | --stdin)
 ```
 
-Appends text to the end of the body, inserting a newline first when the body is not empty and does not end with one. Appending to an empty body adds no newline first. The existing text is kept byte for byte; the inserted newline and the appended text take the file's line-ending style. Appending empty text changes nothing, and the note is not written.
+Exactly one of TEXT and `--stdin` is required (`invalid_argument` otherwise). Appends text to the end of the body, inserting a newline first when the body is not empty and does not end with one. Appending to an empty body adds no newline first. The existing text is kept byte for byte; the inserted newline and the appended text take the file's line-ending style. Appending empty text changes nothing, and the note is not written.
+
+Prints nothing. JSON: the note object.
 
 ### `eminor note write`
 
@@ -93,7 +115,9 @@ Appends text to the end of the body, inserting a newline first when the body is 
 eminor note write <ref> --stdin
 ```
 
-Replaces the body. Frontmatter is kept; `updated` is set.
+Replaces the body with stdin; `--stdin` is required. Frontmatter is kept; `updated` is set. A body equal to the current one changes nothing, and the note is not written.
+
+Prints nothing. JSON: the note object.
 
 ### `eminor note tag`
 
@@ -101,17 +125,19 @@ Replaces the body. Frontmatter is kept; `updated` is set.
 eminor note tag <ref> [--add T]... [--remove T]...
 ```
 
-With no options, prints the note's tags.
+With no options, prints the note's tags. Otherwise adds and removes tags, then prints the tags after the change. Text: one tag per line, as written. JSON: the note object. A note whose frontmatter is invalid fails with `frontmatter_invalid` and is not written.
 
 ### `eminor note mv`
 
 ```
-eminor note mv <ref> [--to PATH] [--folder F]
+eminor note mv <ref> (--to PATH | --folder F)
 ```
 
+- Exactly one of `--to` and `--folder` is required (`invalid_argument` otherwise)
 - `--to work/new-name` renames and/or moves (`.md` optional)
-- `--folder F` moves and keeps the filename
+- `--folder F` moves and keeps the filename; the folder is created when missing
 - Fails with `name_taken` when the target exists
+- The `id` is kept. Prints the new path relative to the root. JSON: the note object
 
 ### `eminor note rm`
 
@@ -119,24 +145,33 @@ eminor note mv <ref> [--to PATH] [--folder F]
 eminor note rm <ref>...
 ```
 
-Moves each note to `.trash/` and prints its trash path. Every ref is resolved first; when one does not resolve, nothing is trashed. Refs naming the same note trash it once.
+- At least one ref is required (`invalid_argument` otherwise)
+- Every ref is resolved first; when one does not resolve, nothing is trashed and the command fails with that ref's error. Refs naming the same note trash it once
+- Notes are moved to `.trash/` in the order given, and each trash path is printed relative to the root (`.trash/work/a.md`, or a suffixed name when that one is taken). JSON: an array of `{"path", "trashPath"}`
+- A failure stops the command. The notes already trashed stay in `.trash/`: text output prints their trash paths, then the error; JSON prints one error object whose `trashed` field lists them. The exit code is the failure's (2 for `not_found`, 1 otherwise)
 
 ### `eminor search`
 
 ```
-eminor search <query> [--folder F] [--tag T]... [--limit N]
+eminor search <word>... [--folder F] [--tag T]... [--limit N]
 ```
 
+- The query is every word argument joined with single spaces, so `eminor search meeting notes` and `eminor search "meeting notes"` are the same. A blank query fails with `invalid_argument`. Quote a `#tag` word (`eminor search '#work'`): shells read an unquoted `#` at the start of a word as a comment
 - The query is split into words on whitespace. A note matches when it contains every word, in any order, each as a substring of the title or of the body (different words may match in different places). Frontmatter is not searched
 - A word starting with `#` that is a valid tag filters by tag instead, like `--tag` (nested tags included, no accent folding: `#cafe` does not match the tag `café`). Any other word, including `#` alone or `#a.b`, is searched as text. A query of tags only lists every note with those tags
 - Text matching is case- and accent-insensitive: both sides are lowercased and lose the combining accents of their canonical decomposition, so `cafe` matches `Café` in NFC or NFD. There is no compatibility folding: `ﬁ` does not match `fi`, and letters without a decomposition stay distinct (`ø` and `o`, `đ` and `d`, `ß` and `ss`)
 - A note whose content cannot be read (an I/O error, invalid UTF-8) is matched by its title only and does not fail the search
-- Ranking: title matches (every word in the title) first, then effective `updated`, newest first, then path
-- Text output like `note list`, followed by the first matching line indented: the first body line, as written, that contains any of the words
+- Ranking: title matches (every word in the title) first, then effective `updated`, newest first, then path. `--limit` applies after ranking
+- The matching line is the first body line, as written, that contains any of the text words; a note matched by its title or tags only has none
+- Text output: a [list line](#output) per note, followed by the matching line, trimmed of surrounding whitespace and indented by four spaces, when there is one. JSON: an array of note objects, each with a `line` field holding the matching line as written, or `null`
 
 ### `eminor folder list`
 
-Prints every folder that contains notes, with note counts.
+```
+eminor folder list
+```
+
+Prints every folder that contains notes directly, with the number of notes directly in it; notes in its subfolders count for those subfolders, which are listed separately. Sorted by folder path. Text: `<count>  <folder>` per line, the root shown as `.`. JSON: an array of `{"folder", "count"}`, the root as `""`.
 
 ### `eminor doctor`
 
@@ -154,7 +189,31 @@ Reports, each note under the first category that applies:
 - notes without an `id`
 - leftover temporary files (`.eminor-*.tmp`, outside dot folders), from an interrupted write or a write in progress by another process; one left by an interrupted rename holds a note's text
 
-`--fix` assigns missing and duplicate IDs only. It never touches unreadable or empty notes, invalid frontmatter, conflict notes or temporary files.
+`--fix` assigns missing and duplicate IDs only. It never touches unreadable or empty notes, invalid frontmatter, conflict notes or temporary files. It assigns an ID to every note without one and to every duplicate, continues after a failure, then checks the folder again; the report describes the folder after the fixes.
+
+Text output: with `--fix`, a `Fixed:` section and a `Could not fix:` section come first. Then one section for each category that has entries, in the order above, headed `Notes that cannot be read`, `Empty notes`, `Invalid frontmatter`, `Conflict notes`, `Duplicate IDs`, `Notes without an ID`, `Leftover temporary files (may be a write in progress)`, with one path per line indented by two spaces. A duplicate group is one line: `<id>: <owner> (kept), <duplicate>, …`. A report without problems prints `No problems found.`
+
+JSON output:
+
+```json
+{
+  "unreadableNotes": ["broken.md"],
+  "emptyNotes": [],
+  "invalidFrontmatter": [],
+  "conflictNotes": [],
+  "duplicateIDs": [
+    {"id": "0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a77", "owner": "acme.md", "duplicates": ["acme copy.md"]}
+  ],
+  "missingIDs": [],
+  "temporaryFiles": [".eminor-3f9a.tmp"],
+  "fixed": [{"path": "imported.md", "id": "0193a2b5-0a1b-7c2d-8e3f-4a5b6c7d8e9f"}],
+  "failed": [{"path": "acme copy.md", "error": {"code": "io_error", "message": "…"}}]
+}
+```
+
+- Paths are relative to the notes root
+- `fixed` and `failed` are present only with `--fix`
+- Exit codes: 0 whenever the report was produced, whatever it shows. With `--fix`, 1 when any fix failed, 0 otherwise
 
 ## UI commands
 
@@ -170,7 +229,23 @@ When the socket is not reachable, the CLI launches the app (`open -b app.eminor.
 ## Output
 
 - Text output is for humans and may change
-- JSON output is stable within this spec version. A note object:
+- JSON output is stable within this spec version. Each command prints one JSON value (an object or an array) followed by a newline. Absent values are explicit `null`s, never missing keys. Dates are UTC in ISO 8601 with a `Z` suffix
+
+| Command | Text | JSON |
+|---|---|---|
+| `note list` | list lines | array of note objects |
+| `note new` | the full `id` | note object |
+| `note cat` | the body (LF line breaks); with `--raw` the file | note object + `body`; with `--raw` also `raw` |
+| `note append`, `note write` | nothing | note object |
+| `note tag` | the tags, one per line | note object |
+| `note mv` | the new path | note object |
+| `note rm` | the trash paths | array of `{"path", "trashPath"}` |
+| `search` | list lines, each followed by its matching line | array of note objects + `line` |
+| `folder list` | `<count>  <folder>` | array of `{"folder", "count"}` |
+| `doctor` | see [doctor](#eminor-doctor) | see [doctor](#eminor-doctor) |
+| `config …` | see [settings.md](settings.md#cli) | see [settings.md](settings.md#cli) |
+
+### Note object
 
 ```json
 {
@@ -185,15 +260,36 @@ When the socket is not reachable, the CLI launches the app (`open -b app.eminor.
 }
 ```
 
-- `id` and `shortId` are `null` for notes without an `id`
-- Errors with `--json` print `{"error": {"code": "...", "message": "..."}}` to stdout
+- `id` and `shortId` are `null` for a note without an `id` of its own: one without an `id`, and one whose `id` duplicates another note's (see [file-format.md](file-format.md#identity))
+- `path` is relative to the notes root; `folder` is `""` for the root
+- `tags` are the names as written in the note
+- `created` and `updated` are the effective values (see [file-format.md](file-format.md#effective-values))
+
+### List line
+
+```
+2c1d4a77  2026-11-22 15:20  work/meeting-notes
+--------  2026-11-21 09:02  inbox
+```
+
+`<short id>  <updated>  <folder/><filename without .md>`, separated by two spaces. A note without an `id` of its own shows `--------` in the id column. The line shows the path rather than the title, because titles can repeat and contain anything; the title is in the JSON.
+
+Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gregorian calendar.
+
+### Errors
+
+- Without `--json`: `error: <message>` on stderr
+- With `--json`: `{"error": {"code": "...", "message": "..."}}` on stdout
+- Messages say what happened and what to do; they never contain note content
+- `ambiguous` lists the candidates: as list lines on stderr after the message, or as a `candidates` array of note objects inside `error`
+- A `note rm` that fails after trashing some notes lists them: as trash paths on stdout before the message, or as a `trashed` array of `{"path", "trashPath"}` inside `error`
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Error (invalid arguments, I/O failure, invalid frontmatter, name taken, no notes root, invalid config) |
+| 1 | Error (usage error or invalid argument, I/O failure, invalid frontmatter, name taken, write conflict, no notes root, invalid config, a failed `doctor --fix`) |
 | 2 | Ref not found or ambiguous |
 | 3 | App unreachable |
 
