@@ -36,8 +36,7 @@ struct CLIError: Error, Equatable {
         self.message = message
     }
 
-    // `candidates` are the summaries of an `ambiguousRef`'s paths; they are ignored for every other error
-    init(_ error: StoreError, candidates: [NoteSummary] = []) {
+    init(_ error: StoreError) {
         switch error {
         case .invalidPath(let path):
             self.init(
@@ -61,7 +60,6 @@ struct CLIError: Error, Equatable {
                 code: .ambiguous,
                 message: "'\(ref)' matches \(paths.count) notes; use a longer id suffix or the note's path"
             )
-            self.candidates = candidates
         case .frontmatterInvalid(let path):
             self.init(code: .frontmatterInvalid, message: Self.frontmatterInvalidMessage(path))
         case .nameTaken(let path):
@@ -154,8 +152,6 @@ struct CLIError: Error, Equatable {
     // `io_error`. Its description is not shown, since it may name internal types
     init(thrown error: any Error) {
         switch error {
-        case let cliError as CLIError:
-            self = cliError
         case let storeError as StoreError:
             self.init(storeError)
         case let configError as ConfigError:

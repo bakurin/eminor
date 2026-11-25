@@ -21,7 +21,9 @@ enum NoteRef {
                     candidates.append(summary)
                 }
             }
-            throw CLIError(error, candidates: candidates)
+            var ambiguous = CLIError(error)
+            ambiguous.candidates = candidates
+            throw ambiguous
         }
     }
 

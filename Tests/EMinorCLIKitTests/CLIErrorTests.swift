@@ -112,12 +112,10 @@ struct CLIErrorTests {
         let storeError = StoreError.conflict(Self.path)
         let configError = ConfigError.invalidJSON
         let settingError = SettingValueError.invalidValue(.fontSize)
-        let usageError = CLIError.usage("bad")
 
         #expect(CLIError(thrown: storeError) == CLIError(storeError))
         #expect(CLIError(thrown: configError) == CLIError(configError))
         #expect(CLIError(thrown: settingError) == CLIError(settingError))
-        #expect(CLIError(thrown: usageError) == usageError)
     }
 
     @Test func unexpectedErrorIsAnIOErrorThatHidesItsDescription() {
@@ -145,20 +143,12 @@ struct CLIErrorTests {
         )
     }
 
-    @Test func ambiguousRefKeepsItsCandidatesAndOtherErrorsHaveNone() async throws {
-        try await withTemporaryRoot { root in
-            try writeNoteFile("a.md", "a", in: root, modified: StoreFixtures.modified)
-            let summaries = try await StoreFixtures.summaries(in: root)
-            let candidates = Array(summaries.values)
+    @Test func ambiguousRefCountsItsMatchesAndAMappedErrorListsNoNotes() {
+        let ambiguous = CLIError(.ambiguousRef("4a77", candidates: [Self.path, Self.path]))
 
-            let ambiguous = CLIError(.ambiguousRef("4a77", candidates: [Self.path, Self.path]), candidates: candidates)
-            let notFound = CLIError(.unknownRef("4a77"), candidates: candidates)
-
-            #expect(ambiguous.candidates == candidates)
-            expectSameBytes(ambiguous.message, "'4a77' matches 2 notes; use a longer id suffix or the note's path")
-            #expect(notFound.candidates == nil)
-            #expect(ambiguous.trashed == nil)
-        }
+        expectSameBytes(ambiguous.message, "'4a77' matches 2 notes; use a longer id suffix or the note's path")
+        #expect(ambiguous.candidates == nil)
+        #expect(ambiguous.trashed == nil)
     }
 
     @Test func ioErrorNamesTheOperationAndThePath() {
