@@ -177,9 +177,18 @@ struct ConfigCommandsTests {
             let result = await fixture.run("list")
 
             #expect(result.exitCode == 0)
-            let lines = result.standardOutput.split(separator: "\n").map(String.init)
-            #expect(lines.first == "notesDir  /from/environment  (env)")
-            #expect(lines.contains("fontSize  12  (file)"))
+            expectSameBytes(
+                result.standardOutput,
+                """
+                notesDir  /from/environment  (env)
+                hotkey  ctrl+opt+n  (default)
+                appearance  system  (default)
+                fontSize  12  (file)
+                hideOnDeactivate  false  (default)
+                editorFont  monospaced  (default)
+
+                """
+            )
         }
     }
 
@@ -198,8 +207,34 @@ struct ConfigCommandsTests {
             let result = await fixture.run("list", "--dir", path)
 
             #expect(result.exitCode == 0)
-            let lines = result.standardOutput.split(separator: "\n").map(String.init)
-            #expect(lines.first == "notesDir  \(base + expected)  (flag)")
+            expectSameBytes(
+                result.standardOutput,
+                """
+                notesDir  \(base + expected)  (flag)
+                hotkey  ctrl+opt+n  (default)
+                appearance  system  (default)
+                fontSize  14  (default)
+                hideOnDeactivate  false  (default)
+                editorFont  monospaced  (default)
+
+                """
+            )
+        }
+    }
+
+    @Test func listWithAnUnsupportedDirIsAnInvalidArgument() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try Fixture(root: root)
+
+            let text = await fixture.run("list", "--dir", "~user")
+            let json = await fixture.run("list", "--dir", "~user", "--json")
+
+            #expect(text.exitCode == 1)
+            expectSameBytes(text.standardOutput, "")
+            #expect(text.standardError.hasPrefix("error: '~user' given by --dir is not a supported path"))
+            #expect(json.exitCode == 1)
+            let object = try #require(try json.decodedStandardOutput() as? [String: [String: Any]])
+            #expect(object["error"]?["code"] as? String == "invalid_argument")
         }
     }
 
@@ -290,6 +325,27 @@ struct ConfigCommandsTests {
     }
 
     // MARK: get
+
+    @Test(arguments: [false, true])
+    func getFailsOnAnInvalidFile(isJSON: Bool) async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try Fixture(root: root)
+            try fixture.writeConfig("{")
+
+            let result = await fixture.harness.run(
+                arguments: ["config", "get", "fontSize"] + (isJSON ? ["--json"] : [])
+            )
+
+            #expect(result.exitCode == 1)
+            if isJSON {
+                let object = try #require(try result.decodedStandardOutput() as? [String: [String: Any]])
+                #expect(object["error"]?["code"] as? String == "config_invalid")
+            } else {
+                expectSameBytes(result.standardOutput, "")
+                #expect(result.standardError.hasPrefix("error: the config file is not valid JSON"))
+            }
+        }
+    }
 
     @Test(arguments: [
         ("notesDir", "/Notes"),
@@ -604,6 +660,47 @@ struct ConfigCommandsTests {
             )
             #expect(destination == target.path(percentEncoded: false))
             #expect(!FileManager.default.fileExists(atPath: target.path(percentEncoded: false)))
+        }
+    }
+
+    @Test(.enabled(if: getuid() != 0))
+    func setIntoAConfigFolderThatCannotBeWrittenIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try Fixture(root: root)
+            let folder = fixture.configURL.deletingLastPathComponent()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+            defer {
+                // Restored so the temporary root can be removed
+                try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+            }
+
+            let result = await fixture.run("set", "fontSize", "16", "--json")
+
+            #expect(result.exitCode == 1)
+            let object = try #require(try result.decodedStandardOutput() as? [String: [String: Any]])
+            #expect(object["error"]?["code"] as? String == "io_error")
+            #expect(!fixture.configExists())
+        }
+    }
+
+    @Test(.enabled(if: getuid() != 0))
+    func setOnAConfigFileThatCannotBeReadIsAnIOError() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try Fixture(root: root)
+            try fixture.writeConfig(#"{"fontSize": 12}"#)
+            let file = fixture.configURL.path(percentEncoded: false)
+            try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file)
+            defer {
+                // Restored so the temporary root can be removed
+                try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file)
+            }
+
+            let result = await fixture.run("set", "fontSize", "16")
+
+            #expect(result.exitCode == 1)
+            expectSameBytes(result.standardOutput, "")
+            #expect(result.standardError.hasPrefix("error: could not read the config file at "))
         }
     }
 

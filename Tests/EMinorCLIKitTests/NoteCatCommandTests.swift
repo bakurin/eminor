@@ -206,13 +206,13 @@ struct NoteCatCommandTests {
         try await withTemporaryRoot { root in
             try writeNoteFile(
                 "b.md",
-                "---\nid: 0193a2b4-7c1e-7d3a-9f00-3b5e1111aaaa\nupdated: 2026-11-21T09:02:00Z\n---\n# B\n",
+                "---\nid: 0193a2b4-7c1e-7d3a-9f00-3b5e1111aaaa\nupdated: 2026-11-22T14:20:00Z\n---\n# B\n",
                 in: root,
                 modified: StoreFixtures.modified
             )
             try writeNoteFile(
                 "a.md",
-                "---\nid: 0193a2b4-7c1e-7d3a-9f00-3b5e2222aaaa\nupdated: 2026-11-22T14:20:00Z\n---\n# A\n",
+                "---\nid: 0193a2b4-7c1e-7d3a-9f00-3b5e2222aaaa\nupdated: 2026-11-21T09:02:00Z\n---\n# A\n",
                 in: root,
                 modified: StoreFixtures.modified
             )
@@ -221,12 +221,13 @@ struct NoteCatCommandTests {
 
             #expect(result.exitCode == 2)
             expectSameBytes(result.standardOutput, "")
+            // Sorted by path, although b is the more recently updated
             expectSameBytes(
                 result.standardError,
                 """
                 error: 'aaaa' matches 2 notes; use a longer id suffix or the note's path
-                2222aaaa  2026-11-22 14:20  a
-                1111aaaa  2026-11-21 09:02  b
+                2222aaaa  2026-11-21 09:02  a
+                1111aaaa  2026-11-22 14:20  b
 
                 """
             )

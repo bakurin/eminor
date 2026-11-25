@@ -8,6 +8,7 @@ import Testing
 struct NoteEditCommandTests {
     private static let inboxID = "0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a77"
     private static let nowText = "2100-01-01T00:00:00Z"
+    private static let brokenText = "---\ntags: [unclosed\n---\n# Broken\n"
 
     private static func inboxText(updated: String = "2026-11-22T14:20:45Z", tags: String? = nil, body: String) -> String
     {
@@ -148,9 +149,23 @@ struct NoteEditCommandTests {
             )
 
             #expect(result.exitCode == 0)
-            let text = try Self.fileText("crlf.md", in: root)
-            #expect(text.hasSuffix("---\r\n\r\n# CRLF\r\na\r\nb\r\n"))
-            #expect(text.contains("updated: \(Self.nowText)\r\n"))
+            expectSameBytes(
+                try Self.fileText("crlf.md", in: root),
+                "---\r\nid: \(Self.inboxID)\r\ncreated: 2000-01-01T00:00:00Z\r\nupdated: \(Self.nowText)\r\n---\r\n\r\n"
+                    + "# CRLF\r\na\r\nb\r\n"
+            )
+        }
+    }
+
+    @Test func appendToANoteWithInvalidFrontmatterKeepsTheBlockAndChangesTheBody() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("broken.md", Self.brokenText, in: root, modified: StoreFixtures.modified)
+
+            let result = await Self.run(["append", "broken", "two"] + Self.directory(root), root: root)
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardError, "")
+            expectSameBytes(try Self.fileText("broken.md", in: root), "---\ntags: [unclosed\n---\n# Broken\ntwo")
         }
     }
 
@@ -256,6 +271,22 @@ struct NoteEditCommandTests {
     }
 
     // MARK: Write
+
+    @Test func writeToANoteWithInvalidFrontmatterKeepsTheBlockAndReplacesTheBody() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("broken.md", Self.brokenText, in: root, modified: StoreFixtures.modified)
+
+            let result = await Self.run(
+                ["write", "broken", "--stdin"] + Self.directory(root),
+                input: "# New\n",
+                root: root
+            )
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardError, "")
+            expectSameBytes(try Self.fileText("broken.md", in: root), "---\ntags: [unclosed\n---\n# New\n")
+        }
+    }
 
     @Test func writeReplacesTheBodyAndKeepsTheFrontmatterExceptUpdated() async throws {
         try await withTemporaryRoot { root in

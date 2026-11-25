@@ -124,9 +124,13 @@ struct DoctorCommandTests {
         try await withTemporaryRoot { root in
             try Self.writeFixtures(in: root)
 
-            _ = await Self.runDoctor([], root: root)
-            _ = await Self.runDoctor(["--json"], root: root)
+            let text = await Self.runDoctor([], root: root)
+            let json = await Self.runDoctor(["--json"], root: root)
 
+            #expect(text.exitCode == 0)
+            expectSameBytes(text.standardOutput, Self.fullReport)
+            #expect(json.exitCode == 0)
+            #expect(try Self.strings(Self.decodedObject(json)["missingIDs"]) == ["plain.md"])
             for fixture in Self.fixtures {
                 #expect(try Self.fileData(fixture.path, in: root) == fixture.data, "\(fixture.path)")
             }
@@ -264,12 +268,18 @@ struct DoctorCommandTests {
         try await withTemporaryRoot { root in
             try Self.writeFixtures(in: root)
 
-            _ = await Self.runDoctor(["--fix"], root: root)
+            let result = await Self.runDoctor(["--fix"], root: root)
 
+            #expect(result.exitCode == 0)
             let fixedPaths: Set = ["acme copy.md", "plain.md"]
-            for fixture in Self.fixtures where !fixedPaths.contains(fixture.path) {
-                #expect(try Self.fileData(fixture.path, in: root) == fixture.data, "\(fixture.path)")
+            for fixture in Self.fixtures {
+                let isChanged = try Self.fileData(fixture.path, in: root) != fixture.data
+                #expect(isChanged == fixedPaths.contains(fixture.path), "\(fixture.path)")
             }
+            let copyID = try await Self.ownedID(of: "acme copy.md", in: root)
+            #expect(copyID != Self.sharedID)
+            let plainID = try await Self.ownedID(of: "plain.md", in: root)
+            #expect(plainID != copyID)
             expectSameBytes(try Self.body(of: "acme copy.md", in: root), "# Note\n")
             expectSameBytes(try Self.body(of: "plain.md", in: root), "Just text\n")
         }

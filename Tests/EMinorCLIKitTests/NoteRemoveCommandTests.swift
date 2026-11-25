@@ -240,4 +240,34 @@ struct NoteRemoveCommandTests {
             #expect(trashed.isEmpty)
         }
     }
+
+    @Test(arguments: [false, true])
+    func aNoteGoneBeforeItsTurnIsNotFoundAfterTheTrashedNotes(isJSON: Bool) async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNotes(in: root)
+            let second = root.appending(path: "work/b.md", directoryHint: .notDirectory)
+            var harness = CLITestHarness(root: root)
+            harness.fileAccess = InterferingFileAccess(afterMove: { _ in
+                try? FileManager.default.removeItem(at: second)
+            })
+
+            let result = await harness.run(
+                arguments: ["note", "rm", "1111", "2222", "--dir", root.path(percentEncoded: false)]
+                    + (isJSON ? ["--json"] : [])
+            )
+
+            #expect(result.exitCode == 2)
+            #expect(Self.exists(".trash/a.md", in: root))
+            if isJSON {
+                expectSameBytes(result.standardError, "")
+                let error = try Self.errorObject(of: result)
+                #expect(error["code"] as? String == "not_found")
+                let trashed = try #require(error["trashed"] as? [[String: String]])
+                #expect(trashed == [["path": "a.md", "trashPath": ".trash/a.md"]])
+            } else {
+                expectSameBytes(result.standardOutput, ".trash/a.md\n")
+                #expect(result.standardError.hasPrefix("error: no note at work/b.md"))
+            }
+        }
+    }
 }

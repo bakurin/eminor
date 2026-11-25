@@ -31,6 +31,10 @@ struct NotesRootTests {
         }
 
         func resolve(_ arguments: String..., isJSON: Bool = false) throws -> NotesRoot {
+            try resolve(arguments: arguments, isJSON: isJSON)
+        }
+
+        func resolve(arguments: [String], isJSON: Bool = false) throws -> NotesRoot {
             let context = harness.makeContext(standardOutput: standardOutput, standardError: standardError)
             return try NotesRoot.resolve(
                 GlobalOptions.parse(arguments),
@@ -52,6 +56,33 @@ struct NotesRootTests {
                 fixture.harness.environment[NotesRoot.environmentVariable] = path
                 return []
             }
+        }
+    }
+
+    struct PathForm: Sendable, CustomTestStringConvertible {
+        enum Base: Sendable {
+            case home
+            case currentDirectory
+            case parentDirectory
+            case none
+        }
+
+        var path: String
+        var base: Base
+        var suffix: String
+
+        var testDescription: String { path }
+
+        func expected(in fixture: Fixture) -> String {
+            let basePath =
+                switch base {
+                case .home: fixture.home.path(percentEncoded: false)
+                case .currentDirectory: fixture.currentDirectory.path(percentEncoded: false)
+                case .parentDirectory:
+                    fixture.currentDirectory.deletingLastPathComponent().path(percentEncoded: false)
+                case .none: ""
+                }
+            return basePath + suffix
         }
     }
 
@@ -131,40 +162,28 @@ struct NotesRootTests {
 
     // MARK: Path forms
 
-    @Test(arguments: Override.allCases)
-    func overridesAcceptHomeAbsoluteAndRelativePaths(override: Override) async throws {
+    @Test(
+        arguments: Override.allCases,
+        [
+            PathForm(path: "~", base: .home, suffix: ""),
+            PathForm(path: "~/", base: .home, suffix: ""),
+            PathForm(path: "~/Notes", base: .home, suffix: "Notes/"),
+            PathForm(path: "~/Notes/work/", base: .home, suffix: "Notes/work/"),
+            PathForm(path: "/Users/someone/Notes", base: .none, suffix: "/Users/someone/Notes/"),
+            PathForm(path: ".", base: .currentDirectory, suffix: ""),
+            PathForm(path: "notes", base: .currentDirectory, suffix: "notes/"),
+            PathForm(path: "./notes/work", base: .currentDirectory, suffix: "notes/work/"),
+            PathForm(path: "../notes", base: .parentDirectory, suffix: "notes/"),
+        ]
+    )
+    func overridesAcceptHomeAbsoluteAndRelativePaths(override: Override, form: PathForm) async throws {
         try await withTemporaryRoot { root in
             var fixture = Fixture(root: root)
-            let home = fixture.home.path(percentEncoded: false)
-            let current = fixture.currentDirectory.path(percentEncoded: false)
-            let parent = fixture.currentDirectory.deletingLastPathComponent().path(percentEncoded: false)
-            let cases: [(path: String, expected: String)] = [
-                ("~", home),
-                ("~/", home),
-                ("~/Notes", home + "Notes/"),
-                ("~/Notes/work/", home + "Notes/work/"),
-                ("/Users/someone/Notes", "/Users/someone/Notes/"),
-                (".", current),
-                ("notes", current + "notes/"),
-                ("./notes/work", current + "notes/work/"),
-                ("../notes", parent + "notes/"),
-            ]
-            for (path, expected) in cases {
-                fixture.harness.environment = [:]
-                let arguments = override.apply(path, to: &fixture)
-                let context = fixture.harness.makeContext(
-                    standardOutput: fixture.standardOutput,
-                    standardError: fixture.standardError
-                )
+            let arguments = override.apply(form.path, to: &fixture)
 
-                let notesRoot = try NotesRoot.resolve(
-                    GlobalOptions.parse(arguments),
-                    context: context,
-                    output: Output(context: context, isJSON: false)
-                )
+            let notesRoot = try fixture.resolve(arguments: arguments)
 
-                #expect(notesRoot.url.path(percentEncoded: false) == expected, "\(path)")
-            }
+            expectSameBytes(notesRoot.url.path(percentEncoded: false), form.expected(in: fixture))
         }
     }
 
@@ -269,21 +288,23 @@ struct NotesRootTests {
                 "warning: the config file was written by a newer version of E Minor, so settings cannot be "
                     + "changed; update E Minor to change them\n"
             ),
-        ]
+        ],
+        [false, true]
     )
-    func configWarningsGoToStandardErrorAndResolutionSucceeds(content: String, warning: String) async throws {
-        for isJSON in [false, true] {
-            try await withTemporaryRoot { root in
-                let fixture = Fixture(root: root)
-                try fixture.writeConfig(content)
+    func configWarningsGoToStandardErrorAndResolutionSucceeds(
+        config: (content: String, warning: String),
+        isJSON: Bool
+    ) async throws {
+        try await withTemporaryRoot { root in
+            let fixture = Fixture(root: root)
+            try fixture.writeConfig(config.content)
 
-                let notesRoot = try fixture.resolve(isJSON: isJSON)
+            let notesRoot = try fixture.resolve(isJSON: isJSON)
 
-                #expect(notesRoot.url.path(percentEncoded: false) == "/notes/")
-                #expect(notesRoot.source == .file)
-                expectSameBytes(fixture.standardError.text, warning)
-                expectSameBytes(fixture.standardOutput.text, "")
-            }
+            #expect(notesRoot.url.path(percentEncoded: false) == "/notes/")
+            #expect(notesRoot.source == .file)
+            expectSameBytes(fixture.standardError.text, config.warning)
+            expectSameBytes(fixture.standardOutput.text, "")
         }
     }
 
@@ -294,12 +315,15 @@ struct NotesRootTests {
 
             _ = try fixture.resolve()
 
-            let lines = fixture.standardError.text.split(separator: "\n", omittingEmptySubsequences: false)
-            #expect(lines.count == 4)
-            #expect(lines[0].contains("version"))
-            #expect(lines[1].contains("invalid hotkey"))
-            #expect(lines[2].contains("invalid appearance"))
-            #expect(lines[3].isEmpty)
+            expectSameBytes(
+                fixture.standardError.text,
+                "warning: the config file's version is not a valid version number, so it is read as version 1; "
+                    + "set \"version\" to 1\n"
+                    + "warning: the config file has an invalid hotkey, so its default is used; "
+                    + CLIError.rules(of: .hotkey) + "\n"
+                    + "warning: the config file has an invalid appearance, so its default is used; "
+                    + CLIError.rules(of: .appearance) + "\n"
+            )
         }
     }
 

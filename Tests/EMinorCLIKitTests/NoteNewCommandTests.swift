@@ -1,6 +1,7 @@
 import EMinorCore
 import EMinorTestSupport
 import Foundation
+import Synchronization
 import Testing
 
 @testable import EMinorCLIKit
@@ -32,8 +33,8 @@ struct NoteNewCommandTests {
     }
 
     private static func printedID(_ result: CLIRunResult) throws -> String {
-        let id = try #require(result.standardOutput.split(separator: "\n").first.map(String.init))
-        #expect(result.standardOutput == id + "\n")
+        #expect(result.standardOutput.hasSuffix("\n"))
+        let id = String(result.standardOutput.dropLast())
         #expect(NoteID(id) != nil)
         return id
     }
@@ -63,10 +64,27 @@ struct NoteNewCommandTests {
 
     @Test func withoutStandardInputTheBodyIsEmptyAndStandardInputIsNotRead() async throws {
         try await withTemporaryRoot { root in
-            let result = await Self.newNote([], input: "ignored\n", root: root)
+            let readCount = Mutex(0)
+            let standardOutput = TextSink()
+            var context = CLITestHarness(root: root).makeContext(
+                standardOutput: standardOutput,
+                standardError: TextSink()
+            )
+            context.readStandardInput = {
+                readCount.withLock { $0 += 1 }
+                return Data("ignored\n".utf8)
+            }
 
-            #expect(result.exitCode == 0)
-            let id = try Self.printedID(result)
+            let exitCode = await CLI.run(
+                arguments: ["note", "new", "--dir", root.path(percentEncoded: false)],
+                context: context
+            )
+
+            #expect(exitCode == 0)
+            #expect(readCount.withLock { $0 } == 0)
+            let id = try Self.printedID(
+                CLIRunResult(exitCode: exitCode, standardOutput: standardOutput.text, standardError: "")
+            )
             // Without a title the filename comes from the clock's local time
             let files = try Self.noteFiles(in: root)
             #expect(files == ["2100-01-01-000000.md"])
@@ -224,11 +242,13 @@ struct NoteNewCommandTests {
     @Test func failingStandardInputIsAnIOError() async throws {
         struct ReadFailure: Error {}
         try await withTemporaryRoot { root in
-            let harness = CLITestHarness(root: root)
-            var context = harness.makeContext(standardOutput: TextSink(), standardError: TextSink())
-            context.readStandardInput = { throw ReadFailure() }
+            let standardOutput = TextSink()
             let standardError = TextSink()
-            context.writeStandardError = { standardError.append($0) }
+            var context = CLITestHarness(root: root).makeContext(
+                standardOutput: standardOutput,
+                standardError: standardError
+            )
+            context.readStandardInput = { throw ReadFailure() }
 
             let exitCode = await CLI.run(
                 arguments: ["note", "new", "--stdin", "--dir", root.path(percentEncoded: false)],
@@ -236,6 +256,7 @@ struct NoteNewCommandTests {
             )
 
             #expect(exitCode == 1)
+            expectSameBytes(standardOutput.text, "")
             expectSameBytes(
                 standardError.text,
                 "error: could not read standard input; check that the input is a readable file or pipe\n"
