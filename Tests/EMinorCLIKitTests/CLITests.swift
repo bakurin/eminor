@@ -1,5 +1,7 @@
 import ArgumentParser
+import EMinorCore
 import EMinorTestSupport
+import Foundation
 import Testing
 
 @testable import EMinorCLIKit
@@ -73,5 +75,41 @@ struct CLITests {
         expectSameBytes(result.standardOutput, "")
         #expect(result.standardError.hasPrefix("Error: "))
         #expect(result.standardError.contains("'--bogus'"))
+    }
+}
+
+extension CLITests {
+    @Test(arguments: [(["note", "--bogus", "--json"], "'--bogus'"), (["bogus", "--json"], "'--json'")])
+    func usageErrorWithJSONIsTheJSONErrorOnStandardOutput(arguments: [String], culprit: String) async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run(arguments: arguments)
+        }
+
+        #expect(result.exitCode == 1)
+        let value = try JSONDecoder().decode(JSONValue.self, from: Data(result.standardOutput.utf8))
+        guard case .object(let object) = value, case .object(let error)? = object["error"] else {
+            Issue.record("not an error object: \(result.standardOutput)")
+            return
+        }
+        #expect(object.count == 1)
+        #expect(error["code"] == .string("invalid_argument"))
+        guard case .string(let message)? = error["message"] else {
+            Issue.record("no message: \(result.standardOutput)")
+            return
+        }
+        #expect(message.contains(culprit))
+        #expect(!message.hasPrefix("Error:"))
+        #expect(result.standardOutput.hasSuffix("}\n"))
+        expectSameBytes(result.standardError, "")
+    }
+
+    @Test func jsonAfterTheOptionTerminatorDoesNotSelectJSON() async throws {
+        let result = try await withTemporaryRoot { root in
+            await CLITestHarness(root: root).run("bogus", "--", "--json")
+        }
+
+        #expect(result.exitCode == 1)
+        expectSameBytes(result.standardOutput, "")
+        #expect(result.standardError.hasPrefix("Error: "))
     }
 }

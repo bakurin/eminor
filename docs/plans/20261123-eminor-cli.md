@@ -304,13 +304,15 @@ public enum CLI {
 - Create: `Sources/EMinorCLIKit/CLIError.swift`, `Output.swift`, `NoteJSON.swift`, `LocalTime.swift`
 - Modify: `Sources/EMinorCLIKit/CLI.swift`
 - Create: `Tests/EMinorCLIKitTests/CLIErrorTests.swift`, `OutputTests.swift`, `NoteJSONTests.swift`, `LocalTimeTests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/ListLine.swift`, `TrashedNote.swift` (one type per file), `Tests/EMinorCLIKitTests/ListLineTests.swift`, `StoreFixtures.swift` (summaries come only from a scanned store)
+- ➕ Modify: `Sources/EMinorCLIKit/EMinorCommand.swift` (`execute(in:output:) async throws(CLIError)` and `isJSONOutput`, which Task 7 implements from `GlobalOptions`), `Tests/EMinorCLIKitTests/CLITestHarness.swift` (`makeContext`), `docs/spec/cli.md` (`--json` after `--` does not select JSON for a usage error)
 
-- [ ] write parameterized tests for `CLIError`: every `StoreError`, `ConfigError`, `SettingValueError`, `NoteEditError` and `TagError` case maps to its spec code (`TagError` → `invalid_argument`); an unexpected untyped error from the `async throws` store calls → `io_error` (`CancellationError` cannot occur, nothing cancels the CLI's task); `not_found` and `ambiguous` exit 2, the rest 1; messages name no Swift types and contain no note content; each `SettingValueError` message states the key's rules
-- [ ] write tests for `Output`: text to stdout and stderr; JSON byte-exact for one object (sorted keys, unescaped `/`, trailing newline); explicit `null`; the error object in both modes; `candidates` and `trashed` fields
-- [ ] write tests for `NoteJSON` (with and without `id`, root folder `""`, tags as written, effective dates in UTC), `LocalTime` (two time zones via `TimeZone(secondsFromGMT:)`, midnight, year boundary) and the list line
-- [ ] write a `CLI.run` test: with `--json` among the arguments, a usage error is the JSON `invalid_argument` error on stdout with exit 1
-- [ ] implement `CLIError`, `Output`, `NoteJSON`, `LocalTime`, the list-line formatter, and route `CLI.run`'s errors through them
-- [ ] run tests - must pass before task 7
+- [x] write parameterized tests for `CLIError`: every `StoreError`, `ConfigError`, `SettingValueError`, `NoteEditError` and `TagError` case maps to its spec code (`TagError` → `invalid_argument`); an unexpected untyped error from the `async throws` store calls → `io_error` (`CancellationError` cannot occur, nothing cancels the CLI's task); `not_found` and `ambiguous` exit 2, the rest 1; messages name no Swift types and contain no note content; each `SettingValueError` message states the key's rules
+- [x] write tests for `Output`: text to stdout and stderr; JSON byte-exact for one object (sorted keys, unescaped `/`, trailing newline); explicit `null`; the error object in both modes; `candidates` and `trashed` fields
+- [x] write tests for `NoteJSON` (with and without `id`, root folder `""`, tags as written, effective dates in UTC), `LocalTime` (two time zones via `TimeZone(secondsFromGMT:)`, midnight, year boundary) and the list line
+- [x] write a `CLI.run` test: with `--json` among the arguments, a usage error is the JSON `invalid_argument` error on stdout with exit 1
+- [x] implement `CLIError`, `Output`, `NoteJSON`, `LocalTime`, the list-line formatter, and route `CLI.run`'s errors through them
+- [x] run tests - must pass before task 7
 
 ### Task 7: Notes root and config loading
 

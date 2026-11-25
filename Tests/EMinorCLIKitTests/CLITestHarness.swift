@@ -34,8 +34,20 @@ struct CLITestHarness {
     func run(arguments: [String]) async -> CLIRunResult {
         let standardOutput = TextSink()
         let standardError = TextSink()
+        let exitCode = await CLI.run(
+            arguments: arguments,
+            context: makeContext(standardOutput: standardOutput, standardError: standardError)
+        )
+        return CLIRunResult(
+            exitCode: exitCode,
+            standardOutput: standardOutput.text,
+            standardError: standardError.text
+        )
+    }
+
+    func makeContext(standardOutput: TextSink, standardError: TextSink) -> CLIContext {
         let input = standardInput
-        let context = CLIContext(
+        return CLIContext(
             homeDirectory: homeDirectory,
             currentDirectory: currentDirectory,
             environment: environment,
@@ -48,16 +60,10 @@ struct CLITestHarness {
             fileAccess: fileAccess,
             terminalColumns: 80
         )
-        let exitCode = await CLI.run(arguments: arguments, context: context)
-        return CLIRunResult(
-            exitCode: exitCode,
-            standardOutput: standardOutput.text,
-            standardError: standardError.text
-        )
     }
 }
 
-private final class TextSink: Sendable {
+final class TextSink: Sendable {
     private let buffer = Mutex("")
 
     var text: String {

@@ -20,7 +20,7 @@ Status: **Draft**. The `eminor` command-line tool.
 - Options go after the subcommand: `eminor note list --json`, `eminor search todo --dir ~/Notes`. Options given before the subcommand are not passed down to it
 - `eminor --version` prints the version and exits
 - `eminor help <command>` (`eminor help note list`), `--help` after any command, and a command group without a subcommand (`eminor`, `eminor note`, `eminor config`) print help to stdout and exit 0
-- A usage error (an unknown command or option, a missing or invalid argument) exits 1 with `invalid_argument`. With `--json` anywhere among the arguments, it is printed as the JSON error object on stdout, like any other error
+- A usage error (an unknown command or option, a missing or invalid argument) exits 1 with `invalid_argument`. With `--json` anywhere among the arguments before a `--` that ends the options, it is printed as the JSON error object on stdout, like any other error
 
 ## Configuration
 
