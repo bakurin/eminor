@@ -19,15 +19,7 @@ struct FilterOptions: ParsableArguments {
     var limit: Int?
 
     func noteFilter() throws(CLIError) -> NoteFilter {
-        var parsedTags: [Tag] = []
-        for name in tags {
-            do {
-                parsedTags.append(try Tag(name))
-            } catch {
-                throw CLIError(error, tag: name)
-            }
-        }
-        return NoteFilter(folder: folder, tags: parsedTags)
+        NoteFilter(folder: folder, tags: try TagArgument.parse(tags))
     }
 
     func validatedLimit() throws(CLIError) -> Int? {

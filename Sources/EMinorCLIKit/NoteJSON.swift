@@ -31,6 +31,14 @@ struct NoteJSON: Equatable {
         updated = metadata.updated
     }
 
+    // The index's view of `note`, with effective dates, or the document's own when the index has none
+    static func describing(_ note: LoadedNote, in store: FolderStore) async -> NoteJSON {
+        if let summary = await store.summary(at: note.path) {
+            return NoteJSON(summary: summary)
+        }
+        return NoteJSON(path: note.path, document: note.document)
+    }
+
     var object: [String: JSONValue] {
         [
             "id": id.map { .string($0.description) } ?? .null,

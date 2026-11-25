@@ -347,11 +347,13 @@ public enum CLI {
 **Files:**
 - Create: `Sources/EMinorCLIKit/Commands/NoteNewCommand.swift`, `NoteCatCommand.swift`, `Sources/EMinorCLIKit/StandardInput.swift`
 - Create: `Tests/EMinorCLIKitTests/NoteNewCommandTests.swift`, `NoteCatCommandTests.swift`
+- ➕ Create: `Sources/EMinorCLIKit/NoteRef.swift` (the `<ref>` help, resolving with ambiguous candidates, loading; reused by tasks 10 and 11), `TagArgument.swift` (tag parsing shared by `--tag` options and `note tag` in task 10)
+- ➕ Modify: `Sources/EMinorCLIKit/NoteCommand.swift` (subcommands), `NoteJSON.swift` (`describing(_:in:)`: the index's summary, else the document), `FilterOptions.swift` (tags parsed through `TagArgument`)
 
-- [ ] write tests for `note new`: body from stdin; `--title` without stdin gives `# T`; `--title` with a body that starts with a heading leaves it unchanged; a title with a line break → `invalid_argument`; other notes in the folder are not read (an unreadable note elsewhere, root-guarded, does not matter); `--folder` created; `--tag` written; invalid tag → `invalid_argument`; invalid UTF-8 on stdin → `invalid_argument`; prints the full id; JSON note object with the clock's dates
-- [ ] write tests for `note cat`: body with LF line breaks for a CRLF file, no trailing newline added, `--raw` file bytes including frontmatter and BOM, JSON with `body` and `raw`, ref by suffix and by path, a missing argument → exit 1, `../x` → `invalid_argument` exit 1, not found → exit 2, ambiguous → exit 2 with candidates in both modes, invalid UTF-8 note → `io_error`
-- [ ] implement both commands and the stdin helper
-- [ ] run tests - must pass before task 10
+- [x] write tests for `note new`: body from stdin; `--title` without stdin gives `# T`; `--title` with a body that starts with a heading leaves it unchanged; a title with a line break → `invalid_argument`; other notes in the folder are not read (an unreadable note elsewhere, root-guarded, does not matter); `--folder` created; `--tag` written; invalid tag → `invalid_argument`; invalid UTF-8 on stdin → `invalid_argument`; prints the full id; JSON note object with the clock's dates
+- [x] write tests for `note cat`: body with LF line breaks for a CRLF file, no trailing newline added, `--raw` file bytes including frontmatter and BOM, JSON with `body` and `raw`, ref by suffix and by path, a missing argument → exit 1, `../x` → `invalid_argument` exit 1, not found → exit 2, ambiguous → exit 2 with candidates in both modes, invalid UTF-8 note → `io_error`
+- [x] implement both commands and the stdin helper
+- [x] run tests - must pass before task 10
 
 ### Task 10: `note append`, `note write` and `note tag`
 
