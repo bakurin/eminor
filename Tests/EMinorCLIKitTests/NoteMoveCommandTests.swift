@@ -20,20 +20,6 @@ struct NoteMoveCommandTests {
         try writeNoteFile("work/plan.md", planText, in: root, modified: StoreFixtures.modified)
     }
 
-    private static func fileText(_ relativePath: String, in root: URL) throws -> String {
-        let data = try Data(contentsOf: root.appending(path: relativePath, directoryHint: .notDirectory))
-        return try #require(String(validating: data, as: UTF8.self))
-    }
-
-    private static func exists(_ relativePath: String, in root: URL) -> Bool {
-        FileManager.default.fileExists(atPath: root.appending(path: relativePath).path(percentEncoded: false))
-    }
-
-    private static func errorObject(of result: CLIRunResult) throws -> [String: Any] {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        return try #require(object["error"] as? [String: Any])
-    }
-
     // MARK: --to
 
     @Test(arguments: ["archive/old-plan", "archive/old-plan.md", "archive/old-plan.MD"])
@@ -47,8 +33,8 @@ struct NoteMoveCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, expectedPath + "\n")
             expectSameBytes(result.standardError, "")
-            #expect(!Self.exists("work/plan.md", in: root))
-            expectSameBytes(try Self.fileText(expectedPath, in: root), Self.planText)
+            #expect(!noteFileExists("work/plan.md", in: root))
+            expectSameBytes(try readNoteFile(expectedPath, in: root), Self.planText)
         }
     }
 
@@ -60,7 +46,7 @@ struct NoteMoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "work/roadmap.md\n")
-            expectSameBytes(try Self.fileText("work/roadmap.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("work/roadmap.md", in: root), Self.planText)
         }
     }
 
@@ -73,7 +59,7 @@ struct NoteMoveCommandTests {
             #expect(result.exitCode == 1)
             expectSameBytes(result.standardOutput, "")
             #expect(result.standardError.hasPrefix("error: '../outside' is not a valid path in the notes folder"))
-            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("work/plan.md", in: root), Self.planText)
         }
     }
 
@@ -97,14 +83,14 @@ struct NoteMoveCommandTests {
             )
 
             #expect(result.exitCode == 1)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "io_error")
             expectSameBytes(
                 error["message"] as? String ?? "",
                 "the command finished, but archive/plan.md could not be read again to describe it; "
                     + "run 'eminor note cat archive/plan.md --json' to see it"
             )
-            #expect(!Self.exists("work/plan.md", in: root))
+            #expect(!noteFileExists("work/plan.md", in: root))
         }
     }
 
@@ -119,8 +105,8 @@ struct NoteMoveCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "archive/2026/plan.md\n")
             expectSameBytes(result.standardError, "")
-            expectSameBytes(try Self.fileText("archive/2026/plan.md", in: root), Self.planText)
-            #expect(!Self.exists("work/plan.md", in: root))
+            expectSameBytes(try readNoteFile("archive/2026/plan.md", in: root), Self.planText)
+            #expect(!noteFileExists("work/plan.md", in: root))
         }
     }
 
@@ -132,7 +118,7 @@ struct NoteMoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "archive/plan.md\n")
-            expectSameBytes(try Self.fileText("archive/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("archive/plan.md", in: root), Self.planText)
         }
     }
 
@@ -147,9 +133,9 @@ struct NoteMoveCommandTests {
             expectSameBytes(text.standardOutput, "")
             #expect(text.standardError.hasPrefix("error: '../x/plan.md' is not a valid path in the notes folder"))
             #expect(json.exitCode == 1)
-            let error = try Self.errorObject(of: json)
+            let error = try json.errorObject()
             #expect(error["code"] as? String == "invalid_argument")
-            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("work/plan.md", in: root), Self.planText)
         }
     }
 
@@ -160,9 +146,9 @@ struct NoteMoveCommandTests {
             let result = await Self.moveNote(["4a77", "--to", "../outside", "--json"], root: root)
 
             #expect(result.exitCode == 1)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "invalid_argument")
-            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("work/plan.md", in: root), Self.planText)
         }
     }
 
@@ -174,7 +160,7 @@ struct NoteMoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "plan.md\n")
-            expectSameBytes(try Self.fileText("plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("plan.md", in: root), Self.planText)
         }
     }
 
@@ -193,7 +179,7 @@ struct NoteMoveCommandTests {
             #expect(result.exitCode == 1)
             expectSameBytes(result.standardOutput, "")
             expectSameBytes(result.standardError, "error: give either --to or --folder, not both or neither\n")
-            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("work/plan.md", in: root), Self.planText)
         }
     }
 
@@ -205,7 +191,7 @@ struct NoteMoveCommandTests {
 
             #expect(result.exitCode == 1)
             expectSameBytes(result.standardError, "")
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "invalid_argument")
         }
     }
@@ -225,8 +211,8 @@ struct NoteMoveCommandTests {
                 result.standardError,
                 "error: a note named archive/plan.md already exists; choose another name\n"
             )
-            expectSameBytes(try Self.fileText("work/plan.md", in: root), Self.planText)
-            expectSameBytes(try Self.fileText("archive/plan.md", in: root), "# Old plan\n")
+            expectSameBytes(try readNoteFile("work/plan.md", in: root), Self.planText)
+            expectSameBytes(try readNoteFile("archive/plan.md", in: root), "# Old plan\n")
         }
     }
 
@@ -238,7 +224,7 @@ struct NoteMoveCommandTests {
             let result = await Self.moveNote(["4a77", "--to", "work/roadmap", "--json"], root: root)
 
             #expect(result.exitCode == 1)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "name_taken")
         }
     }
@@ -252,7 +238,7 @@ struct NoteMoveCommandTests {
             #expect(result.exitCode == 2)
             expectSameBytes(result.standardOutput, "")
             #expect(result.standardError.hasPrefix("error: no note matches 'missing'"))
-            #expect(!Self.exists("archive", in: root))
+            #expect(!noteFileExists("archive", in: root))
         }
     }
 

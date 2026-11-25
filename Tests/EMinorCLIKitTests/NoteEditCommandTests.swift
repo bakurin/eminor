@@ -39,11 +39,6 @@ struct NoteEditCommandTests {
         ["--dir", root.path(percentEncoded: false)]
     }
 
-    private static func fileText(_ relativePath: String, in root: URL) throws -> String {
-        let data = try Data(contentsOf: root.appending(path: relativePath, directoryHint: .notDirectory))
-        return try #require(String(validating: data, as: UTF8.self))
-    }
-
     private static func modificationDate(_ relativePath: String, in root: URL) throws -> Date? {
         let file = root.appending(path: relativePath, directoryHint: .notDirectory)
         return try FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))[.modificationDate]
@@ -52,13 +47,8 @@ struct NoteEditCommandTests {
 
     // The file is left exactly as the fixture wrote it: same bytes, same modification time
     private static func expectUnchanged(_ relativePath: String, text: String, in root: URL) throws {
-        expectSameBytes(try fileText(relativePath, in: root), text)
+        expectSameBytes(try readNoteFile(relativePath, in: root), text)
         #expect(try modificationDate(relativePath, in: root) == StoreFixtures.modified)
-    }
-
-    private static func errorObject(of result: CLIRunResult) throws -> [String: Any] {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        return try #require(object["error"] as? [String: Any])
     }
 
     // MARK: Append
@@ -73,7 +63,7 @@ struct NoteEditCommandTests {
             expectSameBytes(result.standardOutput, "")
             expectSameBytes(result.standardError, "")
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, body: "# Inbox\n\n- one\ntwo")
             )
         }
@@ -92,7 +82,7 @@ struct NoteEditCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "")
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, body: "# Inbox\n\n- one\n- two\n- three\n")
             )
         }
@@ -106,7 +96,7 @@ struct NoteEditCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, body: "# Inbox\n\n- one\n- item")
             )
         }
@@ -127,7 +117,7 @@ struct NoteEditCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, body: expectedBody)
             )
         }
@@ -150,7 +140,7 @@ struct NoteEditCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(
-                try Self.fileText("crlf.md", in: root),
+                try readNoteFile("crlf.md", in: root),
                 "---\r\nid: \(Self.inboxID)\r\ncreated: 2000-01-01T00:00:00Z\r\nupdated: \(Self.nowText)\r\n---\r\n\r\n"
                     + "# CRLF\r\na\r\nb\r\n"
             )
@@ -165,7 +155,7 @@ struct NoteEditCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardError, "")
-            expectSameBytes(try Self.fileText("broken.md", in: root), "---\ntags: [unclosed\n---\n# Broken\ntwo")
+            expectSameBytes(try readNoteFile("broken.md", in: root), "---\ntags: [unclosed\n---\n# Broken\ntwo")
         }
     }
 
@@ -210,7 +200,7 @@ struct NoteEditCommandTests {
             )
 
             #expect(jsonResult.exitCode == 1)
-            let code = try Self.errorObject(of: jsonResult)["code"] as? String
+            let code = try jsonResult.errorObject()["code"] as? String
             #expect(code == "invalid_argument")
         }
     }
@@ -259,14 +249,14 @@ struct NoteEditCommandTests {
                 + "run the command again"
             if isJSON {
                 expectSameBytes(result.standardError, "")
-                let error = try Self.errorObject(of: result)
+                let error = try result.errorObject()
                 #expect(error["code"] as? String == "conflict")
                 #expect(error["message"] as? String == message)
             } else {
                 expectSameBytes(result.standardOutput, "")
                 expectSameBytes(result.standardError, "error: \(message)\n")
             }
-            expectSameBytes(try Self.fileText("inbox.md", in: root), otherText)
+            expectSameBytes(try readNoteFile("inbox.md", in: root), otherText)
         }
     }
 
@@ -284,7 +274,7 @@ struct NoteEditCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardError, "")
-            expectSameBytes(try Self.fileText("broken.md", in: root), "---\ntags: [unclosed\n---\n# New\n")
+            expectSameBytes(try readNoteFile("broken.md", in: root), "---\ntags: [unclosed\n---\n# New\n")
         }
     }
 
@@ -302,7 +292,7 @@ struct NoteEditCommandTests {
             expectSameBytes(result.standardOutput, "")
             expectSameBytes(result.standardError, "")
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, tags: "work", body: "# New\n\nbody\n")
             )
         }
@@ -416,7 +406,7 @@ struct NoteEditCommandTests {
             expectSameBytes(result.standardOutput, "work\nnext\nlater\n")
             expectSameBytes(result.standardError, "")
             expectSameBytes(
-                try Self.fileText("inbox.md", in: root),
+                try readNoteFile("inbox.md", in: root),
                 Self.inboxText(updated: Self.nowText, tags: "work, next, later", body: "# Inbox\n\n- one")
             )
         }
@@ -469,7 +459,7 @@ struct NoteEditCommandTests {
             )
 
             #expect(jsonResult.exitCode == 1)
-            let code = try Self.errorObject(of: jsonResult)["code"] as? String
+            let code = try jsonResult.errorObject()["code"] as? String
             #expect(code == "invalid_argument")
         }
     }
@@ -496,7 +486,7 @@ struct NoteEditCommandTests {
             )
 
             #expect(jsonResult.exitCode == 1)
-            #expect(try Self.errorObject(of: jsonResult)["code"] as? String == "frontmatter_invalid")
+            #expect(try jsonResult.errorObject()["code"] as? String == "frontmatter_invalid")
             try Self.expectUnchanged("broken.md", text: text, in: root)
         }
     }

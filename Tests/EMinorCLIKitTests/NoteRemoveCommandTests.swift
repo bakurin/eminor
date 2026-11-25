@@ -25,20 +25,6 @@ struct NoteRemoveCommandTests {
         try writeNoteFile("work/b.md", noteText(id: secondID, title: "B"), in: root, modified: StoreFixtures.modified)
     }
 
-    private static func exists(_ relativePath: String, in root: URL) -> Bool {
-        FileManager.default.fileExists(atPath: root.appending(path: relativePath).path(percentEncoded: false))
-    }
-
-    private static func fileText(_ relativePath: String, in root: URL) throws -> String {
-        let data = try Data(contentsOf: root.appending(path: relativePath, directoryHint: .notDirectory))
-        return try #require(String(validating: data, as: UTF8.self))
-    }
-
-    private static func errorObject(of result: CLIRunResult) throws -> [String: Any] {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        return try #require(object["error"] as? [String: Any])
-    }
-
     // MARK: Text
 
     @Test func oneRefPrintsItsTrashPath() async throws {
@@ -50,12 +36,12 @@ struct NoteRemoveCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, ".trash/work/b.md\n")
             expectSameBytes(result.standardError, "")
-            #expect(!Self.exists("work/b.md", in: root))
+            #expect(!noteFileExists("work/b.md", in: root))
             expectSameBytes(
-                try Self.fileText(".trash/work/b.md", in: root),
+                try readNoteFile(".trash/work/b.md", in: root),
                 Self.noteText(id: Self.secondID, title: "B")
             )
-            #expect(Self.exists("a.md", in: root))
+            #expect(noteFileExists("a.md", in: root))
         }
     }
 
@@ -67,9 +53,9 @@ struct NoteRemoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, ".trash/work/b.md\n.trash/a.md\n")
-            #expect(!Self.exists("a.md", in: root))
-            #expect(!Self.exists("work/b.md", in: root))
-            #expect(Self.exists(".trash/a.md", in: root))
+            #expect(!noteFileExists("a.md", in: root))
+            #expect(!noteFileExists("work/b.md", in: root))
+            #expect(noteFileExists(".trash/a.md", in: root))
         }
     }
 
@@ -82,8 +68,8 @@ struct NoteRemoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, ".trash/a-2.md\n")
-            expectSameBytes(try Self.fileText(".trash/a.md", in: root), "# Old A\n")
-            expectSameBytes(try Self.fileText(".trash/a-2.md", in: root), Self.noteText(id: Self.firstID, title: "A"))
+            expectSameBytes(try readNoteFile(".trash/a.md", in: root), "# Old A\n")
+            expectSameBytes(try readNoteFile(".trash/a-2.md", in: root), Self.noteText(id: Self.firstID, title: "A"))
         }
     }
 
@@ -96,7 +82,7 @@ struct NoteRemoveCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, ".trash/a.md\n")
             expectSameBytes(result.standardError, "")
-            #expect(!Self.exists(".trash/a-2.md", in: root))
+            #expect(!noteFileExists(".trash/a-2.md", in: root))
         }
     }
 
@@ -111,7 +97,7 @@ struct NoteRemoveCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, ".trash/a.md\n")
-            #expect(Self.exists(".trash/a.md", in: notes))
+            #expect(noteFileExists(".trash/a.md", in: notes))
         }
     }
 
@@ -132,7 +118,7 @@ struct NoteRemoveCommandTests {
             let result = await Self.removeNotes(["--json"], root: root)
 
             #expect(result.exitCode == 1)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "invalid_argument")
             #expect(error["trashed"] == nil)
         }
@@ -147,9 +133,9 @@ struct NoteRemoveCommandTests {
             #expect(result.exitCode == 2)
             expectSameBytes(result.standardOutput, "")
             #expect(result.standardError.hasPrefix("error: no note matches 'missing'"))
-            #expect(Self.exists("a.md", in: root))
-            #expect(Self.exists("work/b.md", in: root))
-            #expect(!Self.exists(".trash", in: root))
+            #expect(noteFileExists("a.md", in: root))
+            #expect(noteFileExists("work/b.md", in: root))
+            #expect(!noteFileExists(".trash", in: root))
         }
     }
 
@@ -160,10 +146,10 @@ struct NoteRemoveCommandTests {
             let result = await Self.removeNotes(["a", "missing", "--json"], root: root)
 
             #expect(result.exitCode == 2)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "not_found")
             #expect(error["trashed"] == nil)
-            #expect(Self.exists("a.md", in: root))
+            #expect(noteFileExists("a.md", in: root))
         }
     }
 
@@ -205,11 +191,11 @@ struct NoteRemoveCommandTests {
             let result = await Self.removeNotes(["a", "locked/b"] + (isJSON ? ["--json"] : []), root: root)
 
             #expect(result.exitCode == 1)
-            #expect(Self.exists(".trash/a.md", in: root))
-            #expect(Self.exists("locked/b.md", in: root))
+            #expect(noteFileExists(".trash/a.md", in: root))
+            #expect(noteFileExists("locked/b.md", in: root))
             if isJSON {
                 expectSameBytes(result.standardError, "")
-                let error = try Self.errorObject(of: result)
+                let error = try result.errorObject()
                 #expect(error["code"] as? String == "io_error")
                 let trashed = try #require(error["trashed"] as? [[String: String]])
                 #expect(trashed == [["path": "a.md", "trashPath": ".trash/a.md"]])
@@ -234,7 +220,7 @@ struct NoteRemoveCommandTests {
             let result = await Self.removeNotes(["locked/b", "--json"], root: root)
 
             #expect(result.exitCode == 1)
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "io_error")
             let trashed = try #require(error["trashed"] as? [Any])
             #expect(trashed.isEmpty)
@@ -257,10 +243,10 @@ struct NoteRemoveCommandTests {
             )
 
             #expect(result.exitCode == 2)
-            #expect(Self.exists(".trash/a.md", in: root))
+            #expect(noteFileExists(".trash/a.md", in: root))
             if isJSON {
                 expectSameBytes(result.standardError, "")
-                let error = try Self.errorObject(of: result)
+                let error = try result.errorObject()
                 #expect(error["code"] as? String == "not_found")
                 let trashed = try #require(error["trashed"] as? [[String: String]])
                 #expect(trashed == [["path": "a.md", "trashPath": ".trash/a.md"]])

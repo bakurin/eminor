@@ -38,12 +38,6 @@ struct NoteListCommandTests {
         )
     }
 
-    private static func errorCode(of result: CLIRunResult) throws -> String? {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        let error = try #require(object["error"] as? [String: Any])
-        return error["code"] as? String
-    }
-
     // MARK: Notes root and config
 
     @Test func invalidConfigFileDoesNotBlockListingWithDir() async throws {
@@ -166,7 +160,7 @@ struct NoteListCommandTests {
             expectSameBytes(text.standardOutput, "")
             #expect(text.standardError.hasPrefix("error: '\(folder)' is not a valid path in the notes folder"))
             #expect(json.exitCode == 1)
-            #expect(try Self.errorCode(of: json) == "invalid_argument")
+            #expect(try json.errorCode() == "invalid_argument")
         }
     }
 
@@ -285,7 +279,7 @@ struct NoteListCommandTests {
             expectSameBytes(text.standardOutput, "")
             expectSameBytes(text.standardError, "error: --limit must be a whole number of at least 1, not 0\n")
             #expect(json.exitCode == 1)
-            let code = try Self.errorCode(of: json)
+            let code = try json.errorCode()
             #expect(code == "invalid_argument")
             expectSameBytes(json.standardError, "")
         }
@@ -373,7 +367,7 @@ struct NoteListCommandTests {
             expectSameBytes(text.standardOutput, "")
             #expect(text.standardError.hasPrefix("error: "))
             #expect(json.exitCode == 1)
-            let code = try Self.errorCode(of: json)
+            let code = try json.errorCode()
             #expect(code == "io_error")
         }
     }

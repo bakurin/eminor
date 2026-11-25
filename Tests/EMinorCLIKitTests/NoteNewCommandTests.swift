@@ -27,11 +27,6 @@ struct NoteNewCommandTests {
             .sorted()
     }
 
-    private static func fileText(_ relativePath: String, in root: URL) throws -> String {
-        let data = try Data(contentsOf: root.appending(path: relativePath, directoryHint: .notDirectory))
-        return try #require(String(validating: data, as: UTF8.self))
-    }
-
     private static func printedID(_ result: CLIRunResult) throws -> String {
         #expect(result.standardOutput.hasSuffix("\n"))
         let id = String(result.standardOutput.dropLast())
@@ -56,7 +51,7 @@ struct NoteNewCommandTests {
             let files = try Self.noteFiles(in: root)
             #expect(files == ["buy-milk.md"])
             expectSameBytes(
-                try Self.fileText("buy-milk.md", in: root),
+                try readNoteFile("buy-milk.md", in: root),
                 Self.expectedFile(id: id, body: "Buy milk\nand eggs\n")
             )
         }
@@ -88,7 +83,7 @@ struct NoteNewCommandTests {
             // Without a title the filename comes from the clock's local time
             let files = try Self.noteFiles(in: root)
             #expect(files == ["2100-01-01-000000.md"])
-            expectSameBytes(try Self.fileText(files[0], in: root), Self.expectedFile(id: id, body: ""))
+            expectSameBytes(try readNoteFile(files[0], in: root), Self.expectedFile(id: id, body: ""))
         }
     }
 
@@ -101,7 +96,7 @@ struct NoteNewCommandTests {
             let files = try Self.noteFiles(in: root)
             #expect(files == ["shopping-list.md"])
             expectSameBytes(
-                try Self.fileText("shopping-list.md", in: root),
+                try readNoteFile("shopping-list.md", in: root),
                 Self.expectedFile(id: id, body: "# Shopping list\n")
             )
         }
@@ -114,7 +109,7 @@ struct NoteNewCommandTests {
             #expect(result.exitCode == 0)
             let id = try Self.printedID(result)
             expectSameBytes(
-                try Self.fileText("shopping.md", in: root),
+                try readNoteFile("shopping.md", in: root),
                 Self.expectedFile(id: id, body: "# Shopping\n\nmilk\n")
             )
         }
@@ -130,7 +125,7 @@ struct NoteNewCommandTests {
             let id = try Self.printedID(result)
             let files = try Self.noteFiles(in: root)
             #expect(files == ["existing.md"])
-            expectSameBytes(try Self.fileText("existing.md", in: root), Self.expectedFile(id: id, body: body))
+            expectSameBytes(try readNoteFile("existing.md", in: root), Self.expectedFile(id: id, body: body))
         }
     }
 
@@ -180,9 +175,7 @@ struct NoteNewCommandTests {
             let result = await Self.newNote(["--folder", "../outside", "--json"], root: notes)
 
             #expect(result.exitCode == 1)
-            let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-            let error = try #require(object["error"] as? [String: Any])
-            #expect(error["code"] as? String == "invalid_argument")
+            #expect(try result.errorCode() == "invalid_argument")
             let files = try Self.noteFiles(in: root)
             #expect(files.isEmpty)
         }
@@ -198,7 +191,7 @@ struct NoteNewCommandTests {
             #expect(result.exitCode == 0)
             let id = try Self.printedID(result)
             expectSameBytes(
-                try Self.fileText("plan.md", in: root),
+                try readNoteFile("plan.md", in: root),
                 Self.expectedFile(id: id, tags: "work, Projects/eminor", body: "# Plan\n")
             )
         }
@@ -292,7 +285,7 @@ struct NoteNewCommandTests {
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardError, "")
             _ = try Self.printedID(result)
-            #expect(FileManager.default.fileExists(atPath: root.appending(component: "quick.md").path))
+            #expect(noteFileExists("quick.md", in: root))
         }
     }
 
@@ -319,7 +312,7 @@ struct NoteNewCommandTests {
             #expect(object["updated"] as? String == Self.nowText)
             #expect(Set(object.keys) == ["id", "shortId", "path", "folder", "title", "tags", "created", "updated"])
             expectSameBytes(
-                try Self.fileText("work/plan.md", in: root),
+                try readNoteFile("work/plan.md", in: root),
                 Self.expectedFile(id: id, tags: "Work", body: "# Plan\n")
             )
         }

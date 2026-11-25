@@ -75,3 +75,16 @@ public func writeNoteFile(_ relativePath: String, _ data: Data, in root: URL, mo
 public func writeNoteFile(_ relativePath: String, _ text: String, in root: URL, modified: Date? = nil) throws -> URL {
     try writeNoteFile(relativePath, Data(text.utf8), in: root, modified: modified)
 }
+
+public func readNoteFile(
+    _ relativePath: String,
+    in root: URL,
+    sourceLocation: SourceLocation = #_sourceLocation
+) throws -> String {
+    let data = try Data(contentsOf: root.appending(path: relativePath, directoryHint: .notDirectory))
+    return try #require(String(validating: data, as: UTF8.self), sourceLocation: sourceLocation)
+}
+
+public func noteFileExists(_ relativePath: String, in root: URL) -> Bool {
+    FileManager.default.fileExists(atPath: root.appending(path: relativePath).path(percentEncoded: false))
+}

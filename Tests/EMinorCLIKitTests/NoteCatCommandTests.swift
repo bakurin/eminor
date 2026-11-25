@@ -18,11 +18,6 @@ struct NoteCatCommandTests {
         )
     }
 
-    private static func errorObject(of result: CLIRunResult) throws -> [String: Any] {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        return try #require(object["error"] as? [String: Any])
-    }
-
     private static func writeMeetingNote(in root: URL) throws {
         try writeNoteFile(
             "work/meeting.md",
@@ -175,7 +170,7 @@ struct NoteCatCommandTests {
             let jsonResult = await Self.catNote(["../x", "--json"], root: root)
 
             #expect(jsonResult.exitCode == 1)
-            let code = try Self.errorObject(of: jsonResult)["code"] as? String
+            let code = try jsonResult.errorObject()["code"] as? String
             #expect(code == "invalid_argument")
         }
     }
@@ -197,7 +192,7 @@ struct NoteCatCommandTests {
             let jsonResult = await Self.catNote(["beef", "--json"], root: root)
 
             #expect(jsonResult.exitCode == 2)
-            let code = try Self.errorObject(of: jsonResult)["code"] as? String
+            let code = try jsonResult.errorObject()["code"] as? String
             #expect(code == "not_found")
         }
     }
@@ -253,7 +248,7 @@ struct NoteCatCommandTests {
 
             #expect(result.exitCode == 2)
             expectSameBytes(result.standardError, "")
-            let error = try Self.errorObject(of: result)
+            let error = try result.errorObject()
             #expect(error["code"] as? String == "ambiguous")
             let candidates = try #require(error["candidates"] as? [[String: Any]])
             #expect(candidates.map { $0["path"] as? String } == ["a.md", "b.md"])
@@ -278,7 +273,7 @@ struct NoteCatCommandTests {
             let jsonResult = await Self.catNote(["binary", "--json"], root: root)
 
             #expect(jsonResult.exitCode == 1)
-            let code = try Self.errorObject(of: jsonResult)["code"] as? String
+            let code = try jsonResult.errorObject()["code"] as? String
             #expect(code == "io_error")
         }
     }

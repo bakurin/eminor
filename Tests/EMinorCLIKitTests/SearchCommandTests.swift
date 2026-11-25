@@ -37,12 +37,6 @@ struct SearchCommandTests {
         )
     }
 
-    private static func errorCode(of result: CLIRunResult) throws -> String? {
-        let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-        let error = try #require(object["error"] as? [String: Any])
-        return error["code"] as? String
-    }
-
     // MARK: Query
 
     @Test(arguments: [["meeting", "budget"], ["meeting budget"], ["  meeting ", "", " budget  "]])
@@ -85,7 +79,7 @@ struct SearchCommandTests {
             expectSameBytes(text.standardOutput, "")
             expectSameBytes(text.standardError, "error: give at least one word or #tag to search for\n")
             #expect(json.exitCode == 1)
-            let code = try Self.errorCode(of: json)
+            let code = try json.errorCode()
             #expect(code == "invalid_argument")
             expectSameBytes(json.standardError, "")
         }
@@ -361,7 +355,7 @@ struct SearchCommandTests {
             expectSameBytes(text.standardOutput, "")
             #expect(text.standardError.hasPrefix("error: '\(folder)' is not a valid path in the notes folder"))
             #expect(json.exitCode == 1)
-            #expect(try Self.errorCode(of: json) == "invalid_argument")
+            #expect(try json.errorCode() == "invalid_argument")
         }
     }
     @Test func tagOptionsCombineWithTagWords() async throws {
@@ -478,7 +472,7 @@ struct SearchCommandTests {
             )
 
             #expect(result.exitCode == 1)
-            let code = try Self.errorCode(of: result)
+            let code = try result.errorCode()
             #expect(code == "io_error")
         }
     }

@@ -3,6 +3,7 @@ import EMinorCore
 import EMinorTestSupport
 import Foundation
 import Synchronization
+import Testing
 
 struct CLIRunResult: Sendable {
     var exitCode: Int32
@@ -12,6 +13,16 @@ struct CLIRunResult: Sendable {
     // Decoded rather than compared as text, so assertions do not depend on the encoder's layout
     func decodedStandardOutput() throws -> Any {
         try JSONSerialization.jsonObject(with: Data(standardOutput.utf8), options: [.fragmentsAllowed])
+    }
+
+    // The `error` object that a command run with `--json` prints when it fails
+    func errorObject(sourceLocation: SourceLocation = #_sourceLocation) throws -> [String: Any] {
+        let object = try #require(try decodedStandardOutput() as? [String: Any], sourceLocation: sourceLocation)
+        return try #require(object["error"] as? [String: Any], sourceLocation: sourceLocation)
+    }
+
+    func errorCode(sourceLocation: SourceLocation = #_sourceLocation) throws -> String? {
+        try errorObject(sourceLocation: sourceLocation)["code"] as? String
     }
 }
 
