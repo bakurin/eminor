@@ -46,7 +46,7 @@ struct NoteNewCommand: EMinorCommand {
             throw CLIError(error)
         }
         if output.isJSON {
-            output.writeJSON(await NoteJSON.describing(note, in: store).jsonValue)
+            output.writeJSON(try await NoteJSON.describing(note.path, in: store).jsonValue)
             return .success
         }
         guard let id = note.document.metadata.id else {

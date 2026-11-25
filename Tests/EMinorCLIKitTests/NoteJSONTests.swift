@@ -85,47 +85,4 @@ struct NoteJSONTests {
             #expect(duplicate["shortId"] == .null)
         }
     }
-
-    @Test func writtenDocumentGivesItsFrontmatterValues() throws {
-        let document = NoteDocument(
-            text: """
-                ---
-                id: \(Self.id)
-                created: 2026-11-22T15:03:11+01:00
-                updated: 2026-11-22T14:20:45Z
-                tags: [Work]
-                ---
-                Plan
-
-                """
-        )
-
-        #expect(
-            NoteJSON(path: try NotePath("work/plan.md"), document: document).object == [
-                "id": .string(Self.id),
-                "shortId": .string("2c1d4a77"),
-                "path": .string("work/plan.md"),
-                "folder": .string("work"),
-                "title": .string("Plan"),
-                "tags": .array([.string("Work")]),
-                "created": .string("2026-11-22T14:03:11Z"),
-                "updated": .string("2026-11-22T14:20:45Z"),
-            ]
-        )
-    }
-
-    @Test func writtenDocumentWithoutFrontmatterHasNullsAndTheFilenameAsTitle() throws {
-        #expect(
-            NoteJSON(path: try NotePath("empty.md"), document: NoteDocument(text: "")).object == [
-                "id": .null,
-                "shortId": .null,
-                "path": .string("empty.md"),
-                "folder": .string(""),
-                "title": .string("empty"),
-                "tags": .array([]),
-                "created": .null,
-                "updated": .null,
-            ]
-        )
-    }
 }

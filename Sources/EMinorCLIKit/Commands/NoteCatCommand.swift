@@ -24,7 +24,7 @@ struct NoteCatCommand: EMinorCommand {
             output.write(raw ? note.document.serialized() : note.document.body)
             return .success
         }
-        var object = await NoteJSON.describing(note, in: store).object
+        var object = try await NoteJSON.describing(note.path, in: store).object
         object["body"] = .string(note.document.body)
         if raw {
             object["raw"] = .string(note.document.serialized())

@@ -77,6 +77,37 @@ struct NoteMoveCommandTests {
         }
     }
 
+    @Test func aNoteThatCannotBeReadAfterTheMoveIsAnIOErrorWithJSON() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writePlan(in: root)
+            var harness = CLITestHarness(root: root)
+            harness.fileAccess = InterferingFileAccess(afterMove: { target in
+                try? FileManager.default.removeItem(at: target)
+            })
+
+            let result = await harness.run(
+                "note",
+                "mv",
+                "4a77",
+                "--to",
+                "archive/plan",
+                "--json",
+                "--dir",
+                root.path(percentEncoded: false)
+            )
+
+            #expect(result.exitCode == 1)
+            let error = try Self.errorObject(of: result)
+            #expect(error["code"] as? String == "io_error")
+            expectSameBytes(
+                error["message"] as? String ?? "",
+                "the command finished, but archive/plan.md could not be read again to describe it; "
+                    + "run 'eminor note cat archive/plan.md --json' to see it"
+            )
+            #expect(!Self.exists("work/plan.md", in: root))
+        }
+    }
+
     // MARK: --folder
 
     @Test func folderKeepsTheFilenameAndCreatesTheFolder() async throws {

@@ -24,7 +24,7 @@ enum NoteEdit {
             throw CLIError(error)
         }
         if output.isJSON {
-            output.writeJSON(await NoteJSON.describing(saved, in: store).jsonValue)
+            output.writeJSON(try await NoteJSON.describing(saved.path, in: store).jsonValue)
         }
         return saved
     }

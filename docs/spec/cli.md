@@ -283,6 +283,7 @@ Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gre
 - With `--json`: `{"error": {"code": "...", "message": "..."}}` on stdout
 - Messages say what happened and what to do; they never contain note content
 - `ambiguous` lists the candidates: as list lines on stderr after the message, or as a `candidates` array of note objects inside `error`
+- With `--json`, a command that cannot read a note back after its work is done, to print the note object, fails with `io_error`; the message says the work was done and how to see the note
 - A `note rm` that fails after trashing some notes lists them: as trash paths on stdout before the message, or as a `trashed` array of `{"path", "trashPath"}` inside `error`
 
 ## Exit codes

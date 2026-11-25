@@ -48,7 +48,6 @@ struct NoteMoveCommand: EMinorCommand {
                 throw CLIError(error)
             }
         }
-        let before = await store.summary(at: source)
         let moved: NotePath
         do throws(StoreError) {
             moved = try await store.move(source, to: target)
@@ -59,7 +58,7 @@ struct NoteMoveCommand: EMinorCommand {
             output.writeLine(moved.description)
             return .success
         }
-        output.writeJSON(await Self.describing(moved, before: before, in: store).jsonValue)
+        output.writeJSON(try await NoteJSON.describing(moved, in: store).jsonValue)
         return .success
     }
 
@@ -69,18 +68,5 @@ struct NoteMoveCommand: EMinorCommand {
         } catch {
             throw CLIError(error)
         }
-    }
-
-    // The note is moved already, so a summary the index lost after the move is not worth failing the command
-    private static func describing(_ moved: NotePath, before: NoteSummary?, in store: FolderStore) async -> NoteJSON {
-        if let summary = await store.summary(at: moved) {
-            return NoteJSON(summary: summary)
-        }
-        guard let before else {
-            return NoteJSON(path: moved, document: NoteDocument(text: ""))
-        }
-        var description = NoteJSON(summary: before)
-        description.path = moved
-        return description
     }
 }

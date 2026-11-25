@@ -32,6 +32,26 @@ struct NoteCatCommandTests {
         )
     }
 
+    @Test func aNoteAddedAfterTheScanHasNoIDWhenAnotherNoteOwnsIt() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeMeetingNote(in: root)
+            let copy = root.appending(path: "copy.md", directoryHint: .notDirectory)
+            let copyText = "---\nid: \(Self.meetingID)\n---\n\n# Copy\n"
+            var harness = CLITestHarness(root: root)
+            harness.fileAccess = InterferingFileAccess(afterFirstRead: {
+                try? Data(copyText.utf8).write(to: copy)
+            })
+
+            let result = await harness.run("note", "cat", "copy", "--json", "--dir", root.path(percentEncoded: false))
+
+            #expect(result.exitCode == 0)
+            let object = try #require(try result.decodedStandardOutput() as? [String: Any])
+            #expect(object["path"] as? String == "copy.md")
+            #expect(object["id"] is NSNull)
+            #expect(object["shortId"] is NSNull)
+        }
+    }
+
     // MARK: Text
 
     @Test func bodyIsPrintedWithLFLineBreaksForACRLFFile() async throws {

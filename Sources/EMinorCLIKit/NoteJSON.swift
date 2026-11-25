@@ -4,12 +4,12 @@ import Foundation
 // The spec's note object
 struct NoteJSON: Equatable {
     // `nil` unless the note owns its id
-    var id: NoteID?
-    var path: NotePath
-    var title: String
-    var tags: [Tag]
-    var created: Date?
-    var updated: Date?
+    let id: NoteID?
+    let path: NotePath
+    let title: String
+    let tags: [Tag]
+    let created: Date
+    let updated: Date
 
     init(summary: NoteSummary) {
         id = summary.id
@@ -20,23 +20,21 @@ struct NoteJSON: Equatable {
         updated = summary.updated
     }
 
-    // For a note just written whose summary the index could not provide; the write has just set its dates
-    init(path: NotePath, document: NoteDocument) {
-        let metadata = document.metadata
-        id = metadata.id
-        self.path = path
-        title = document.title(fallback: path.filenameStem)
-        tags = metadata.tags
-        created = metadata.created
-        updated = metadata.updated
-    }
-
-    // The index's view of `note`, with effective dates, or the document's own when the index has none
-    static func describing(_ note: LoadedNote, in store: FolderStore) async -> NoteJSON {
-        if let summary = await store.summary(at: note.path) {
-            return NoteJSON(summary: summary)
+    // The index's view of the note at `path`, which alone knows its effective dates and whether it owns its id. The
+    // command's work is done by now, so the error says so rather than inviting a retry
+    static func describing(_ path: NotePath, in store: FolderStore) async throws(CLIError) -> NoteJSON {
+        if await store.summary(at: path) == nil {
+            // A note found on disk after the scan is indexed now; when that fails, the summary stays missing
+            try? await store.refresh(path)
         }
-        return NoteJSON(path: note.path, document: note.document)
+        guard let summary = await store.summary(at: path) else {
+            throw CLIError(
+                code: .ioError,
+                message: "the command finished, but \(path) could not be read again to describe it; "
+                    + "run 'eminor note cat \(path) --json' to see it"
+            )
+        }
+        return NoteJSON(summary: summary)
     }
 
     var object: [String: JSONValue] {
@@ -47,8 +45,8 @@ struct NoteJSON: Equatable {
             "folder": .string(path.folder),
             "title": .string(title),
             "tags": .array(tags.map { .string($0.name) }),
-            "created": created.map { .string(Timestamp.format($0)) } ?? .null,
-            "updated": updated.map { .string(Timestamp.format($0)) } ?? .null,
+            "created": .string(Timestamp.format(created)),
+            "updated": .string(Timestamp.format(updated)),
         ]
     }
 
