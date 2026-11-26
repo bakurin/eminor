@@ -5,6 +5,10 @@ import Testing
 
 @testable import EMinorCLIKit
 
+#if os(macOS) || os(iOS)
+    import EMinorCoreApple
+#endif
+
 struct CLIErrorTests {
     private struct UnexpectedError: Error, CustomStringConvertible {
         var description: String { "UnexpectedError: secret note text" }
@@ -129,7 +133,12 @@ struct CLIErrorTests {
 
     @Test(arguments: CLIError.Code.allCases)
     func refErrorsExitWithTwoAndEverythingElseWithOne(code: CLIError.Code) {
-        let expected: Int32 = code == .notFound || code == .ambiguous ? 2 : 1
+        let expected: Int32 =
+            switch code {
+            case .notFound, .ambiguous: 2
+            case .appUnreachable: 3
+            default: 1
+            }
 
         #expect(CLIError(code: code, message: "m").exitCode == expected)
     }
@@ -138,7 +147,7 @@ struct CLIErrorTests {
         #expect(
             CLIError.Code.allCases.map(\.rawValue) == [
                 "invalid_argument", "no_notes_root", "config_invalid", "not_found", "ambiguous", "name_taken",
-                "frontmatter_invalid", "conflict", "io_error",
+                "frontmatter_invalid", "conflict", "io_error", "app_unreachable", "app_error",
             ]
         )
     }
@@ -160,6 +169,108 @@ struct CLIErrorTests {
                 + "check that it exists and that you have permission to access it"
         )
     }
+
+    private static let socketURL = URL(filePath: "/tmp/eminor-test.sock")
+    private static let versionMessage = "E Minor and the eminor command are different versions; update E Minor"
+
+    @Test(arguments: [
+        (ControlError.Code.notFound, "no note matches 'x'", CLIError.Code.notFound, Int32(2)),
+        (.ambiguous, "'x' matches 2 notes", .ambiguous, 2),
+        (.invalidArgument, "ref must not be empty", .invalidArgument, 1),
+    ])
+    func serverErrorsKeepTheirCodeAndMessage(
+        code: ControlError.Code,
+        message: String,
+        expected: CLIError.Code,
+        exitCode: Int32
+    ) {
+        let cliError = CLIError(ControlError(code: code, message: message))
+
+        #expect(cliError.code == expected)
+        #expect(cliError.exitCode == exitCode)
+        expectSameBytes(cliError.message, message)
+        #expect(cliError.candidates == nil)
+    }
+
+    @Test(arguments: [ControlError.Code.unknownCommand, .unsupportedVersion])
+    func versionMismatchAsksForAnUpdate(code: ControlError.Code) {
+        let cliError = CLIError(ControlError(code: code, message: "unsupported"))
+
+        #expect(cliError.code == .appError)
+        #expect(cliError.exitCode == 1)
+        expectSameBytes(cliError.message, Self.versionMessage)
+    }
+
+    @Test(arguments: [ControlError.Code.badRequest, .internal, .unknown("future_code")])
+    func otherServerErrorsAreAppErrorsThatQuoteTheServer(code: ControlError.Code) {
+        let cliError = CLIError(ControlError(code: code, message: "the store failed"))
+
+        #expect(cliError.code == .appError)
+        #expect(cliError.exitCode == 1)
+        expectSameBytes(
+            cliError.message,
+            "E Minor could not handle the request: the store failed; try again or restart E Minor"
+        )
+        expectUserFacing(cliError.message)
+    }
+
+    @Test func launchAndStartFailuresAreUnreachableWithExitThree() {
+        let failures = [
+            CLIError.launchFailed(socketURL: Self.socketURL),
+            .appDidNotAnswer(),
+            .appUnreachable(socketURL: Self.socketURL),
+            .unreachableOverride(socketURL: Self.socketURL),
+        ]
+
+        for failure in failures {
+            #expect(failure.code == .appUnreachable)
+            #expect(failure.exitCode == 3)
+            expectUserFacing(failure.message)
+        }
+        expectSameBytes(failures[1].message, "E Minor started but did not answer; try again")
+        #expect(failures[0].message.contains("/tmp/eminor-test.sock"))
+        #expect(failures[2].message.contains("/tmp/eminor-test.sock"))
+        #expect(failures[3].message.contains("/tmp/eminor-test.sock"))
+        #expect(failures[3].message.contains("--socket"))
+    }
+
+    #if os(macOS) || os(iOS)
+        @Test(arguments: [
+            (ControlClientError.unreachable, CLIError.Code.appUnreachable, Int32(3)),
+            (.connectFailed(ENOTSOCK), .appUnreachable, 3),
+            (.timedOut, .appUnreachable, 3),
+            (.connectionClosed, .appError, 1),
+            (.invalidReply, .appError, 1),
+            (.pathTooLong, .invalidArgument, 1),
+        ])
+        func clientErrorsMapToTheirCodeAndExit(error: ControlClientError, code: CLIError.Code, exitCode: Int32) {
+            let cliError = CLIError(error, socketURL: Self.socketURL)
+
+            #expect(cliError.code == code)
+            #expect(cliError.exitCode == exitCode)
+            expectUserFacing(cliError.message)
+        }
+
+        @Test func clientErrorMessagesSayWhatToDo() {
+            let unreachable = CLIError(ControlClientError.unreachable, socketURL: Self.socketURL)
+            let connectFailed = CLIError(ControlClientError.connectFailed(ENOTSOCK), socketURL: Self.socketURL)
+
+            #expect(unreachable.message.contains("/tmp/eminor-test.sock"))
+            #expect(connectFailed.message.contains("/tmp/eminor-test.sock"))
+            expectSameBytes(
+                CLIError(ControlClientError.timedOut, socketURL: Self.socketURL).message,
+                "E Minor did not answer in time; the command may still have taken effect"
+            )
+            expectSameBytes(
+                CLIError(ControlClientError.invalidReply, socketURL: Self.socketURL).message,
+                "E Minor could not handle the request: it gave no usable reply; try again or restart E Minor"
+            )
+            expectSameBytes(
+                CLIError(ControlClientError.pathTooLong, socketURL: Self.socketURL).message,
+                "the socket path is too long; use a shorter --socket path"
+            )
+        }
+    #endif
 
     private func expectUserFacing(_ message: String, sourceLocation: SourceLocation = #_sourceLocation) {
         #expect(!message.isEmpty, sourceLocation: sourceLocation)

@@ -1,6 +1,10 @@
 import EMinorCore
 import Foundation
 
+#if os(macOS) || os(iOS)
+    import EMinorCoreApple
+#endif
+
 // Every failure a command reports: the spec's stable code, the exit code and a message for the user
 struct CLIError: Error, Equatable {
     enum Code: String, CaseIterable, Sendable {
@@ -13,6 +17,8 @@ struct CLIError: Error, Equatable {
         case frontmatterInvalid = "frontmatter_invalid"
         case conflict
         case ioError = "io_error"
+        case appUnreachable = "app_unreachable"
+        case appError = "app_error"
     }
 
     let code: Code
@@ -26,6 +32,8 @@ struct CLIError: Error, Equatable {
         switch code {
         case .notFound, .ambiguous:
             2
+        case .appUnreachable:
+            3
         default:
             1
         }
@@ -163,8 +171,60 @@ struct CLIError: Error, Equatable {
         }
     }
 
+    init(_ error: ControlError) {
+        switch error.code {
+        case .notFound:
+            self.init(code: .notFound, message: error.message)
+        case .ambiguous:
+            self.init(code: .ambiguous, message: error.message)
+        case .invalidArgument:
+            self.init(code: .invalidArgument, message: error.message)
+        case .unknownCommand, .unsupportedVersion:
+            self.init(
+                code: .appError,
+                message: "E Minor and the eminor command are different versions; update E Minor"
+            )
+        case .badRequest, .internal, .unknown:
+            self.init(code: .appError, message: Self.appCouldNotHandle(error.message))
+        }
+    }
+
+    // The app started but never answered a ping
+    static func appDidNotAnswer() -> CLIError {
+        CLIError(code: .appUnreachable, message: "E Minor started but did not answer; try again")
+    }
+
+    static func launchFailed(socketURL: URL) -> CLIError {
+        CLIError(
+            code: .appUnreachable,
+            message: "could not start E Minor; check that it is installed, or start it yourself. "
+                + "It listens on \(socketURL.path(percentEncoded: false))"
+        )
+    }
+
+    static func appUnreachable(socketURL: URL) -> CLIError {
+        CLIError(
+            code: .appUnreachable,
+            message: "E Minor is not listening on \(socketURL.path(percentEncoded: false)); "
+                + "check that the app is running and that the socket path is the one it uses"
+        )
+    }
+
+    static func unreachableOverride(socketURL: URL) -> CLIError {
+        CLIError(
+            code: .appUnreachable,
+            message: "nothing is listening on \(socketURL.path(percentEncoded: false)); "
+                + "E Minor only listens on its default socket, so remove --socket and EMINOR_SOCKET "
+                + "or point them at a socket that is served"
+        )
+    }
+
     static func usage(_ message: String) -> CLIError {
         CLIError(code: .invalidArgument, message: message)
+    }
+
+    private static func appCouldNotHandle(_ detail: String) -> String {
+        "E Minor could not handle the request: \(detail); try again or restart E Minor"
     }
 
     private static func frontmatterInvalidMessage(_ path: NotePath) -> String {
@@ -172,3 +232,35 @@ struct CLIError: Error, Equatable {
             + "(see 'eminor doctor')"
     }
 }
+
+#if os(macOS) || os(iOS)
+    extension CLIError {
+        init(_ error: ControlClientError, socketURL: URL) {
+            switch error {
+            case .unreachable:
+                self = .appUnreachable(socketURL: socketURL)
+            case .connectFailed:
+                self.init(
+                    code: .appUnreachable,
+                    message: "could not connect to E Minor at \(socketURL.path(percentEncoded: false)); "
+                        + "check that the path is a socket served by E Minor and that you may access it"
+                )
+            case .timedOut:
+                self.init(
+                    code: .appUnreachable,
+                    message: "E Minor did not answer in time; the command may still have taken effect"
+                )
+            case .connectionClosed, .invalidReply:
+                self.init(
+                    code: .appError,
+                    message: Self.appCouldNotHandle("it gave no usable reply")
+                )
+            case .pathTooLong:
+                self.init(
+                    code: .invalidArgument,
+                    message: "the socket path is too long; use a shorter --socket path"
+                )
+            }
+        }
+    }
+#endif
