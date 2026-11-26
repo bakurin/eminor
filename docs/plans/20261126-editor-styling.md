@@ -268,11 +268,11 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Sources/EMinorCore/MarkdownStyler+Blocks.swift`
 - Create: `Tests/EMinorCoreTests/MarkdownStylerBlockTests.swift`
 
-- [ ] `MarkdownStyler.style(_:)`: native UTF-8 copy, byte-length-preserving parse copy, `Document(parsing:options: [.disableSmartOpts])`, a visitor collecting spans that skips `Table`, `HTMLBlock` and `InlineHTML` subtrees, conversion through `TextOffsets`, `StyleRuns.flatten`
-- [ ] block spans: ATX headings (level kinds, `#` prefix and closing sequence as `syntax`), setext headings (underline line as `syntax`), fenced and indented code blocks (`codeBlock`; fence lines `syntax`), block quotes (`blockquote` over whole lines from the line start; `>` per line `syntax`, lazy lines without `>`), no span includes a line terminator, list markers (`-`, `+`, `*`, `1.`, `1)`) as `listMarker`, task `[ ]` / `[x]` / `[X]` as `taskMarker` plus `TaskCheckbox`, thematic breaks
-- [ ] tests (table-driven, `(kind, substring)` pairs): each block kind, nested quote in list and list in quote (`- > x`, `  > x` → `blockquote` from the line start), headings with trailing `#`s, a heading followed by a line break (the break is unstyled), unclosed fence to end of body, a checkbox inside a quote, a table and an HTML block left unstyled
-- [ ] tests for byte mapping: CRLF body, lone CR, NUL, leading BOM (including the indented-line case, documenting its parse), tabs before markers, multi-byte text before a marker on the same line
-- [ ] run `swift test` — must pass before next task
+- [x] `MarkdownStyler.style(_:)`: native UTF-8 copy, byte-length-preserving parse copy, `Document(parsing:options: [.disableSmartOpts])`, a visitor collecting spans that skips `Table`, `HTMLBlock` and `InlineHTML` subtrees, conversion through `TextOffsets`, `StyleRuns.flatten`
+- [x] block spans: ATX headings (level kinds, `#` prefix and closing sequence as `syntax`), setext headings (underline line as `syntax`), fenced and indented code blocks (`codeBlock`; fence lines `syntax`), block quotes (`blockquote` over whole lines from the line start; `>` per line `syntax`, lazy lines without `>`), no span includes a line terminator, list markers (`-`, `+`, `*`, `1.`, `1)`) as `listMarker`, task `[ ]` / `[x]` / `[X]` as `taskMarker` plus `TaskCheckbox`, thematic breaks
+- [x] tests (table-driven, `(kind, substring)` pairs): each block kind, nested quote in list and list in quote (`- > x`, `  > x` → `blockquote` from the line start), headings with trailing `#`s, a heading followed by a line break (the break is unstyled), unclosed fence to end of body, a checkbox inside a quote, a table and an HTML block left unstyled (swift-markdown reports no checkbox for items inside a quote, so the checkbox is read from the source)
+- [x] tests for byte mapping: CRLF body, lone CR, NUL, leading BOM (including the indented-line case, documenting its parse), tabs before markers, multi-byte text before a marker on the same line (deviation: the BOM is passed to the parser unchanged, because its columns already count the BOM bytes and replacing it with spaces would change indentation)
+- [x] run `swift test` — must pass before next task
 
 ### Task 6: `MarkdownStyler` inline styles and links
 

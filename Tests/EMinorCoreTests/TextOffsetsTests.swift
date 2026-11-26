@@ -27,6 +27,11 @@ struct TextOffsetsTests {
         #expect(TextOffsets(text).utf8Offset(line: line, column: column) == expected)
     }
 
+    @Test(arguments: [("", 0), ("a", 1), ("a\n", 1), ("a\n\n", 2), ("a\r\nb", 2), ("a\rb", 1)])
+    func lineCountFollowsLineBreaks(text: String, expected: Int) {
+        #expect(TextOffsets(text).lineCount == expected)
+    }
+
     @Test(arguments: [
         ("abc", [0, 1, 3], [0, 1, 3]),
         ("caf\u{E9}!", [0, 3, 5, 6], [0, 3, 4, 5]),

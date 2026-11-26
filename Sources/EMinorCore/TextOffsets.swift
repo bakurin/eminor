@@ -26,6 +26,11 @@ struct TextOffsets {
         self.utf8Count = offset
     }
 
+    /// The number of lines; a trailing line break does not start another line.
+    var lineCount: Int {
+        lineStarts.count
+    }
+
     /// The UTF-8 offset of a 1-based (line, column) position, with the column counted in UTF-8 bytes.
     ///
     /// A column past the end of the line's content is clamped to the content's end, a line past the last line to the
