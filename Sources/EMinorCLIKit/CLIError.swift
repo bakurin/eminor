@@ -27,6 +27,8 @@ struct CLIError: Error, Equatable {
     var candidates: [NoteSummary]?
     // Set when a removal stops after trashing some notes
     var trashed: [TrashedNote]?
+    // Set when `note new --open` created the note but could not open it
+    var note: NoteJSON?
 
     var exitCode: Int32 {
         switch code {

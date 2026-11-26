@@ -160,6 +160,28 @@ struct OutputTests {
         expectSameBytes(streams.standardError.text, "")
     }
 
+    @Test func openFailureListsTheNewNoteInsideTheJSONError() async throws {
+        try await withTemporaryRoot { root in
+            let summary = try #require(try await Self.candidates(in: root).first)
+            let streams = Streams()
+            var error = CLIError(code: .notFound, message: "created note but could not open it")
+            error.note = NoteJSON(summary: summary)
+
+            streams.output(isJSON: true).report(error)
+
+            #expect(
+                try decoded(streams.standardOutput.text)
+                    == .object([
+                        "error": .object([
+                            "code": .string("not_found"),
+                            "message": .string("created note but could not open it"),
+                            "note": NoteJSON(summary: summary).jsonValue,
+                        ])
+                    ])
+            )
+        }
+    }
+
     private static func removalError() throws -> CLIError {
         var error = CLIError(code: .ioError, message: "could not move c.md")
         error.trashed = [

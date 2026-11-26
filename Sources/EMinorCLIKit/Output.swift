@@ -44,6 +44,9 @@ struct Output: Sendable {
         for note in error.trashed ?? [] {
             writeLine(note.trashPath)
         }
+        if let id = error.note?.id {
+            writeLine(id.description)
+        }
         writeStandardError("error: \(error.message)\n")
         for candidate in error.candidates ?? [] {
             writeStandardError(ListLine.format(candidate, timeZone: timeZone) + "\n")
@@ -70,6 +73,9 @@ struct Output: Sendable {
         }
         if let trashed = error.trashed {
             object["trashed"] = .array(trashed.map(\.jsonValue))
+        }
+        if let note = error.note {
+            object["note"] = note.jsonValue
         }
         return object
     }

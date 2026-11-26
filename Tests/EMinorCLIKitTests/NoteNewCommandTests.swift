@@ -318,3 +318,135 @@ struct NoteNewCommandTests {
         }
     }
 }
+
+#if os(macOS) || os(iOS)
+    import EMinorCoreApple
+
+    extension NoteNewCommandTests {
+        private static func withNotesAndServer(
+            respond: @escaping @Sendable (ControlCommand) -> Result<ControlResult, ControlError>,
+            _ body: (CLITestHarness, URL, ControlServerFixture) async throws -> Void
+        ) async throws {
+            try await withShortTemporaryDirectory { root in
+                let notes = root.appending(component: "notes", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+                let harness = CLITestHarness(root: root)
+                let fixture = try ControlServerFixture(
+                    harness: harness,
+                    handler: RecordingControlHandler(respond: respond)
+                )
+                try await fixture.start()
+                do {
+                    try await body(harness, notes, fixture)
+                } catch {
+                    await fixture.stop()
+                    throw error
+                }
+                await fixture.stop()
+            }
+        }
+
+        private static func arguments(_ extra: [String], notes: URL) -> [String] {
+            ["note", "new"] + extra + ["--dir", notes.path(percentEncoded: false)]
+        }
+
+        private static func opened(_ command: ControlCommand) -> Result<ControlResult, ControlError> {
+            guard case .noteOpen(let ref) = command, let id = NoteID(ref), let path = try? NotePath("untitled.md")
+            else {
+                return .failure(ControlError(code: .internal, message: "unexpected command"))
+            }
+            return .success(.noteOpened(id: id, path: path))
+        }
+
+        @Test func openCreatesTheNoteAndSendsItsFullID() async throws {
+            try await Self.withNotesAndServer(respond: Self.opened) { harness, notes, fixture in
+                let result = await harness.run(arguments: Self.arguments(["--stdin", "--open"], notes: notes))
+
+                #expect(result.exitCode == 0)
+                expectSameBytes(result.standardError, "")
+                let id = try Self.printedID(result)
+                #expect(fixture.handler.commands == [.noteOpen(ref: id)])
+                let files = try Self.noteFiles(in: notes)
+                #expect(files.count == 1)
+                #expect(harness.launches.count == 0)
+            }
+        }
+
+        @Test func openOutputEqualsThatWithoutOpen() async throws {
+            try await Self.withNotesAndServer(respond: Self.opened) { harness, notes, fixture in
+                let withOpen = await harness.run(
+                    arguments: Self.arguments(["--title", "Plan", "--open", "--json"], notes: notes)
+                )
+                let without = await harness.run(arguments: Self.arguments(["--title", "Plan", "--json"], notes: notes))
+
+                #expect(withOpen.exitCode == 0)
+                let openedObject = try #require(withOpen.decodedStandardOutput() as? [String: Any])
+                let plainObject = try #require(without.decodedStandardOutput() as? [String: Any])
+                #expect(Set(openedObject.keys) == Set(plainObject.keys))
+                #expect(openedObject["title"] as? String == "Plan")
+                #expect(openedObject["path"] as? String == "plan.md")
+                #expect(fixture.handler.commands.count == 1)
+            }
+        }
+
+        @Test func socketWithoutOpenIsAUsageError() async throws {
+            try await withShortTemporaryDirectory { root in
+                let result = await CLITestHarness(root: root).run(
+                    arguments: ["note", "new", "--socket", "/tmp/x.sock", "--dir", root.path(percentEncoded: false)]
+                )
+
+                #expect(result.exitCode == 1)
+                #expect(result.standardOutput == "")
+                #expect(result.standardError == "error: --socket needs --open\n")
+                let files = try Self.noteFiles(in: root)
+                #expect(files == [])
+            }
+        }
+
+        @Test func failedOpenPrintsTheIDThenTheErrorAndKeepsTheNote() async throws {
+            let message = "no note matches that id in the folder E Minor uses"
+            try await Self.withNotesAndServer(
+                respond: { _ in .failure(ControlError(code: .notFound, message: message)) }
+            ) { harness, notes, _ in
+                let text = await harness.run(arguments: Self.arguments(["--open"], notes: notes))
+                let json = await harness.run(arguments: Self.arguments(["--open", "--json"], notes: notes))
+
+                #expect(text.exitCode == 2)
+                let lines = text.standardOutput.split(separator: "\n").map(String.init)
+                #expect(lines.count == 1)
+                let id = try #require(lines.first)
+                #expect(NoteID(id) != nil)
+                #expect(text.standardError == "error: created note \(id) but could not open it: \(message)\n")
+                #expect(json.exitCode == 2)
+                let error = try json.errorObject()
+                #expect(error["code"] as? String == "not_found")
+                let note = try #require(error["note"] as? [String: Any])
+                #expect(note["id"] as? String != nil)
+                #expect(note["path"] as? String != nil)
+                let files = try Self.noteFiles(in: notes)
+                #expect(files.count == 2)
+            }
+        }
+
+        @Test func unreachableAppExitsThreeAndKeepsTheNote() async throws {
+            try await withShortTemporaryDirectory { root in
+                let notes = root.appending(component: "notes", directoryHint: .isDirectory)
+                try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+                let harness = CLITestHarness(root: root)
+                let socket = root.appending(component: "none.sock").path
+
+                let result = await harness.run(
+                    arguments: Self.arguments(["--open", "--socket", socket, "--json"], notes: notes)
+                )
+
+                #expect(result.exitCode == 3)
+                let error = try result.errorObject()
+                #expect(error["code"] as? String == "app_unreachable")
+                #expect(error["note"] is [String: Any])
+                let files = try Self.noteFiles(in: notes)
+                #expect(files.count == 1)
+                #expect(harness.launches.count == 0)
+            }
+        }
+    }
+#endif
