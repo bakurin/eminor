@@ -213,12 +213,12 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Sources/EMinorCore/TextOffsets.swift`
 - Create: `Tests/EMinorCoreTests/TextOffsetsTests.swift`
 
-- [ ] line starts from `LineIterator`; `utf8Offset(line:column:)` (1-based, clamped to the line and the text)
-- [ ] `utf16Offsets(forSortedUTF8Offsets:)` in one pass over the scalars; an offset inside a multi-byte scalar rounds down to its start
-- [ ] `NSRange` ↔ `Range<String.Index>` conversions (nil when out of bounds or splitting a scalar)
-- [ ] tests: ASCII, `é` (NFC and NFD), emoji (surrogate pairs), CJK, CRLF and LF, empty text, offsets past the end, a line past the last line
-- [ ] tests: round trips `NSRange` → `Range<String.Index>` → `NSRange`; ranges that split a surrogate pair give nil
-- [ ] run `swift test` — must pass before next task
+- [x] line starts from `LineIterator`; `utf8Offset(line:column:)` (1-based, clamped to the line and the text)
+- [x] `utf16Offsets(forSortedUTF8Offsets:)` in one pass over the scalars; an offset inside a multi-byte scalar rounds down to its start
+- [x] `NSRange` ↔ `Range<String.Index>` conversions (nil when out of bounds or splitting a scalar)
+- [x] tests: ASCII, `é` (NFC and NFD), emoji (surrogate pairs), CJK, CRLF and LF, empty text, offsets past the end, a line past the last line
+- [x] tests: round trips `NSRange` → `Range<String.Index>` → `NSRange`; ranges that split a surrogate pair give nil
+- [x] run `swift test` — must pass before next task
 
 ### Task 3: Style model and run flattening
 
