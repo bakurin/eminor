@@ -50,6 +50,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] frontmatter never appears in the editor and survives an edit
 - [ ] a 2 MB note shows the too-large message with a working "Show in Finder" button
 - [ ] a note that is not UTF-8 shows the unreadable message
+- [ ] each span kind looks as in the `app.md` table, in light and in dark appearance: headings, strong, emphasis, strikethrough, inline and fenced code, quotes, list and task markers, links, thematic breaks
+- [ ] headings scale down by level and are bold; markers (`#`, `**`, `>`, backticks, link brackets) stay dimmed inside headings and links
+- [ ] with the proportional font, code stays monospaced
 - [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history
 
 ## Saving

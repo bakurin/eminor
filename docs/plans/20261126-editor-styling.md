@@ -367,10 +367,10 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `App/EditorTheme.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `EditorTheme(font:size:)`: base attributes and `attributes(for: SpanKinds) -> [NSAttributedString.Key: Any]`, cached per kinds value, mapping as in Solution Overview (traits combine, `syntax` wins colour, paragraph style from `blockquote` membership only); every dictionary, the base included, sets `.font`, `.foregroundColor`, `.paragraphStyle` and the style key
-- [ ] the private style-key attribute name and the base paragraph style live here
-- [ ] checklist rows (Editor): each span kind's look in light and dark appearance; headings scale; markers dimmed inside links and headings; proportional font keeps code monospaced
-- [ ] `make app` and `make lint` pass
+- [x] `EditorTheme(font:size:)`: base attributes and `attributes(for: SpanKinds) -> [NSAttributedString.Key: Any]`, cached per kinds value, mapping as in Solution Overview (traits combine, `syntax` wins colour, paragraph style from `blockquote` membership only); every dictionary, the base included, sets `.font`, `.foregroundColor`, `.paragraphStyle` and the style key
+- [x] the private style-key attribute name and the base paragraph style live here
+- [x] checklist rows (Editor): each span kind's look in light and dark appearance; headings scale; markers dimmed inside links and headings; proportional font keeps code monospaced
+- [x] `make app` and `make lint` pass
 
 ### Task 14: Restyle the editor
 
