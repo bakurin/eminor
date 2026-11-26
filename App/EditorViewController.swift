@@ -12,18 +12,18 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let placeholderButton = NSButton()
     private let placeholderStack = NSStackView()
     private var placeholderAction: (@MainActor () -> Void)?
+    private let pipeline = StylingPipeline()
+    private var theme = EditorTheme(font: .monospaced, size: UserSettings.defaultFontSize)
+    private var textGeneration = 0
+    private var latestStyling: (styling: MarkdownStyling, generation: Int)?
+    private var appliedRevision = 0
+    private var observationTask: Task<Void, Never>?
     var revealNote: (@MainActor (NotePath) -> Void)?
     var chooseNotesFolder: (@MainActor () -> Void)?
     var requestHide: (@MainActor () -> Void)?
     var canChooseNotesFolder = false {
         didSet { render() }
     }
-    private let pipeline = StylingPipeline()
-    private var theme = EditorTheme(font: .monospaced, size: 14)
-    private var textGeneration = 0
-    private var latestStyling: (styling: MarkdownStyling, generation: Int)?
-    private var appliedRevision = 0
-    private var observationTask: Task<Void, Never>?
 
     init(session: EditorSession) {
         self.session = session
@@ -84,7 +84,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     func configure(font: EditorFont, size: Int) {
         theme = EditorTheme(font: font, size: size)
-        textView.typingAttributes = theme.baseAttributes
+        resetTypingAttributes()
         guard let storage = textView.textContentStorage?.textStorage, storage.length > 0 else {
             return
         }
@@ -136,7 +136,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.textContainerInset = NSSize(width: 12, height: 8)
         textView.drawsBackground = false
         textView.setAccessibilityLabel(String(localized: "Note text"))
-        textView.typingAttributes = theme.baseAttributes
+        resetTypingAttributes()
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(textViewWillSwitchToTextKit1),
@@ -164,7 +164,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private func apply(text: String, revision: Int, keepsSelection: Bool) {
         let selection = keepsSelection ? textView.selectedRange() : NSRange(location: 0, length: 0)
         textGeneration += 1
-        textView.typingAttributes = theme.baseAttributes
+        resetTypingAttributes()
         textView.string = text
         let length = (text as NSString).length
         let location = min(selection.location, length)
@@ -172,6 +172,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.undoManager?.removeAllActions()
         appliedRevision = revision
         applyStyling(pipeline.styleNow(text), generation: textGeneration)
+    }
+
+    private func resetTypingAttributes() {
+        textView.typingAttributes = theme.baseAttributes
     }
 
     // Writes only the runs whose style differs from what the text already carries
@@ -190,15 +194,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         else {
             return
         }
-        var current: [(range: NSRange, kinds: SpanKinds?)] = []
-        if !treatsStoredRunsAsUnknown {
-            storage.enumerateAttribute(EditorTheme.styleKey, in: NSRange(location: 0, length: storage.length)) {
-                value,
-                range,
-                _ in
-                current.append((range, (value as? NSNumber).map { SpanKinds(rawValue: $0.uint32Value) }))
-            }
-        }
+        let current = treatsStoredRunsAsUnknown ? [] : storedRuns(in: storage)
         let changes = StyleRuns.differences(current: current, target: styling.runs)
         if !changes.isEmpty {
             contentStorage.performEditingTransaction {
@@ -212,6 +208,17 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.typingAttributes = theme.attributes(
             for: StylingApplication.typingKinds(runs: styling.runs, caret: textView.selectedRange().location)
         )
+    }
+
+    private func storedRuns(in storage: NSTextStorage) -> [(range: NSRange, kinds: SpanKinds?)] {
+        var runs: [(range: NSRange, kinds: SpanKinds?)] = []
+        storage.enumerateAttribute(EditorTheme.styleKey, in: NSRange(location: 0, length: storage.length)) {
+            value,
+            range,
+            _ in
+            runs.append((range, (value as? NSNumber).map { SpanKinds(rawValue: $0.uint32Value) }))
+        }
+        return runs
     }
 
     // A parse that has not landed yet leaves the styling older than the text; styling synchronously makes the

@@ -6,9 +6,10 @@ final class EditorTheme {
     // Stored with every run so a restyle can tell which runs already carry their style
     static let styleKey = NSAttributedString.Key("app.eminor.styleKinds")
 
-    private static let headingScales: [(SpanKinds, CGFloat)] = [
+    private static let headingScales: [(kinds: SpanKinds, scale: CGFloat)] = [
         (.heading1, 1.6), (.heading2, 1.4), (.heading3, 1.25), (.heading4, 1.15), (.heading5, 1.08), (.heading6, 1.0),
     ]
+    private static let codeKinds: SpanKinds = [.inlineCode, .codeBlock]
     private static let blockquoteIndent: CGFloat = 16
 
     let baseAttributes: [NSAttributedString.Key: Any]
@@ -49,15 +50,16 @@ final class EditorTheme {
         if kinds.contains(.strikethrough) {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         }
-        if !kinds.isDisjoint(with: [.inlineCode, .codeBlock]) {
+        if !kinds.isDisjoint(with: Self.codeKinds) {
             attributes[.backgroundColor] = NSColor.quaternarySystemFill
         }
         return attributes
     }
 
     private func font(for kinds: SpanKinds) -> NSFont {
-        let isCode = kinds.contains(.inlineCode) || kinds.contains(.codeBlock)
-        let scale = Self.headingScales.first { kinds.contains($0.0) }?.1 ?? 1.0
+        let isCode = !kinds.isDisjoint(with: Self.codeKinds)
+        let heading = Self.headingScales.first { kinds.contains($0.kinds) }
+        let scale = heading?.scale ?? 1.0
         let size = pointSize * scale
         let base: NSFont =
             isCode
@@ -65,7 +67,7 @@ final class EditorTheme {
             : Self.textFont(editorFont: editorFont, size: size)
 
         var traits: NSFontDescriptor.SymbolicTraits = []
-        if Self.headingScales.contains(where: { kinds.contains($0.0) }) || kinds.contains(.strong) {
+        if heading != nil || kinds.contains(.strong) {
             traits.insert(.bold)
         }
         if kinds.contains(.emphasis) {

@@ -114,7 +114,8 @@ public struct UserSettings: Equatable, Sendable {
         }
         return shortcut
     }()
-    private static let defaultFontSize = 14
+    /// The editor font size in points when the config sets none.
+    public static let defaultFontSize = 14
 }
 
 // The per-key rules, shared with editing a document so reading and writing cannot disagree

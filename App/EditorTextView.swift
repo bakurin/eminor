@@ -9,7 +9,7 @@ final class EditorTextView: NSTextView {
     var openLink: (@MainActor (LinkSpan) -> Void)?
 
     override func mouseDown(with event: NSEvent) {
-        let click = ClickEvent(clickCount: event.clickCount, modifiers: Self.modifiers(of: event))
+        let click = ClickEvent(clickCount: event.clickCount, modifiers: Set(event.modifierFlags))
         let point = convert(event.locationInWindow, from: nil)
         guard !hasMarkedText(), EditorClick.canAct(click), let index = characterIndex(at: point),
             click.modifiers == [.command] || EditorClick.mayContainCheckbox(line: line(containing: index)),
@@ -35,24 +35,6 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    private static func modifiers(of event: NSEvent) -> Set<Shortcut.Modifier> {
-        var result: Set<Shortcut.Modifier> = []
-        let flags = event.modifierFlags
-        if flags.contains(.control) {
-            result.insert(.control)
-        }
-        if flags.contains(.option) {
-            result.insert(.option)
-        }
-        if flags.contains(.shift) {
-            result.insert(.shift)
-        }
-        if flags.contains(.command) {
-            result.insert(.command)
-        }
-        return result
-    }
-
     private func line(containing index: Int) -> String {
         let text = string as NSString
         return text.substring(with: text.lineRange(for: NSRange(location: index, length: 0)))
@@ -65,28 +47,43 @@ final class EditorTextView: NSTextView {
             super.mouseDown(with: event)
             return
         }
-        let start = convert(event.locationInWindow, from: nil)
         // A reload that replaces the text during the click invalidates the checkbox that was hit
         let textAtMouseDown = string
-        let mask: NSEvent.EventTypeMask = [.leftMouseUp, .leftMouseDragged]
-        while let next = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: false)
-        {
-            let point = convert(next.locationInWindow, from: nil)
-            if next.type == .leftMouseDragged {
-                guard EditorClick.isJitter(dx: point.x - start.x, dy: point.y - start.y) else {
-                    super.mouseDown(with: event)
-                    return
-                }
-                _ = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: true)
-                continue
-            }
-            _ = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: true)
+        switch waitForRelease(in: window, from: convert(event.locationInWindow, from: nil)) {
+        case .drag:
+            super.mouseDown(with: event)
+        case nil:
+            break
+        case .release(let point):
             let released = characterIndex(at: point).flatMap { styling.checkbox(at: $0) }
             if string == textAtMouseDown, EditorClick.mouseUp(tracking: checkbox, checkbox: released) {
                 toggle(checkbox)
             }
-            return
         }
+    }
+
+    private enum Tracked {
+        case drag
+        case release(NSPoint)
+    }
+
+    // A drag beyond the click tolerance stays in the queue for the text view's own handling
+    private func waitForRelease(in window: NSWindow, from start: NSPoint) -> Tracked? {
+        let mask: NSEvent.EventTypeMask = [.leftMouseUp, .leftMouseDragged]
+        while let next = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: false)
+        {
+            let point = convert(next.locationInWindow, from: nil)
+            if next.type == .leftMouseDragged,
+                !EditorClick.isJitter(dx: point.x - start.x, dy: point.y - start.y)
+            {
+                return .drag
+            }
+            _ = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: true)
+            if next.type == .leftMouseUp {
+                return .release(point)
+            }
+        }
+        return nil
     }
 
     private func toggle(_ checkbox: TaskCheckbox) {
