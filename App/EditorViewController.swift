@@ -5,7 +5,7 @@ import EMinorCore
 @MainActor
 final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let session: EditorSession
-    private let textView = NSTextView(usingTextLayoutManager: true)
+    private let textView = EditorTextView(usingTextLayoutManager: true)
     private let scrollView = NSScrollView()
     private let bannerView = BannerView()
     private let placeholderLabel = NSTextField(wrappingLabelWithString: "")
@@ -21,6 +21,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let pipeline = StylingPipeline()
     private var theme = EditorTheme(font: .monospaced, size: 14)
     private var textGeneration = 0
+    private var latestStyling: (styling: MarkdownStyling, generation: Int)?
     private var appliedRevision = 0
     private var observationTask: Task<Void, Never>?
 
@@ -65,6 +66,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         pipeline.onStyled = { [weak self] styling, generation in
             self?.applyStyling(styling, generation: generation)
         }
+        textView.stylingForClick = { [weak self] in self?.stylingMatchingText() }
+        textView.openLink = { [weak self] link in self?.open(link) }
         session.onReload = { [weak self] text, revision, keepsSelection in
             self?.apply(text: text, revision: revision, keepsSelection: keepsSelection)
         }
@@ -173,7 +176,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     // Writes only the runs whose style differs from what the text already carries
     private func applyStyling(_ styling: MarkdownStyling, generation: Int, treatsStoredRunsAsUnknown: Bool = false) {
-        guard generation == textGeneration, !textView.hasMarkedText(),
+        guard generation == textGeneration else {
+            return
+        }
+        latestStyling = (styling, generation)
+        guard !textView.hasMarkedText(),
             let contentStorage = textView.textContentStorage, let storage = contentStorage.textStorage
         else {
             return
@@ -205,6 +212,30 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         let caret = textView.selectedRange().location
         let precedingRun = caret > 0 ? styling.runs.first { NSLocationInRange(caret - 1, $0.range) } : nil
         textView.typingAttributes = theme.attributes(for: precedingRun?.kinds ?? [])
+    }
+
+    // A parse that has not landed yet leaves the styling older than the text; styling synchronously makes the
+    // click act on what the user sees
+    private func stylingMatchingText() -> MarkdownStyling {
+        if let latestStyling, latestStyling.generation == textGeneration {
+            return latestStyling.styling
+        }
+        let styling = pipeline.styleNow(textView.string)
+        applyStyling(styling, generation: textGeneration)
+        return styling
+    }
+
+    private func open(_ link: LinkSpan) {
+        Task { [session] in
+            switch await session.openLink(link.destination) {
+            case .external(let url):
+                NSWorkspace.shared.open(url)
+            case .unavailable:
+                NSSound.beep()
+            case .opened, .ignored:
+                break
+            }
+        }
     }
 
     @objc private func textViewWillSwitchToTextKit1(_ notification: Notification) {

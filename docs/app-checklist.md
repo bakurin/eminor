@@ -60,6 +60,16 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a 1 MiB note opens styled and types without visible lag (a debug build can lag on pathologically dense inline markup; judge in a release build)
 - [ ] switching notes never flashes unstyled text; text is readable in dark appearance
 - [ ] in a debug build, opening, typing, clicking checkboxes and `⌘`-clicking never trigger the TextKit 1 assertion
+- [ ] clicking `[ ]` checks it and the change is autosaved; clicking the right half of `]` toggles; clicking just left of `[` or past the line end does not
+- [ ] with Caps Lock on, a click on a checkbox still toggles
+- [ ] typing then toggling, `⌘Z` undoes only the toggle; toggling then typing, `⌘Z` undoes only the typing
+- [ ] drag-selecting from a checkbox selects text; a tiny pointer jitter while clicking still toggles
+- [ ] double-clicking a checkbox toggles it once and selects the word
+- [ ] clicking a checkbox while composing Japanese text commits or cancels the composition and does not toggle
+- [ ] a plain click on a link moves the caret
+- [ ] `⌘`-click opens an https link and a `mailto:` link in their default apps
+- [ ] `⌘`-click on a relative note link opens that note after saving the current edits; on a missing note it beeps
+- [ ] `⌘`-click does nothing on a `file:` link, an `#anchor` link or an image
 
 ## Saving
 
