@@ -98,6 +98,21 @@
 
         // MARK: Public API
 
+        /// Follows a link destination written in the open note.
+        ///
+        /// A link to another note opens it after saving the current text; a link to the open note changes nothing.
+        /// Leave failures also show the session's banner.
+        public func openLink(_ destination: String) async -> LinkOutcome {
+            switch LinkTarget.resolve(destination: destination, from: note?.loaded?.path) {
+            case .external(let url):
+                return .external(url)
+            case .ignored:
+                return .ignored
+            case .note(let path):
+                return await enqueue { await self.openLinkedNoteStep(path) }.value
+            }
+        }
+
         /// Leaves the open note, scans the folder, then opens the folder's last note or a new one. `nil` means no
         /// usable folder.
         ///
@@ -327,6 +342,25 @@
                 target = .placeholder(.unreadable(path))
             }
             return await switchNote(to: target, in: store).mapError { .leave($0) }
+        }
+
+        private func openLinkedNoteStep(_ linked: NotePath) async -> LinkOutcome {
+            guard let store else {
+                return .unavailable
+            }
+            let path: NotePath
+            do throws(StoreError) {
+                // Resolving by path needs no rescan; a missing file stays missing
+                path = try await store.resolve(linked.description)
+            } catch {
+                return .unavailable
+            }
+            switch await openStep(path, classifyingFailuresAsUnreadable: false) {
+            case .success:
+                return .opened
+            case .failure:
+                return .unavailable
+            }
         }
 
         private func openRefStep(_ ref: String) async -> Result<OpenedNote, OpenError> {

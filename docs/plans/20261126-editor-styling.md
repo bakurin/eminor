@@ -330,11 +330,11 @@ public enum EditorClick: Equatable, Sendable {
 - Modify: `Sources/EMinorAppCore/EditorSession.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorSessionLinkTests.swift`
 
-- [ ] `openLink(_:)`: resolve with the open note's path; `.external` and `.ignored` returned without touching the session; `.note` runs on the operation chain: no store → `.unavailable`; canonicalise through `store.resolve(path.description)` without a rescan (any `StoreError`: not found, invalid path, I/O → `.unavailable`), then `openStep(_:classifyingFailuresAsUnreadable: false)`; a refused leave → `.unavailable`
-- [ ] tests: link to an existing note opens it and saves the current edits first; link to the open note itself, spelled exactly as its path, reloads nothing and returns `.opened`
-- [ ] tests: a dirty open note whose file name was created in NFC with POSIX `open` (Foundation would store it NFD) and a link to it spelled in NFD; and, on a case-insensitive volume (`.enabled(if: !isTemporaryVolumeCaseSensitive)`), a link in another case → `.opened`, the editor text unchanged, no conflict note on disk. The link's spelling must differ from the on-disk name, or the test passes without the canonicalisation
-- [ ] tests: missing target → `.unavailable` with the current note still open, no `.unreadable` placeholder and no rescan (the index revision is unchanged); ignored destination → `.ignored`; external URL leaves the session untouched; no notes folder → `.unavailable`; leave refused (deleted elsewhere with a failing write) → `.unavailable` and the existing banner
-- [ ] run `swift test` — must pass before next task
+- [x] `openLink(_:)`: resolve with the open note's path; `.external` and `.ignored` returned without touching the session; `.note` runs on the operation chain: no store → `.unavailable`; canonicalise through `store.resolve(path.description)` without a rescan (any `StoreError`: not found, invalid path, I/O → `.unavailable`), then `openStep(_:classifyingFailuresAsUnreadable: false)`; a refused leave → `.unavailable`
+- [x] tests: link to an existing note opens it and saves the current edits first; link to the open note itself, spelled exactly as its path, reloads nothing and returns `.opened`
+- [x] tests: a dirty open note whose file name was created in NFC with POSIX `open` (Foundation would store it NFD) and a link to it spelled in NFD; and, on a case-insensitive volume (`.enabled(if: !isTemporaryVolumeCaseSensitive)`), a link in another case → `.opened`, the editor text unchanged, no conflict note on disk. The link's spelling must differ from the on-disk name, or the test passes without the canonicalisation
+- [x] tests: missing target → `.unavailable` with the current note still open, no `.unreadable` placeholder and no rescan (the index revision is unchanged); ignored destination → `.ignored`; external URL leaves the session untouched; no notes folder → `.unavailable`; leave refused (deleted elsewhere with a failing write) → `.unavailable` and the existing banner
+- [x] run `swift test` — must pass before next task
 
 ### Task 11: `StylingPipeline`
 
