@@ -191,13 +191,19 @@ struct Frontmatter: Sendable {
         }
     }
 
+    /// Writes `value` as the `conflict-of` field, replacing the one present; an empty value leaves the field empty.
+    mutating func setConflictOf(_ value: String) {
+        writeField(Self.conflictOfKey, value: value)
+    }
+
     private static let delimiter = "---"
     private static let knownKeyOrder = [idKey, createdKey, updatedKey, tagsKey]
     private static let forbiddenKeyStarts: Set<UInt8> = Set("#-'\"[{".utf8)
 
     /// Replaces the field's lines with a single `name: value` line, inserting the field when it is missing.
     private mutating func writeField(_ name: String, value: String) {
-        let field = Entry.field(name: name, lines: [Line("\(name): \(value)", ending: lineEnding)])
+        let text = value.isEmpty ? "\(name):" : "\(name): \(value)"
+        let field = Entry.field(name: name, lines: [Line(text, ending: lineEnding)])
         if let index = entries.firstIndex(where: { $0.fieldName == name }) {
             entries[index] = field
         } else {

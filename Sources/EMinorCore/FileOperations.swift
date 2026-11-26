@@ -104,8 +104,19 @@ struct FileOperations: Sendable {
 
     // MARK: Reading
 
-    func read(_ path: NotePath) throws(StoreError) -> Data? {
+    // The size is checked before the bytes are read, so a huge file never lands in memory
+    func read(_ path: NotePath, maximumSize: Int? = nil) throws(StoreError) -> Data? {
         try fileAccess.coordinateReading(at: url(for: path)) { (coordinatedURL) throws(StoreError) -> Data? in
+            if let maximumSize, try Self.size(of: coordinatedURL) > maximumSize {
+                throw .tooLarge(path)
+            }
+            return try contents(of: coordinatedURL)
+        }
+    }
+
+    // Coordinated as a write, so other apps save their pending edits before the bytes are read
+    func readFlushingWriters(_ path: NotePath) throws(StoreError) -> Data? {
+        try fileAccess.coordinateWriting(at: url(for: path)) { (coordinatedURL) throws(StoreError) -> Data? in
             try contents(of: coordinatedURL)
         }
     }
@@ -127,6 +138,24 @@ struct FileOperations: Sendable {
                 throw .conflict(path)
             }
             try replace(coordinatedURL, with: data)
+        }
+    }
+
+    // Removes the note at `path` in one coordinated write, and only while its bytes satisfy `isRemovable`. Returns
+    // whether it removed the file; a missing file is left as it is
+    func remove(_ path: NotePath, ifContents isRemovable: (Data) -> Bool) throws(StoreError) -> Bool {
+        try fileAccess.coordinateWriting(at: url(for: path)) { (coordinatedURL) throws(StoreError) -> Bool in
+            guard let current = try contents(of: coordinatedURL), isRemovable(current) else {
+                return false
+            }
+            do {
+                try FileManager.default.removeItem(at: coordinatedURL)
+            } catch  where Self.isMissingFile(error) {
+                return false
+            } catch {
+                throw .io(coordinatedURL, reason: "remove file")
+            }
+            return true
         }
     }
 
@@ -263,6 +292,18 @@ struct FileOperations: Sendable {
             return itemAttributes[.type] as? FileAttributeType
         } catch  where Self.isMissingFile(error) {
             return nil
+        } catch {
+            throw .io(url, reason: "read file attributes")
+        }
+    }
+
+    // A missing file has no size to exceed a limit; reading it reports it as missing
+    private static func size(of url: URL) throws(StoreError) -> Int {
+        do {
+            let itemAttributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            return (itemAttributes[.size] as? NSNumber)?.intValue ?? 0
+        } catch  where Self.isMissingFile(error) {
+            return 0
         } catch {
             throw .io(url, reason: "read file attributes")
         }

@@ -16,6 +16,7 @@ struct StoreErrorTests {
             (.unknownRef("4a77"), "not_found"),
             (.ambiguousRef("4a77", candidates: [path]), "ambiguous"),
             (.frontmatterInvalid(path), "frontmatter_invalid"),
+            (.tooLarge(path), "invalid_argument"),
         ]
     }
 

@@ -8,7 +8,7 @@ import Foundation
 /// carry the name as spelled on disk. Symbolic links inside the root are never followed.
 public actor FolderStore {
     // A concrete type, so the generator can be passed `inout` to generic functions; an existential cannot be
-    private struct StoredGenerator: RandomNumberGenerator, Sendable {
+    struct StoredGenerator: RandomNumberGenerator, Sendable {
         var base: any RandomNumberGenerator & Sendable
 
         mutating func next() -> UInt64 {
@@ -20,10 +20,10 @@ public actor FolderStore {
 
     let operations: FileOperations
     let scanner: FolderScanner
-    private let now: @Sendable () -> Date
-    private let timeZone: @Sendable () -> TimeZone
-    private var random: StoredGenerator
-    private var index = NoteIndex()
+    let now: @Sendable () -> Date
+    let timeZone: @Sendable () -> TimeZone
+    var random: StoredGenerator
+    var index = NoteIndex()
 
     /// Creates a store for the notes folder at `root`; symbolic links in `root` itself are resolved once, here.
     ///
@@ -119,24 +119,29 @@ public actor FolderStore {
 
     /// Reads the note at `path` for editing. The index is not changed.
     ///
+    /// - Parameter maximumSize: The largest file size in bytes to read; `nil` reads any size.
     /// - Throws: `StoreError.notFound` when no note file exists at `path` (a symbolic link is not a note file);
-    ///   `StoreError.invalidPath` when a folder in `path` is a symbolic link; `StoreError.invalidEncoding` when the
-    ///   file is not valid UTF-8; `StoreError.io` when it cannot be read.
-    public func load(_ path: NotePath) throws(StoreError) -> LoadedNote {
+    ///   `StoreError.invalidPath` when a folder in `path` is a symbolic link; `StoreError.tooLarge` when the file
+    ///   exceeds `maximumSize`; `StoreError.invalidEncoding` when the file is not valid UTF-8; `StoreError.io` when
+    ///   it cannot be read.
+    public func load(_ path: NotePath, maximumSize: Int? = nil) throws(StoreError) -> LoadedNote {
         let diskPath = try existingNotePath(path)
-        guard let data = try operations.read(diskPath), let attributes = try operations.attributes(of: diskPath) else {
-            throw .notFound(path)
+        let (data, attributes) = try readFile(at: diskPath, maximumSize: maximumSize)
+        return try loadedNote(at: diskPath, data: data, attributes: attributes)
+    }
+
+    /// Reads the file of a note loaded earlier and returns it as it is now on disk, or `nil` when its content is
+    /// unchanged. The index is not changed.
+    ///
+    /// - Parameter maximumSize: The largest file size in bytes to read; `nil` reads any size.
+    /// - Throws: `StoreError.notFound` when the file is gone; otherwise the errors of `load(_:maximumSize:)`.
+    public func changedVersion(of note: LoadedNote, maximumSize: Int? = nil) throws(StoreError) -> LoadedNote? {
+        let diskPath = try existingNotePath(note.path)
+        let (data, attributes) = try readFile(at: diskPath, maximumSize: maximumSize)
+        guard data != note.loadedBytes else {
+            return nil
         }
-        guard let text = String(validating: data, as: UTF8.self) else {
-            throw .invalidEncoding(diskPath)
-        }
-        let document = NoteDocument(text: text)
-        return LoadedNote(
-            path: diskPath,
-            document: document,
-            loadedBytes: data,
-            effectiveCreated: attributes.effectiveCreated(frontmatter: document.metadata.created)
-        )
+        return try loadedNote(at: diskPath, data: data, attributes: attributes)
     }
 
     /// Writes an edited note and updates the index.
@@ -283,10 +288,43 @@ public actor FolderStore {
         return folder.appending(component: filename, directoryHint: .notDirectory)
     }
 
+    /// Removes a note that holds no text, only while the file still has the bytes it was read with.
+    ///
+    /// The file is read inside one coordinated write, with other apps' pending edits flushed, and removed only when
+    /// its bytes equal the note's `loadedBytes` and its body is empty after trimming whitespace. A file another
+    /// writer changed, one whose bytes were never empty, and one that is gone are left alone. The removal is
+    /// permanent and other file presenters are not told about it, so it is meant for a note created moments ago.
+    ///
+    /// - Returns: Whether the file was removed. The note then leaves the index.
+    /// - Throws: `StoreError.invalidPath` when a folder in the note's path is a symbolic link; `StoreError.io` when
+    ///   the file cannot be read or removed.
+    public func discardIfEmpty(_ note: LoadedNote) throws(StoreError) -> Bool {
+        let diskPath: NotePath
+        do throws(StoreError) {
+            diskPath = try existingNotePath(note.path)
+        } catch .notFound {
+            return false
+        }
+        guard diskPath == note.path else {
+            return false
+        }
+        let loadedBytes = note.loadedBytes
+        let hasRemoved = try operations.remove(note.path) { current in
+            guard current == loadedBytes, let text = String(validating: current, as: UTF8.self) else {
+                return false
+            }
+            return NoteDocument(text: text).body.allSatisfy(\.isWhitespace)
+        }
+        if hasRemoved {
+            index.remove(note.path)
+        }
+        return hasRemoved
+    }
+
     // MARK: Private helpers
 
     // The indexed paths that stand for the note saved at `path` with `id`
-    private func replacedPaths(savingAt path: NotePath, id: NoteID?) throws(StoreError) -> [NotePath] {
+    func replacedPaths(savingAt path: NotePath, id: NoteID?) throws(StoreError) -> [NotePath] {
         // A file renamed by another app, even only in case, is not written under its new name
         guard try existingNotePath(path) == path else {
             throw .notFound(path)
@@ -301,7 +339,7 @@ public actor FolderStore {
 
     // Writes `document` over the file `note` was read from and indexes it as the file the index knew under
     // `replacedPaths`
-    private func write(
+    func write(
         _ document: NoteDocument,
         of note: LoadedNote,
         replacing replacedPaths: [NotePath]
@@ -328,7 +366,7 @@ public actor FolderStore {
     }
 
     // Expects an edited note
-    private func preparedForSave(_ note: LoadedNote, replacing replacedPaths: [NotePath]) -> NoteDocument {
+    func preparedForSave(_ note: LoadedNote, replacing replacedPaths: [NotePath]) -> NoteDocument {
         var document = note.document
         if case .invalid = document.frontmatterState {
             return document
@@ -348,7 +386,7 @@ public actor FolderStore {
     // Whether saving `document` at `path` gives it a new id: it has none, or another file owns it. Ownership is
     // decided now, not when the note was loaded, so a copy whose owner is gone by now keeps the id. An owner among
     // `replacedPaths` is this note under an old name
-    private func savingAssignsNewID(
+    func savingAssignsNewID(
         _ document: NoteDocument,
         at path: NotePath,
         replacing replacedPaths: [NotePath]
@@ -399,6 +437,29 @@ public actor FolderStore {
             throw .notFound(path)
         }
         return diskPath
+    }
+
+    private func readFile(at path: NotePath, maximumSize: Int?) throws(StoreError) -> (Data, FileAttributes) {
+        guard let data = try operations.read(path, maximumSize: maximumSize),
+            let attributes = try operations.attributes(of: path)
+        else {
+            throw .notFound(path)
+        }
+        return (data, attributes)
+    }
+
+    private func loadedNote(at path: NotePath, data: Data, attributes: FileAttributes) throws(StoreError) -> LoadedNote
+    {
+        guard let text = String(validating: data, as: UTF8.self) else {
+            throw .invalidEncoding(path)
+        }
+        let document = NoteDocument(text: text)
+        return LoadedNote(
+            path: path,
+            document: document,
+            loadedBytes: data,
+            effectiveCreated: attributes.effectiveCreated(frontmatter: document.metadata.created)
+        )
     }
 
     private func canonical(_ path: NotePath) throws(StoreError) -> NotePath {

@@ -197,6 +197,20 @@ public struct NoteDocument: Sendable {
         head = .valid(frontmatter)
     }
 
+    // A copy to keep next to the original: a new `id`, a `created` when it has none and `conflict-of` naming the
+    // original's `id`, empty when the original has none
+    func markedAsConflictCopy(newID: NoteID, conflictOf: NoteID?, created: Date) throws(NoteEditError) -> NoteDocument {
+        var frontmatter = try editableFrontmatter()
+        frontmatter.setID(newID)
+        if frontmatter.created == nil {
+            frontmatter.setCreated(created)
+        }
+        frontmatter.setConflictOf(conflictOf?.description ?? "")
+        var copy = self
+        copy.head = .valid(frontmatter)
+        return copy
+    }
+
     /// The note file's text.
     ///
     /// A note without frontmatter whose body would read back as frontmatter, or as starting with a byte-order mark

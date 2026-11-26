@@ -27,6 +27,7 @@ struct CLIErrorTests {
         .unknownRef("4a77"),
         .ambiguousRef("4a77", candidates: [path]),
         .frontmatterInvalid(path),
+        .tooLarge(path),
     ]
 
     private static let configErrors: [ConfigError] = [

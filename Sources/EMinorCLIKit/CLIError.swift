@@ -89,6 +89,11 @@ struct CLIError: Error, Equatable {
                 message: "\(path) is not valid UTF-8 text, so it cannot be read or changed; "
                     + "convert it to UTF-8 in another editor"
             )
+        case .tooLarge(let path):
+            self.init(
+                code: .invalidArgument,
+                message: "\(path) is too large to open here; edit it in another editor"
+            )
         case .io(let url, let reason):
             self.init(
                 code: .ioError,

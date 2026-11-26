@@ -22,11 +22,13 @@ public enum StoreError: Error, Equatable, Sendable {
     case ambiguousRef(String, candidates: [NotePath])
     /// The note's frontmatter cannot be parsed, so the operation cannot edit its metadata.
     case frontmatterInvalid(NotePath)
+    /// The file is larger than the size limit the caller asked for.
+    case tooLarge(NotePath)
 
     /// The stable error code from the CLI and control protocol specs.
     public var code: String {
         switch self {
-        case .invalidPath:
+        case .invalidPath, .tooLarge:
             "invalid_argument"
         case .notFound, .unknownRef:
             "not_found"
