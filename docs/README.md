@@ -10,7 +10,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/file-format.md](spec/file-format.md) | On-disk format v1: folders, filenames, frontmatter, identity | Draft v1 |
 | [spec/cli.md](spec/cli.md) | `eminor` command reference, refs, output, exit codes, config | Draft v1 |
 | [spec/control-protocol.md](spec/control-protocol.md) | Unix socket protocol between the CLI (or any client) and the app | Draft v1 |
-| [spec/app.md](spec/app.md) | Mac app behaviour: panel, hotkey, menu bar, switcher, editor, saving | Draft v1; skeleton implemented (switcher, editor styling and Settings pending) |
+| [spec/app.md](spec/app.md) | Mac app behaviour: panel, hotkey, menu bar, switcher, editor, saving | Draft v1; skeleton and editor styling implemented (switcher and Settings pending) |
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |
 | [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1 |
 | [app-checklist.md](app-checklist.md) | Manual checklist that verifies the app's UI | Draft |
@@ -19,7 +19,7 @@ Each spec ends with **Open questions** to settle before its implementation is pl
 
 ## Building and running
 
-The app skeleton is implemented (`App/`, `Sources/EMinorAppCore`); `xcodegen generate` and `xcodebuild -scheme EMinor build` build it, see the repository [README](../README.md#building-and-running-the-app). The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#using-the-cli) shows how to build a release binary and set the notes folder. [architecture.md](architecture.md#cli) describes how a CLI command runs.
+The app skeleton and editor styling are implemented (`App/`, `Sources/EMinorAppCore`); `xcodegen generate` and `xcodebuild -scheme EMinor build` build it, see the repository [README](../README.md#building-and-running-the-app). The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#using-the-cli) shows how to build a release binary and set the notes folder. [architecture.md](architecture.md#cli) describes how a CLI command runs.
 
 ## Process
 

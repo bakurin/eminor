@@ -410,11 +410,11 @@ public enum EditorClick: Equatable, Sendable {
 
 ### Task 17: [Final] Update documentation
 
-- [ ] `docs/README.md`: `app.md` status (editor styling implemented; switcher and Settings pending)
-- [ ] `docs/architecture.md` "Built so far": `MarkdownStyler`, `TextOffsets`, `StylingPipeline`, `LinkTarget`, `EditorClick`, editor styling
-- [ ] repository `README.md`: mention styled editing, checkboxes and `⌘`-click links if it lists app features
-- [ ] `AGENTS.md`: `TextOffsets` as the one String ↔ UTF-16 helper; `NSTextView.string` is bridged UTF-16, so core text work makes a native UTF-8 copy first; never touch `NSTextView.layoutManager` (TextKit 1 fallback); the styler testing pattern (`(kind, substring)` pairs, parser characterization tests, seeded robustness test); `GatedStyler`; `make project` copying `Package.resolved`
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/README.md`: `app.md` status (editor styling implemented; switcher and Settings pending)
+- [x] `docs/architecture.md` "Built so far": `MarkdownStyler`, `TextOffsets`, `StylingPipeline`, `LinkTarget`, `EditorClick`, editor styling
+- [x] repository `README.md`: mention styled editing, checkboxes and `⌘`-click links if it lists app features
+- [x] `AGENTS.md`: `TextOffsets` as the one String ↔ UTF-16 helper; `NSTextView.string` is bridged UTF-16, so core text work makes a native UTF-8 copy first; never touch `NSTextView.layoutManager` (TextKit 1 fallback); the styler testing pattern (`(kind, substring)` pairs, parser characterization tests, seeded robustness test); `GatedStyler`; `make project` copying `Package.resolved`
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator at completion)
 
 ## Post-Completion
 

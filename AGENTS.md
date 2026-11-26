@@ -85,6 +85,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - `EMinorCore` never looks up the home directory or reads environment variables; callers pass `homeDirectory` in, so tests choose where files live and environment overrides stay in the CLI
 - Split text into lines only with `LineIterator` (`Line.swift`): it keeps each line's terminator and treats only LF and CRLF as breaks. Do not use `split(separator:)` or `components(separatedBy:)` for lines
 - Letter/number checks for tags and slugs go through `CharacterClass`, never `Character.isLetter` / `isNumber` directly
+- `TextOffsets` is the one helper that converts between `String` indices, UTF-8 offsets and UTF-16 offsets. `NSTextView.string` is a bridged UTF-16 string, so core text work (styling, checkbox toggling) first makes a native UTF-8 copy of it
 
 ### Errors
 
@@ -119,6 +120,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - Logic that decides what the app does (saving, conflicts, leaving a note, menu content, hotkey mapping) goes in `EMinorAppCore` and is unit tested with `swift test`. `App/` is a thin shell that draws views, forwards events and owns every `String(localized:)` string; `EMinorAppCore` returns typed values such as `AppWarning` and `Banner`. `swift build` does not compile `App/`; it needs `xcodegen generate` and `xcodebuild`
 - UI code never touches the file system directly; it goes through the store
+- Never touch `NSTextView.layoutManager`: it silently switches the view to TextKit 1. Styling writes attributes through `textStorage` only
 - User-facing strings use `String(localized:)`, English only for now
 - Respect system settings: light/dark appearance, Reduce Motion, accessibility labels on controls without text
 
@@ -128,6 +130,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Target macOS 26+, Swift 6 language mode with strict concurrency
 - Swift package (`Package.swift`): `swift build`, `swift test`; `swift run eminor …` runs the CLI
 - App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
+- `make project` copies `Package.resolved` into the generated Xcode project so `xcodebuild` builds against the same dependency versions (D42)
 - Local signing only, no paid developer account
 - Every target in `Package.swift` sets `.treatAllWarnings(as: .error)`; any compiler warning fails the build
 - Before considering a change done: `swift build`, `swift test` and the format lint pass, and the app builds when app code changed
@@ -144,6 +147,8 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
 - File system tests run against temporary directories, never against the real config or notes folder. Use `withTemporaryRoot { root in … }` from `EMinorTestSupport`: it gives each test its own symlink-resolved directory and removes it afterwards
+- Styler tests assert `(kind, substring)` pairs, so they read as the source text rather than as offsets. `MarkdownParserCharacterizationTests` pins `swift-markdown`'s behaviour that the styler relies on, so a parser update that changes it fails there first. `MarkdownStylerRobustnessTests` runs the styler on seeded random input and checks its invariants
+- `StylingPipeline` tests inject `GatedStyler` (`TestSupport.swift`), a styler fake that holds the next call with `holdNext()` so a test controls when a parse finishes; the suite is `.serialized` for the same reason as `GatedFileAccess`
 - `EditorSession` and `AppControlHandler` tests (`EMinorAppCoreTests`) drive autosave with `ManualClock` and never sleep. A store call that must stay in flight is held with `GatedFileAccess` (`TestSupport.swift`); suites that use it are `.serialized` because a blocked call holds a cooperative thread. Tests wait for the session's operation chain with `waitUntilIdle`. `WriteHookFileAccess` runs a hook around a write, `FakePanel` is the `PanelControlling` fake and `InMemoryUIState` the `UIStateStoring` fake
 - File coordination is checked with `RecordingFileAccess`, a `FileAccessCoordinating` fake that records every coordinated read, write and move and can run a hook inside the block to act as another writer. Fakes shared across threads guard their state with `Mutex` from `Synchronization`, not `@unchecked Sendable`
 - Tests that bind a Unix socket run inside `withShortTemporaryDirectory` (`EMinorTestSupport`), which creates the directory under `/tmp`: a socket path is limited to about 100 bytes, which the system temporary folder usually exceeds
