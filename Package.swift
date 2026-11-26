@@ -49,6 +49,7 @@ let package = Package(
         ),
         .target(
             name: "EMinorTestSupport",
+            dependencies: ["EMinorCore"],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]
