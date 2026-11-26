@@ -1,0 +1,41 @@
+name: EMinor
+options:
+  bundleIdPrefix: app.eminor
+  deploymentTarget:
+    macOS: "26.0"
+packages:
+  EMinor:
+    path: .
+targets:
+  EMinor:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: EMinor
+        product: EMinorCore
+      - package: EMinor
+        product: EMinorCoreApple
+      - package: EMinor
+        product: EMinorAppCore
+    settings:
+      base:
+        PRODUCT_NAME: EMinor
+        PRODUCT_BUNDLE_IDENTIFIER: app.eminor.EMinor
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        MACOSX_DEPLOYMENT_TARGET: "26.0"
+        SWIFT_VERSION: "6"
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+        GCC_TREAT_WARNINGS_AS_ERRORS: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_APPROACHABLE_CONCURRENCY: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: E Minor
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_USER_SCRIPT_SANDBOXING: YES

@@ -1,0 +1,48 @@
+import EMinorAppCore
+import EMinorCore
+import SwiftUI
+
+struct MenuBarContent: View {
+    let controller: AppController
+
+    var body: some View {
+        let model = controller.menuModel
+        Button(showNotesTitle(hotkey: model.hotkey)) {
+            controller.showNotes()
+        }
+        Button(String(localized: "New Note")) {
+            controller.newNote()
+        }
+        if !model.recentNotes.isEmpty {
+            Divider()
+            ForEach(model.recentNotes, id: \.path) { summary in
+                Button(summary.title.isEmpty ? summary.path.filenameStem : summary.title) {
+                    controller.openNote(summary.path)
+                }
+            }
+        }
+        Divider()
+        Button(String(localized: "Open Notes Folder in Finder")) {
+            controller.openNotesFolderInFinder()
+        }
+        .disabled(!controller.hasNotesFolder)
+        if !model.warnings.isEmpty {
+            Divider()
+            ForEach(Array(model.warnings.enumerated()), id: \.offset) { _, warning in
+                Text(warning.text)
+            }
+        }
+        Divider()
+        Button(String(localized: "Quit E Minor")) {
+            controller.quit()
+        }
+        .keyboardShortcut("q")
+    }
+
+    private func showNotesTitle(hotkey: Shortcut?) -> String {
+        guard let hotkey else {
+            return String(localized: "Show Notes")
+        }
+        return String(localized: "Show Notes (\(ShortcutGlyphs.string(for: hotkey)))")
+    }
+}

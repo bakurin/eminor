@@ -1,0 +1,75 @@
+# App manual checklist
+
+The app's UI is not covered by automated tests; this checklist is run by hand on a Mac before a change that touches `App/` is considered done. Logic lives in `EMinorAppCore` and is unit tested; the rows here cover what only a running app shows.
+
+Each row is a behaviour to observe. Tasks that add app code add their rows to the matching section below.
+
+Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real notes are never touched.
+
+## Launch
+
+- [ ] the app shows no Dock icon and has no entry in the ⌘⇥ switcher; only the menu-bar item appears
+- [ ] an invalid `config.json` (not JSON) starts the app with a warning item in the menu
+
+## Panel
+
+- [ ] typing in the panel leaves the previous app frontmost
+- [ ] the panel shows over a full-screen app and on another Space
+- [ ] with `hideOnDeactivate` on, clicking into the app you came from hides the panel; opening the folder picker does not
+- [ ] the panel's frame (position and size) survives a relaunch; it cannot be resized below 320 x 240
+
+## Shortcuts
+
+- [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
+- [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
+- [ ] `⌘⌫` moves the note to the trash and shows a new empty note; it does not delete to the line start
+
+## Notes folder
+
+- [ ] first launch with the config file removed (scratch home): the folder picker opens in front, preselected on the suggestion; after choosing, the panel shows an empty note
+- [ ] cancelling the first-launch picker leaves the panel with the "Choose Notes Folder…" button
+- [ ] an invalid `config.json` shows the warning in the menu and no picker or button
+- [ ] choosing an unreadable folder in the picker keeps the previous folder open and does not change `config.json`
+- [ ] a configured notes folder renamed while the app is closed shows the message with the "Choose Notes Folder…" button; choosing a folder opens it
+- [ ] the note that was open when the app quit reopens at launch
+
+## Hotkey
+
+- [ ] the hotkey toggles the panel in three cases: hidden shows it, visible but not key focuses it, key hides it
+- [ ] `opt+n` as the hotkey shows the Option-only warning in the menu
+- [ ] best effort: a shortcut another app holds exclusively shows the unavailable warning
+- [ ] the hotkey still works after switching to another keyboard layout; on a QWERTZ layout `ctrl+opt+z` is the key labelled Z
+
+## Menu
+
+- [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Quit E Minor
+- [ ] choosing a recent note opens it; Quit E Minor quits
+
+## Editor
+
+- [ ] frontmatter never appears in the editor and survives an edit
+- [ ] a 2 MB note shows the too-large message with a working "Show in Finder" button
+- [ ] a note that is not UTF-8 shows the unreadable message
+- [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history
+
+## Saving
+
+- [ ] autosave happens after a pause in typing
+- [ ] `eminor note append` to the open note, then showing the panel, reloads it; the same with the panel left visible, then clicking into it
+- [ ] the same with unsaved text gives the conflict banner and both files; "Open Conflict Note" opens the conflict note
+- [ ] `eminor note mv` of the open note: the editor follows it without a banner
+- [ ] deleting the open note's file in Finder after typing, then showing the panel, gives the deleted banner; switching notes saves the text as a new note; "Save as New Note" does the same at once
+- [ ] `eminor note rm` of a clean open note, then quitting: no note comes back
+- [ ] hiding the panel saves unsaved text, including a new note whose first line is not finished
+- [ ] the title bar's close button saves unsaved text like `Esc` does
+- [ ] `⌘⌫` on a new note with unfinished text puts it in the trash folder instead of dropping it
+- [ ] showing a different note puts the cursor at the start; reloading the same note after an external change keeps it
+- [ ] choosing a notes folder while the open note cannot be saved keeps the old folder in the menu and the editor, and the config unchanged
+- [ ] two quit requests in a row (`⌘Q` twice) show one alert
+
+## Control
+- [ ] `nc -U` ping of the socket answers, also while a large folder is still scanning
+- [ ] `eminor panel toggle` with the app not running launches it and shows the panel within 3 s; run again, it hides the panel
+- [ ] `eminor note new --title x --open` shows the note
+- [ ] a second copy of the app quits without a menu-bar item, hotkey warning or picker
+- [ ] quitting with unsaved text saves it; quitting with the folder read-only shows the alert with "Cancel" and "Quit without saving", and Cancel keeps the app running
