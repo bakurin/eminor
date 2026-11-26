@@ -165,7 +165,7 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - `MenuModel` (`@MainActor @Observable`): recomputed on `indexRevision` and on warning changes. `recentNotes` (five newest `NoteSummary` values by effective `updated`), `warnings: [AppWarning]` (`.hotkeyUnavailable(Shortcut)`, `.hotkeyOptionOnly(Shortcut)`, `.settings(SettingsWarning)`, `.configInvalid`, `.controlServer(ControlServerError)`), `hotkey: Shortcut?`
 - `ShortcutGlyphs.string(for:)`: `⌃⌥⇧⌘` in that order plus the key (`N`, `5`, `F13`, `␣`, `↩`, `⇥`, `⎋`, `↑↓←→`)
 - `HotKeyBinding.init(shortcut:layout:) throws(HotKeyBindingError)`: Carbon modifier mask plus key code; `.optionOnly` for Option or Option+Shift without Control or Command. `KeyboardLayout` protocol (`@MainActor`): live (`TISCopyCurrentASCIICapableKeyboardLayoutInputSource` + `UCKeyTranslate` over key codes 0–127) and a fake. Letters and digits search the layout; other keys use fixed `kVK_*` codes
-- `NotesFolderSetup`: `suggestedFolder(homeDirectory:)` is `~/Library/Mobile Documents/com~apple~CloudDocs/Notes` when `com~apple~CloudDocs` exists, otherwise `~/Notes`; `prepareSuggestedFolder` creates it when missing; `choose(_ url:, configStore:)` writes `notesDir` through `ConfigStore.update`, home-relative as `~/…`, and refuses an invalid or read-only config file without writing
+- `NotesFolderSetup`: `suggestedFolder(homeDirectory:)` is `~/Library/Mobile Documents/com~apple~CloudDocs/Notes` when `com~apple~CloudDocs` exists, otherwise `~/Notes`; `prepareSuggestedFolder` creates it when missing; `choose(_ url:, configStore:, homeDirectory:)` writes `notesDir` through `ConfigStore.update`, home-relative as `~/…`, and refuses an invalid or read-only config file without writing
 
 ### App target `EMinor` (Xcode via `project.yml`, sources in `App/`)
 
@@ -201,7 +201,7 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `docs/architecture.md`
 - Modify: `AGENTS.md`
 
-- [ ] `app.md`:
+- [x] `app.md`:
   - remove Open questions
   - undo is per note and lost on switch and on reload
   - clicking a task checkbox toggles `[ ]`/`[x]` as an undoable edit (built with styling)
@@ -212,19 +212,19 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
   - the panel handles the standard text editing shortcuts itself
   - leaving or quitting with unsaved text that cannot be saved: the new-note fallback and the refusal
   - the menu's recent notes come from the index
-- [ ] `control-protocol.md`: `panel.toggle` goes by visibility; the hotkey's focus rule does not apply to it
-- [ ] `settings.md`: `hideOnDeactivate` hides the panel when it loses focus to another app; `hotkey` with only Option or Option+Shift is refused by macOS 15+ and shows a warning; UI state keeps the panel frame and the last note per folder only
-- [ ] `file-format.md`: remove Open questions; a conflict note is named after the original's filename stem, shortened to fit 255 bytes; ` 2`, ` 3` inside the parentheses when taken; `conflict-of` replaces an existing one and is empty when the original has no `id`; a disk version that is not UTF-8 or has invalid frontmatter is copied byte for byte without the added keys
-- [ ] `sync-and-conflicts.md`: the comparison also runs when the panel is shown or becomes key and when a note is opened; the order of a conflict save (conflict note first, then the editor text); until the sync slice, a gone file is looked up by `id` after a rescan, and a note deleted elsewhere offers "Save as new note" instead of Restore/Discard, and is written as a new note on leave only with unsaved edits
-- [ ] `decisions.md`:
+- [x] `control-protocol.md`: `panel.toggle` goes by visibility; the hotkey's focus rule does not apply to it
+- [x] `settings.md`: `hideOnDeactivate` hides the panel when it loses focus to another app; `hotkey` with only Option or Option+Shift is refused by macOS 15+ and shows a warning; UI state keeps the panel frame and the last note per folder only
+- [x] `file-format.md`: remove Open questions; a conflict note is named after the original's filename stem, shortened to fit 255 bytes; ` 2`, ` 3` inside the parentheses when taken; `conflict-of` replaces an existing one and is empty when the original has no `id`; a disk version that is not UTF-8 or has invalid frontmatter is copied byte for byte without the added keys
+- [x] `sync-and-conflicts.md`: the comparison also runs when the panel is shown or becomes key and when a note is opened; the order of a conflict save (conflict note first, then the editor text); until the sync slice, a gone file is looked up by `id` after a rescan, and a note deleted elsewhere offers "Save as new note" instead of Restore/Discard, and is written as a new note on leave only with unsaved edits
+- [x] `decisions.md`:
   - D35: app logic in `EMinorAppCore`; the app target is a thin shell and owns all user-facing strings
   - D36: the editor refuses notes over 1 MiB
   - D37: refines D13: key codes come from the current ASCII-capable layout; Option-only shortcuts are refused on macOS 15+
   - D38: SwiftUI `App` with `MenuBarExtra(isInserted:)`, AppKit panel and editor that handle their own keys; the control server starts before anything is shown
   - D39: refines D6 for the editor: a new note's file is created after its first line or on leave; only notes created in the session are removed when empty, under a merging (not deleting) coordinated write
-- [ ] `architecture.md`: `EMinorAppCore` in the module diagram and table; the app row; the "Editing in the app" data flow with the session; the Concurrency model (the session's serial chain, revision-tagged edits); `discardIfEmpty` reusing `coordinateWriting`
-- [ ] `AGENTS.md`: `EMinorAppCore` in the Swift modules row of the naming table
-- [ ] no code; re-read the edited specs against this plan's Technical Details
+- [x] `architecture.md`: `EMinorAppCore` in the module diagram and table; the app row; the "Editing in the app" data flow with the session; the Concurrency model (the session's serial chain, revision-tagged edits); `discardIfEmpty` reusing `coordinateWriting`
+- [x] `AGENTS.md`: `EMinorAppCore` in the Swift modules row of the naming table
+- [x] no code; re-read the edited specs against this plan's Technical Details
 
 ### Task 2: Size limit and change check in `FolderStore`
 
@@ -236,11 +236,11 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `Tests/EMinorCoreTests/FolderStoreTests.swift`
 - Modify: `Tests/EMinorCLIKitTests/CLIErrorTests.swift`
 
-- [ ] add `FileOperations.read(_:maximumSize:)`, `load(_:maximumSize:)` and `StoreError.tooLarge` with its code and CLI message
-- [ ] add `changedVersion(of:maximumSize:)`
-- [ ] write tests for the size limit: exactly the limit loads; one byte over throws `tooLarge`; `nil` loads anything; the CLI message for `tooLarge`
-- [ ] write tests for `changedVersion`: unchanged → `nil`; another writer's change → the new version; a deleted file → `notFound`; grown past the limit → `tooLarge`; the read is coordinated
-- [ ] run tests - must pass before task 3
+- [x] add `FileOperations.read(_:maximumSize:)`, `load(_:maximumSize:)` and `StoreError.tooLarge` with its code and CLI message
+- [x] add `changedVersion(of:maximumSize:)`
+- [x] write tests for the size limit: exactly the limit loads; one byte over throws `tooLarge`; `nil` loads anything; the CLI message for `tooLarge`
+- [x] write tests for `changedVersion`: unchanged → `nil`; another writer's change → the new version; a deleted file → `notFound`; grown past the limit → `tooLarge`; the read is coordinated
+- [x] run tests - must pass before task 3
 
 ### Task 3: `FolderStore.saveKeepingConflict`
 
@@ -253,9 +253,9 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `Sources/EMinorCore/Frontmatter.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreConflictTests.swift`
 
-- [ ] add `ConflictSave`, the conflict note name with its 255-byte limit, and `markedAsConflictCopy`
-- [ ] implement `saveKeepingConflict` in the order from Technical Details, claiming the name like `create` and indexing the copy
-- [ ] write tests:
+- [x] add `ConflictSave`, the conflict note name with its 255-byte limit, and `markedAsConflictCopy`
+- [x] implement `saveKeepingConflict` in the order from Technical Details, claiming the name like `create` and indexing the copy
+- [x] write tests:
   - another writer changed the file: the copy holds the disk version with a new `id`, `conflict-of` and the original `created`; the original holds the editor text; the copy is in the index and `isConflictNote`
   - no change on disk: a plain save, no copy
   - an editor note without `id` gets one, and `conflict-of` names it
@@ -263,13 +263,13 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
   - two conflicts in the same minute get ` 2`
   - a conflict of a conflict note replaces its `conflict-of`
   - a 250-byte stem is shortened so the name fits 255 bytes
-- [ ] write tests for edge cases:
+- [x] write tests for edge cases:
   - editor frontmatter invalid: `conflict-of` is the disk version's `id`, or empty
   - a disk version with invalid frontmatter or invalid UTF-8 is copied byte for byte
   - the file deleted → `notFound`, nothing written
   - the file changed again between copy and save (a `RecordingFileAccess` hook) → `saved` nil, `conflictNote` set, both versions on disk
   - the first read is a coordinated write
-- [ ] run tests - must pass before task 4
+- [x] run tests - must pass before task 4
 
 ### Task 4: `FolderStore.discardIfEmpty`
 
@@ -278,14 +278,14 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `Sources/EMinorCore/FileOperations.swift`
 - Modify: `Tests/EMinorCoreTests/FolderStoreTests.swift`
 
-- [ ] add a remove to `FileOperations` that runs inside `coordinateWriting`, and `discardIfEmpty` with the rules from Technical Details
-- [ ] write tests: a note saved with an empty body is removed and leaves the index; a whitespace-only body counts as empty
-- [ ] write tests for edge cases:
+- [x] add a remove to `FileOperations` that runs inside `coordinateWriting`, and `discardIfEmpty` with the rules from Technical Details
+- [x] write tests: a note saved with an empty body is removed and leaves the index; a whitespace-only body counts as empty
+- [x] write tests for edge cases:
   - a `LoadedNote` whose in-memory body is empty but whose file still holds text is not removed
   - a file filled by another writer is left and returns `false`
   - a missing file returns `false`
   - the remove is coordinated
-- [ ] run tests - must pass before task 5
+- [x] run tests - must pass before task 5
 
 ### Task 5: `EMinorAppCore` module, `ManualClock` and the hotkey mapping
 
@@ -300,18 +300,18 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Create: `Tests/EMinorAppCoreTests/HotKeyBindingTests.swift`
 - Create: `Tests/EMinorAppCoreTests/ShortcutGlyphsTests.swift`
 
-- [ ] add the `EMinorCoreApple` and `EMinorAppCore` library products, the `EMinorAppCore` target and the `EMinorAppCoreTests` target, all with `.treatAllWarnings(as: .error)`; sources wrapped in `#if os(macOS)`
-- [ ] add `ManualClock`: `Clock` with `Duration`, `Mutex` state; `sleep(until:)` returns at once for a passed deadline; `advance(by:)` resumes the sleepers whose deadline passed, in order
-- [ ] implement `KeyboardLayout` (`@MainActor` protocol and live implementation), `HotKeyBinding` (typed throws) and `ShortcutGlyphs`
-- [ ] write tests for `ManualClock`: a sleeper resumes only when advanced past its deadline; a passed deadline returns at once; cancellation ends a sleep
-- [ ] write tests for `HotKeyBinding`:
+- [x] add the `EMinorCoreApple` and `EMinorAppCore` library products, the `EMinorAppCore` target and the `EMinorAppCoreTests` target, all with `.treatAllWarnings(as: .error)`; sources wrapped in `#if os(macOS)`
+- [x] add `ManualClock`: `Clock` with `Duration`, `Mutex` state; `sleep(until:)` returns at once for a passed deadline; `advance(by:)` resumes the sleepers whose deadline passed, in order
+- [x] implement `KeyboardLayout` (`@MainActor` protocol and live implementation), `HotKeyBinding` (typed throws) and `ShortcutGlyphs`
+- [x] write tests for `ManualClock`: a sleeper resumes only when advanced past its deadline; a passed deadline returns at once; cancellation ends a sleep
+- [x] write tests for `HotKeyBinding`:
   - each modifier maps to its Carbon mask
   - a letter in a fake QWERTZ layout uses that layout's key code
   - a letter missing from the layout falls back to ANSI
   - function keys, space, return, tab, escape and arrows use fixed codes
   - `opt+n` and `opt+shift+n` throw `.optionOnly`; `ctrl+opt+n` does not
-- [ ] write parameterized tests for `ShortcutGlyphs` over every key kind and the modifier order
-- [ ] run tests - must pass before task 6
+- [x] write parameterized tests for `ShortcutGlyphs` over every key kind and the modifier order
+- [x] run tests - must pass before task 6
 
 ### Task 6: `EditorSession`: open, edit, autosave and the note lifecycle
 
@@ -322,29 +322,29 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Create: `Tests/EMinorAppCoreTests/EditorSessionTests.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorSessionConcurrencyTests.swift` (`.serialized`, uses `GatedFileAccess`)
 
-- [ ] implement the state, the serial operation chain with internal steps, `waitUntilIdle`, `setNotesFolder`, `open`, `openLastOrNew`, `newNote`, `edit(_:revision:)`, `saveNow`, `trashCurrent`, `reloadRevision`, `onReload` and `indexRevision`
-- [ ] autosave 500 ms after the last edit with the deadline computed in `edit`; one save at a time; edits during a save stay dirty; leaving saves until clean, then swaps without suspending
-- [ ] a new note is created after its first line or on leave, hide or quit; leaving an empty note created in this session saves it and calls `discardIfEmpty`; the last note is remembered per notes folder
-- [ ] write tests:
+- [x] implement the state, the serial operation chain with internal steps, `waitUntilIdle`, `setNotesFolder`, `open`, `openLastOrNew`, `newNote`, `edit(_:revision:)`, `saveNow`, `trashCurrent`, `reloadRevision`, `onReload` and `indexRevision`
+- [x] autosave 500 ms after the last edit with the deadline computed in `edit`; one save at a time; edits during a save stay dirty; leaving saves until clean, then swaps without suspending
+- [x] a new note is created after its first line or on leave, hide or quit; leaving an empty note created in this session saves it and calls `discardIfEmpty`; the last note is remembered per notes folder
+- [x] write tests:
   - opening shows the body without frontmatter; saving restores it
   - an edit saves after 500 ms and not before; a second edit restarts the wait
   - `saveNow` saves at once and cancels the pending autosave
   - a new note writes nothing while its first line is typed; a line break after it creates one file named after that line; a leading line break alone creates nothing; `saveNow` creates it without a line break
   - edits never change `reloadRevision`; open and switch do, and call `onReload` once
   - `content` is `.loading` until the first `setNotesFolder`
-- [ ] write concurrency tests (`.serialized`):
+- [x] write concurrency tests (`.serialized`):
   - edits typed while a save is held are saved by the next save
   - edits typed while the leave-save is held are written to the first note before the second opens
   - an edit with a stale revision never changes the newly opened note
   - `saveNow` during a held save runs after it
-- [ ] write tests for the lifecycle edges:
+- [x] write tests for the lifecycle edges:
   - leaving a new note never typed into writes nothing
   - leaving a note created in this session and then emptied removes its file
   - leaving an existing note emptied by the user keeps the file, empty, with its frontmatter
   - `trashCurrent` moves the file to `.trash` and shows a new empty note; on an unsaved new note it writes nothing
   - `openLastOrNew` reopens the remembered note, and falls back to a new note when it is gone
   - `setNotesFolder` saves the open note, then opens the new folder's last note
-- [ ] run tests - must pass before task 7
+- [x] run tests - must pass before task 7
 
 ### Task 7: `EditorSession`: external changes, failures and leaving
 
@@ -352,10 +352,10 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `Sources/EMinorAppCore/EditorSession.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorSessionExternalChangeTests.swift`
 
-- [ ] `panelDidShow` and `open` call `changedVersion`: a clean note reloads (bumping `reloadRevision`), a dirty one is left for the save; a gone file is looked up by `id` after a rescan and followed, or sets `.deletedElsewhere`
-- [ ] a save conflict goes through `saveKeepingConflict` and sets `.conflictSaved`, keeping the text dirty when `saved` is nil; `notFound` sets `.deletedElsewhere`; other failures set `.saveFailed` and retry on the next edit
-- [ ] leaving and `prepareToQuit` apply the never-lose-text rules: a save, the new-note fallback for `.deletedElsewhere` with unsaved edits, `LeaveError.couldNotSave` / `false` when nothing could be written; `saveAsNewNote`; `open(ref:)` with the rescan on `unknownRef`
-- [ ] write tests:
+- [x] `panelDidShow` and `open` call `changedVersion`: a clean note reloads (bumping `reloadRevision`), a dirty one is left for the save; a gone file is looked up by `id` after a rescan and followed, or sets `.deletedElsewhere`
+- [x] a save conflict goes through `saveKeepingConflict` and sets `.conflictSaved`, keeping the text dirty when `saved` is nil; `notFound` sets `.deletedElsewhere`; other failures set `.saveFailed` and retry on the next edit
+- [x] leaving and `prepareToQuit` apply the never-lose-text rules: a save, the new-note fallback for `.deletedElsewhere` with unsaved edits, `LeaveError.couldNotSave` / `false` when nothing could be written; `saveAsNewNote`; `open(ref:)` with the rescan on `unknownRef`
+- [x] write tests:
   - a write by another process to a clean open note reloads it on `panelDidShow`
   - a write to a dirty note followed by a save leaves both versions and the banner naming the conflict note
   - a second change during the conflict save keeps the text dirty, and the next edit saves it with another conflict note
@@ -363,12 +363,12 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
   - a deleted file is detected on `panelDidShow`; the text stays; `saveAsNewNote` writes it to a new file
   - switching away from, `newNote`, `open` and `prepareToQuit` in `.deletedElsewhere` with unsaved edits each write the text as a new note; without unsaved edits they write nothing
   - `open(ref:)` finds a note written after the last scan by suffix and by full `id`
-- [ ] write tests for failures:
+- [x] write tests for failures:
   - a note over 1 MiB opens as `.tooLarge`; a non-UTF-8 note as `.unreadable`
   - a folder made read-only gives `.saveFailed`; the next edit after fixing it saves
   - with the folder read-only, leaving throws `couldNotSave`, the note stays open with `.leaveRefused`, `setNotesFolder` keeps the old folder, and `prepareToQuit` returns `false`
   - (permission tests skipped when run as the superuser)
-- [ ] run tests - must pass before task 8
+- [x] run tests - must pass before task 8
 
 ### Task 8: `AppControlHandler`
 
@@ -378,16 +378,16 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift` (`FakePanel`)
 - Create: `Tests/EMinorAppCoreTests/AppControlHandlerTests.swift`
 
-- [ ] implement the commands and the error mapping from Technical Details
-- [ ] write tests:
+- [x] implement the commands and the error mapping from Technical Details
+- [x] write tests:
   - `ping` and `panel.*` answer while the first scan is held by `GatedFileAccess` on `coordinateReading` (`.serialized`)
   - `ping` returns the version and protocol 1
   - `panel.show`/`hide` reach `FakePanel`; `panel.toggle` hides a visible panel and shows a hidden one
   - `note.open` by suffix, path and full `id` opens the note in the session and shows the panel
   - a note over 1 MiB opens, and the session shows `.tooLarge`
-- [ ] write tests for errors: an unknown ref → `not_found` after one rescan; an ambiguous suffix → `ambiguous` without candidates; an invalid path → `invalid_argument`; no notes folder → `not_found`; a refused leave → `internal` with the panel shown
-- [ ] write one test through a real `ControlServer` and `ControlClient` on a socket in `withShortTemporaryDirectory`, so the handler is checked over the wire
-- [ ] run tests - must pass before task 9
+- [x] write tests for errors: an unknown ref → `not_found` after one rescan; an ambiguous suffix → `ambiguous` without candidates; an invalid path → `invalid_argument`; no notes folder → `not_found`; a refused leave → `internal` with the panel shown
+- [x] write one test through a real `ControlServer` and `ControlClient` on a socket in `withShortTemporaryDirectory`, so the handler is checked over the wire
+- [x] run tests - must pass before task 9
 
 ### Task 9: `MenuModel` and `PanelToggle`
 
@@ -398,13 +398,13 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Create: `Tests/EMinorAppCoreTests/MenuModelTests.swift`
 - Create: `Tests/EMinorAppCoreTests/PanelToggleTests.swift`
 
-- [ ] implement `MenuModel`, `AppWarning` and `PanelToggle` from Technical Details
-- [ ] write tests:
+- [x] implement `MenuModel`, `AppWarning` and `PanelToggle` from Technical Details
+- [x] write tests:
   - the five newest notes by effective `updated`
   - the list follows `indexRevision` after a save, a create and a trash
   - each `PanelToggle` row
-- [ ] write tests for edge cases: fewer than five notes; no notes folder; settings warnings, an invalid config, an Option-only hotkey and a control server error each become their warning
-- [ ] run tests - must pass before task 10
+- [x] write tests for edge cases: fewer than five notes; no notes folder; settings warnings, an invalid config, an Option-only hotkey and a control server error each become their warning
+- [x] run tests - must pass before task 10
 
 ### Task 10: `NotesFolderSetup`
 
@@ -412,10 +412,10 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Create: `Sources/EMinorAppCore/NotesFolderSetup.swift`
 - Create: `Tests/EMinorAppCoreTests/NotesFolderSetupTests.swift`
 
-- [ ] implement `suggestedFolder`, `prepareSuggestedFolder` and `choose`
-- [ ] write tests: iCloud Drive/Notes when `com~apple~CloudDocs` exists, otherwise `~/Notes`; the folder is created when missing and left alone when present; `choose` writes `notesDir` as `~/…` and keeps the file's other keys
-- [ ] write tests for errors: `choose` on an invalid or newer-version config file fails without writing; a folder outside the home directory is written as an absolute path
-- [ ] run tests - must pass before task 11
+- [x] implement `suggestedFolder`, `prepareSuggestedFolder` and `choose`
+- [x] write tests: iCloud Drive/Notes when `com~apple~CloudDocs` exists, otherwise `~/Notes`; the folder is created when missing and left alone when present; `choose` writes `notesDir` as `~/…` and keeps the file's other keys
+- [x] write tests for errors: `choose` on an invalid or newer-version config file fails without writing; a folder outside the home directory is written as an absolute path
+- [x] run tests - must pass before task 11
 
 ### Task 11: Manual checklist file
 
@@ -424,9 +424,9 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `docs/README.md`
 - Modify: `AGENTS.md`
 
-- [ ] create the checklist with a section per area (launch, panel, hotkey, menu, editor, saving, control), filled by tasks 12–16
-- [ ] link it from `docs/README.md` and from AGENTS.md's "App UI is verified by a manual checklist"
-- [ ] no code; nothing to test
+- [x] create the checklist with a section per area (launch, panel, hotkey, menu, editor, saving, control), filled by tasks 12–16
+- [x] link it from `docs/README.md` and from AGENTS.md's "App UI is verified by a manual checklist"
+- [x] no code; nothing to test
 
 ### Task 12: Xcode project and the menu-bar app
 
@@ -441,11 +441,11 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `AGENTS.md` (the format lint covers `App`)
 - Modify: `docs/app-checklist.md`
 
-- [ ] `project.yml` with the build settings from Technical Details; `xcodegen generate` and a Debug build work; the format lint covers `App`
-- [ ] the app launches without a Dock icon; `AppController` builds the session, reads settings and calls `setNotesFolder`; the status item is inserted through `isInserted`
-- [ ] menu items: Show Notes, New Note, recent notes, Open Notes Folder in Finder, warnings with their localized text, Quit
-- [ ] checklist rows: no Dock icon or ⌘⇥ entry; the menu's items; an invalid `config.json` shows a warning item
-- [ ] build with `xcodebuild` - must pass before task 13
+- [x] `project.yml` with the build settings from Technical Details; `xcodegen generate` and a Debug build work; the format lint covers `App`
+- [x] the app launches without a Dock icon; `AppController` builds the session, reads settings and calls `setNotesFolder`; the status item is inserted through `isInserted`
+- [x] menu items: Show Notes, New Note, recent notes, Open Notes Folder in Finder, warnings with their localized text, Quit
+- [x] checklist rows: no Dock icon or ⌘⇥ entry; the menu's items; an invalid `config.json` shows a warning item
+- [x] build with `xcodebuild` - must pass before task 13
 
 ### Task 13: Panel and global hotkey
 
@@ -456,10 +456,10 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `App/AppController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] the panel's level, Spaces and full-screen behaviour, non-activating focus, size, minimum and remembered frame
-- [ ] the hotkey from settings through `HotKeyBinding`, re-registered on input source changes, the toggle rule through `PanelToggle`, warnings for a failed or Option-only registration
-- [ ] `hideOnDeactivate` on key resignation, `panelDidShow` on show and on becoming key, and `appearance`, applied at launch
-- [ ] checklist rows:
+- [x] the panel's level, Spaces and full-screen behaviour, non-activating focus, size, minimum and remembered frame
+- [x] the hotkey from settings through `HotKeyBinding`, re-registered on input source changes, the toggle rule through `PanelToggle`, warnings for a failed or Option-only registration
+- [x] `hideOnDeactivate` on key resignation, `panelDidShow` on show and on becoming key, and `appearance`, applied at launch
+- [x] checklist rows:
   - typing in the panel leaves the previous app frontmost
   - the panel over a full-screen app and on another Space
   - the three toggle cases
@@ -467,7 +467,7 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
   - `opt+n` shows the Option-only warning; best effort: a shortcut another app holds exclusively shows the unavailable warning
   - the hotkey still works after switching to another keyboard layout; on a QWERTZ layout `ctrl+opt+z` is the key labelled Z
   - the frame survives a relaunch
-- [ ] build with `xcodebuild` - must pass before task 14
+- [x] build with `xcodebuild` - must pass before task 14
 
 ### Task 14: Editor view
 
@@ -477,10 +477,10 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `App/PanelController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] the TextKit 2 text view: `edit(_:revision:)` on change; `onReload` applied synchronously (text replaced, undo manager cleared, cursor kept where possible); the font settings
-- [ ] banners for the session's `Banner` cases (the conflict banner opens the conflict note, "Save as new note" for `.deletedElsewhere`); placeholders for loading, no folder, too large and unreadable
-- [ ] save on hide
-- [ ] checklist rows:
+- [x] the TextKit 2 text view: `edit(_:revision:)` on change; `onReload` applied synchronously (text replaced, undo manager cleared, cursor kept where possible); the font settings
+- [x] banners for the session's `Banner` cases (the conflict banner opens the conflict note, "Save as new note" for `.deletedElsewhere`); placeholders for loading, no folder, too large and unreadable
+- [x] save on hide
+- [x] checklist rows:
   - frontmatter never appears and survives an edit
   - autosave after a pause; typing fast keeps the cursor and undo history
   - `eminor note append` to the open note, then showing the panel, reloads it; the same with the panel left visible, then clicking into it
@@ -489,7 +489,7 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
   - deleting the open note's file in Finder after typing, then showing the panel, gives the deleted banner; switching notes saves the text as a new note
   - `eminor note rm` of a clean open note, then quitting: no note comes back
   - a 2 MB note shows the too-large message
-- [ ] build with `xcodebuild` - must pass before task 15
+- [x] build with `xcodebuild` - must pass before task 15
 
 ### Task 15: Panel shortcuts and the notes folder
 
@@ -500,11 +500,11 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `App/AppController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `⌘N`, `⌘W` and the editing shortcuts in `NotesPanel.performKeyEquivalent`; `Esc` and `⌘⌫` in `textView(_:doCommandBy:)`
-- [ ] first launch: no `notesDir` and a valid config → activate, `NSOpenPanel` at the prepared suggestion, `NotesFolderSetup.choose`, a new store, `session.setNotesFolder`, then the panel with a new empty note; the same picker behind "Choose Notes Folder…" when the folder is unreachable
-- [ ] the last open note reopens at launch
-- [ ] checklist rows: each shortcut, including `⌘C/⌘V/⌘X/⌘A/⌘Z/⇧⌘Z` while another app is frontmost, `⌘⌫` not deleting to line start and `Esc` not opening completions; first launch with the config file removed ends with the panel showing an empty note; the picker opens in front; an invalid config shows the warning instead of the picker; an unreachable folder (renamed while the app is closed) shows the button; the last note reopens
-- [ ] build with `xcodebuild` - must pass before task 16
+- [x] `⌘N`, `⌘W` and the editing shortcuts in `NotesPanel.performKeyEquivalent`; `Esc` and `⌘⌫` in `textView(_:doCommandBy:)`
+- [x] first launch: no `notesDir` and a valid config → activate, `NSOpenPanel` at the prepared suggestion, `NotesFolderSetup.choose`, a new store, `session.setNotesFolder`, then the panel with a new empty note; the same picker behind "Choose Notes Folder…" when the folder is unreachable
+- [x] the last open note reopens at launch
+- [x] checklist rows: each shortcut, including `⌘C/⌘V/⌘X/⌘A/⌘Z/⇧⌘Z` while another app is frontmost, `⌘⌫` not deleting to line start and `Esc` not opening completions; first launch with the config file removed ends with the panel showing an empty note; the picker opens in front; an invalid config shows the warning instead of the picker; an unreachable folder (renamed while the app is closed) shows the button; the last note reopens
+- [x] build with `xcodebuild` - must pass before task 16
 
 ### Task 16: Control server, single instance and quit
 
@@ -514,32 +514,32 @@ Depends on `EMinorCore` and `EMinorCoreApple`. No AppKit views and no user-facin
 - Modify: `App/EMinorApp.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] the launch order from Technical Details: session, panel controller and `AppControlHandler` first, then `ControlServer`, then the status item, settings, hotkey and store; quit on `anotherInstanceRunning`, a warning item on `socketInUse` or `pathOccupied`
-- [ ] quit through `prepareToQuit`, with the "Quit without saving" / "Cancel" alert when it returns `false`; the server is stopped before replying
-- [ ] checklist rows (the control-protocol plan's Post-Completion checks):
+- [x] the launch order from Technical Details: session, panel controller and `AppControlHandler` first, then `ControlServer`, then the status item, settings, hotkey and store; quit on `anotherInstanceRunning`, a warning item on `socketInUse` or `pathOccupied`
+- [x] quit through `prepareToQuit`, with the "Quit without saving" / "Cancel" alert when it returns `false`; the server is stopped before replying
+- [x] checklist rows (the control-protocol plan's Post-Completion checks):
   - `nc -U` ping, also while a large folder is still scanning
   - `eminor panel toggle` with the app not running launches it and shows the panel within 3 s; run again, it hides the panel
   - `eminor note new --title x --open` shows the note
   - a second copy of the app quits without a menu-bar item, hotkey warning or picker
   - quitting with unsaved text saves it; quitting with the folder read-only shows the alert
-- [ ] build with `xcodebuild` - must pass before task 17
+- [x] build with `xcodebuild` - must pass before task 17
 
 ### Task 17: Verify acceptance criteria
 
-- [ ] every requirement of `app.md` outside Switcher, Editor styling and Settings is implemented or listed as out of scope in this plan
-- [ ] the never-lose-text paths have tests: conflict save, a second conflict during the save, edits during a leave, stale-revision edits, a move followed by `id`, deleted file on show and on leave, discard only of unchanged session-created notes, failed save on leave and on quit
-- [ ] run the full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
-- [ ] run `swift build -c release` and `xcodebuild -scheme EMinor -configuration Release build` (warnings are errors)
-- [ ] check that every `@unchecked Sendable`, `nonisolated(unsafe)`, `MainActor.assumeIsolated` or `Task.detached` has a comment saying why it is safe
-- [ ] run every row of `docs/app-checklist.md` by hand
+- [x] every requirement of `app.md` outside Switcher, Editor styling and Settings is implemented or listed as out of scope in this plan
+- [x] the never-lose-text paths have tests: conflict save, a second conflict during the save, edits during a leave, stale-revision edits, a move followed by `id`, deleted file on show and on leave, discard only of unchanged session-created notes, failed save on leave and on quit
+- [x] run the full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
+- [x] run `swift build -c release` and `xcodebuild -scheme EMinor -configuration Release build` (warnings are errors)
+- [x] check that every `@unchecked Sendable`, `nonisolated(unsafe)`, `MainActor.assumeIsolated` or `Task.detached` has a comment saying why it is safe
+- [x] run every row of `docs/app-checklist.md` by hand (skipped - manual, left for the maintainer)
 
 ### Task 18: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: "Built so far" includes `EMinorAppCore` and the app skeleton
-- [ ] `README.md`: building and running the app (`xcodegen generate`, `xcodebuild`, where the built app lands)
-- [ ] `docs/README.md`: the app spec's status
-- [ ] `AGENTS.md` testing conventions: `ManualClock` in the test helper list; `GatedFileAccess`, `.serialized` gated suites and `waitUntilIdle` for session tests
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: "Built so far" includes `EMinorAppCore` and the app skeleton
+- [x] `README.md`: building and running the app (`xcodegen generate`, `xcodebuild`, where the built app lands)
+- [x] `docs/README.md`: the app spec's status
+- [x] `AGENTS.md` testing conventions: `ManualClock` in the test helper list; `GatedFileAccess`, `.serialized` gated suites and `waitUntilIdle` for session tests
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator at the end of the run)
 
 ## Post-Completion
 

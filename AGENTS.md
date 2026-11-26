@@ -25,7 +25,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 | Display name           | E Minor                                                                                                                                   |
 | App bundle / bundle ID | `EMinor.app` / `app.eminor.EMinor`                                                                                                        |
 | CLI                    | `eminor`                                                                                                                                  |
-| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app), `EMinorTestSupport` (test helpers, not a product) |
+| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app), `EMinorTestSupport` (test helpers, not a product) |
 | Config                 | `~/.config/eminor/config.json`                                                                                                            |
 | Socket                 | `~/Library/Application Support/EMinor/eminor.sock`                                                                                        |
 | Env overrides          | `EMINOR_DIR`, `EMINOR_SOCKET` (CLI only)                                                                                                  |
@@ -41,7 +41,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 ## Constraints and limitations
 
-- **Platforms:** the app targets macOS 26+. `EMinorCore` targets macOS, iOS and Linux; `EMinorCoreApple` macOS and iOS; the CLI macOS (Linux later)
+- **Platforms:** the app targets macOS 26+. `EMinorCore` targets macOS, iOS and Linux; `EMinorCoreApple` macOS and iOS; `EMinorAppCore` macOS only (app logic without views or user-facing strings, D35); the CLI macOS (Linux later)
 - **No network:** the app and the CLI make no network requests and collect no telemetry. Sync is the file system's job
 - **No sandbox, no App Store APIs:** distribution is personal and locally signed (see `docs/decisions.md` D3). Do not add entitlements, iCloud containers or App Store-only APIs
 - **No storyboards or XIBs:** UI is built in code. SwiftUI for the switcher and the Settings window; AppKit for the panel and the editor
@@ -54,7 +54,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 ### Formatting
 
 - `swift format` (bundled with the Swift toolchain) with the repository's `.swift-format`: 4-space indentation, 120-column lines
-- `swift format lint --strict --recursive Sources Tests` must pass. Format with `swift format --in-place --recursive Sources Tests`
+- `swift format lint --strict --recursive Sources Tests App` must pass. Format with `swift format --in-place --recursive Sources Tests App`
 
 ### Files and structure
 
@@ -113,10 +113,11 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Comments must not describe the implementation details of an abstraction being used
 - No retrospective comments ("previously", "now uses", "changed from"); comments describe the code as it is
 - Put a space after `//` and do not end the comment with a period
-- `///` documentation comments are allowed on the `public` API of `EMinorCore`, because other frontends consume it. They describe the contract (behaviour, errors, invariants), not the implementation
+- `///` documentation comments are allowed on the `public` API of `EMinorCore`, because other frontends consume it, and on the `internal` API of `EMinorAppCore`, which `App/` consumes. They describe the contract (behaviour, errors, invariants), not the implementation
 
 ### App UI
 
+- Logic that decides what the app does (saving, conflicts, leaving a note, menu content, hotkey mapping) goes in `EMinorAppCore` and is unit tested with `swift test`. `App/` is a thin shell that draws views, forwards events and owns every `String(localized:)` string; `EMinorAppCore` returns typed values such as `AppWarning` and `Banner`. `swift build` does not compile `App/`; it needs `xcodegen generate` and `xcodebuild`
 - UI code never touches the file system directly; it goes through the store
 - User-facing strings use `String(localized:)`, English only for now
 - Respect system settings: light/dark appearance, Reduce Motion, accessibility labels on controls without text
@@ -138,11 +139,12 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Test files mirror source files: `NotePath.swift` → `NotePathTests.swift`. A large type's tests may be split by area as `<Type><Area>Tests.swift` (`FolderStoreSaveTests.swift`). Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
 - Randomness comes from the seeded `SeededGenerator`
-- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
+- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`, `ManualClock`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
 - Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
 - File system tests run against temporary directories, never against the real config or notes folder. Use `withTemporaryRoot { root in … }` from `EMinorTestSupport`: it gives each test its own symlink-resolved directory and removes it afterwards
+- `EditorSession` and `AppControlHandler` tests (`EMinorAppCoreTests`) drive autosave with `ManualClock` and never sleep. A store call that must stay in flight is held with `GatedFileAccess` (`TestSupport.swift`); suites that use it are `.serialized` because a blocked call holds a cooperative thread. Tests wait for the session's operation chain with `waitUntilIdle`. `WriteHookFileAccess` runs a hook around a write, `FakePanel` is the `PanelControlling` fake and `InMemoryUIState` the `UIStateStoring` fake
 - File coordination is checked with `RecordingFileAccess`, a `FileAccessCoordinating` fake that records every coordinated read, write and move and can run a hook inside the block to act as another writer. Fakes shared across threads guard their state with `Mutex` from `Synchronization`, not `@unchecked Sendable`
 - Tests that bind a Unix socket run inside `withShortTemporaryDirectory` (`EMinorTestSupport`), which creates the directory under `/tmp`: a socket path is limited to about 100 bytes, which the system temporary folder usually exceeds
 - `RecordingControlHandler` (`EMinorTestSupport`) is the `ControlHandling` fake for the control protocol: it records every command, answers from a script and can hold commands until `release()` so a test controls when a slow handler finishes
@@ -156,7 +158,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - No network access in tests
 - Every bug fix comes with a test that fails without the fix
 - Cover success and failure paths; spec examples (slugs, frontmatter, refs, protocol messages) are good test cases
-- App UI is verified by a manual checklist
+- App UI is verified by a manual checklist (`docs/app-checklist.md`); a change to `App/` adds or updates its rows
 
 ## Commits
 

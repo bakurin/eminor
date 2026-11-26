@@ -4,7 +4,7 @@ A native macOS menu-bar app for quick markdown notes in a floating panel, script
 
 ## Status
 
-Early development. The `eminor` CLI works on a notes folder without the app; the app does not exist yet.
+Early development. The `eminor` CLI works on a notes folder without the app. The app is a skeleton: menu-bar item, floating panel with a global hotkey, a plain-text editor with autosave and external-change handling, the notes folder picker and the control server. The switcher, markdown styling and the Settings window are not built yet.
 
 What exists:
 
@@ -14,17 +14,32 @@ What exists:
   - `FolderStore`, which scans a notes folder into an index and loads, saves, creates, moves and trashes notes on disk. Writes are atomic, reading a note never rewrites it, and duplicate IDs from copied files are resolved. Several processes can share one folder: new filenames are claimed exclusively, and a save reports a conflict instead of overwriting a file that changed since it was read
   - The data logic behind the CLI commands: note refs (full ID, ID suffix or path), listing by folder and tags, search over titles and bodies ignoring case and accents, the `doctor` report and its ID fix, appending to a note and updating its tags
 - The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`.
-- The UI commands `panel show/hide/toggle`, `note open` and `note new --open`, which drive the app over the control socket and launch it when it is not running. The app does not exist yet, so they exit with code 3 (`app_unreachable`) until it ships
+- The UI commands `panel show/hide/toggle`, `note open` and `note new --open`, which drive the app over the control socket and launch it when it is not running. They exit with code 3 (`app_unreachable`) when the app cannot be started
 
 ## Build and test
 
 Requires macOS 26 and Xcode with Swift 6.2 or later.
 
 ```sh
-swift build
-swift test
-swift format lint --strict --recursive Sources Tests
+make test     # swift test
+make lint     # swift format lint --strict --recursive Sources Tests App
+make format   # format the sources in place
+make check    # lint, test and build the app
 ```
+
+`make` with no target lists every target.
+
+## Building and running the app
+
+Requires [XcodeGen](https://github.com/yonaskolb/XcodeGen). The `.xcodeproj` is generated from `project.yml` and not committed.
+
+```sh
+make app                          # Debug build
+make app CONFIGURATION=Release    # Release build
+make run                          # build and open the app
+```
+
+`make app` runs `xcodegen generate` and `xcodebuild` and puts the locally signed (ad hoc) app in `build/Build/Products/<Configuration>/EMinor.app`. `make clean` removes `build/`, `.build/` and the generated project. Only one instance runs at a time: quit the running app from its menu before `make run` starts a new build. On first launch it offers to create the notes folder (`~/Library/Mobile Documents/com~apple~CloudDocs/Notes`, or `~/Notes` without iCloud Drive). The default global hotkey `⌃⌥N` toggles the panel. The manual UI checklist is in [`docs/app-checklist.md`](docs/app-checklist.md).
 
 ## Using the CLI
 
@@ -38,7 +53,7 @@ swift run eminor note list --dir ~/Notes
 Or build a release binary and put it on your `PATH`:
 
 ```sh
-swift build -c release --product eminor
+make cli
 cp .build/release/eminor ~/.local/bin/
 ```
 

@@ -3,8 +3,9 @@
 ## Modules
 
 ```
-EMinor.app ─────────────► EMinorCoreApple ──► EMinorCore ──► swift-markdown
-                                 ▲                ▲
+EMinor.app ──► EMinorAppCore ──► EMinorCoreApple ──► EMinorCore ──► swift-markdown
+   │                                    ▲                ▲
+   └────────────────────────────────────┘                │
 eminor ──► EMinorCLIKit ─────────┴────────────────┘
                 │
                 └──► swift-argument-parser
@@ -17,9 +18,10 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 | `EMinorCLIKit` | ArgumentParser command tree, command execution, output formatting, notes root and config resolution, socket resolution, app launching and the retry flow around `ControlClient` | `EMinorCore`, `EMinorCoreApple` (macOS and iOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
 | `EMinorTestSupport` | Test helpers that need only public API, shared by every test target; not a product | — | macOS, iOS, Linux |
-| `EMinor` (app) | Panel, editor, switcher, menu bar, hotkey, the `ControlHandling` implementation that `ControlServer` calls | all of the above except the CLI | macOS |
+| `EMinorAppCore` | App logic without views or user-facing strings: `EditorSession` (open note, text, save pipeline, never-lose-text rules), `AppControlHandler` (the `ControlHandling` implementation), `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup` | `EMinorCore`, `EMinorCoreApple` | macOS |
+| `EMinor` (app) | A thin shell: panel, editor view, menu bar, hotkey registration, all user-facing strings | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore` | macOS |
 
-Built so far: `EMinorCore` without `MarkdownStyler`, including the control protocol types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`); `EMinorCoreApple` with `CoordinatedFileAccess`, `ControlServer` and `ControlClient`; `EMinorCLIKit` and `eminor` with the data and `config` commands and the UI commands (`panel show|hide|toggle`, `note open`, `note new --open`) that reach the app through `AppConnection`, which launches the app when needed; `EMinorTestSupport`. The app does not exist yet, so the UI commands fail with `app_unreachable` until it ships and implements `ControlHandling`.
+Built so far: `EMinorCore` without `MarkdownStyler`, including the control protocol types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`); `EMinorCoreApple` with `CoordinatedFileAccess`, `ControlServer` and `ControlClient`; `EMinorCLIKit` and `eminor` with the data and `config` commands and the UI commands (`panel show|hide|toggle`, `note open`, `note new --open`) that reach the app through `AppConnection`, which launches the app when needed; `EMinorTestSupport` (with `ManualClock`); `EMinorAppCore` (`EditorSession`, `AppControlHandler`, `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup`); and the app skeleton `EMinor.app` (menu-bar item, floating panel with the global hotkey, plain-text editor with banners, notes folder picker, control server, quit with save-failure alert). The switcher, editor styling and the Settings window are not built yet; until the app runs, the UI commands fail with `app_unreachable`.
 
 `EMinorCoreApple` wraps its sources in `#if canImport(Darwin)`, and `EMinorCLIKit` depends on it only on macOS and iOS, so `swift build` works on Linux for the whole package.
 
@@ -80,11 +82,13 @@ Known gap until download-state awareness arrives: reading a note that iCloud has
 **Editing in the app**
 
 ```
-keystroke → NSTextView → MarkdownStyler (restyle attributes)
-                       → debounce 500 ms → FolderStore.save(note)
-                                             → FileAccessCoordinating
-                                             → atomic write
+keystroke → NSTextView → EditorSession.edit(text, revision) → MarkdownStyler (restyle attributes)
+                                  → autosave 500 ms → FolderStore.save / saveKeepingConflict
+                                                        → FileAccessCoordinating
+                                                        → atomic write
 ```
+
+`EditorSession` (`@MainActor`) owns the open note, the editor text and the save pipeline. The view replaces its text only for a new `reloadRevision` (load, reload, note switch), never for the user's own edits, so typing keeps the selection and undo. A new note lives in memory until its first line is finished, or until it is left (D39).
 
 **CLI data command** (`eminor note append`, works without the app)
 
@@ -115,6 +119,8 @@ iCloud / other app → file changes → FSEvents → FolderStore.refresh (added 
 
 - Swift 6 language mode with strict concurrency checking
 - `FolderStore` is an `actor`: all file operations and index mutations are serialised per store. File I/O is synchronous `FileManager` work inside the actor, so it never runs on the main actor
+- `EditorSession` runs every operation (open, new, autosave, save now, trash, panel shown, folder change, quit) on one serial chain: each awaits the one before it, and operations call internal steps, never another public operation. Every edit carries the `reloadRevision` the view last applied, and an edit with an older revision is dropped, so a keystroke made against a previous note never reaches the next one. Leaving a note saves until no newer edits exist, then swaps notes without suspending in between
+- `FolderStore.discardIfEmpty` removes a session-created empty note inside `coordinateWriting`, which already flushes other writers' edits first, so `FileAccessCoordinating` needs no delete method (D39)
 - UI lives on the `@MainActor`. The editor calls the store asynchronously and never blocks the main thread on disk or iCloud
 - `ControlServer` is event-driven: dispatch sources on non-blocking descriptors, with one owner per descriptor that closes it exactly once. The handler runs in a `Task`, and the app's `ControlHandling` hops to the `@MainActor` for UI commands
 - `ControlClient` runs one exchange on its own queue under a single deadline; nothing blocks the main actor
@@ -136,7 +142,7 @@ The app and the CLI are separate processes writing the same folder. Safety comes
 
 ## Build
 
-- `Package.swift` defines `EMinorCore`, `EMinorCoreApple`, `EMinorCLIKit`, `eminor`, `EMinorTestSupport` and the test targets `EMinorCoreTests`, `EMinorCoreAppleTests` and `EMinorCLIKitTests`. `swift run eminor …` runs the CLI during development
+- `Package.swift` defines `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore`, `EMinorCLIKit`, `eminor`, `EMinorTestSupport` and the test targets `EMinorCoreTests`, `EMinorCoreAppleTests`, `EMinorAppCoreTests` and `EMinorCLIKitTests`. `swift run eminor …` runs the CLI during development
 - `Package.resolved` is committed, so dependency versions are reproducible
 - `project.yml` (XcodeGen) defines the app target, which depends on the local package. The `.xcodeproj` is generated, not committed
 - macOS 26+, Swift 6, local signing
