@@ -233,13 +233,13 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Tests/EMinorCoreTests/StyleRunsTests.swift`
 - Create: `Tests/EMinorCoreTests/MarkdownStylingTests.swift`
 
-- [ ] `SpanKinds` option set with a `heading(level:)` helper; `StyleRun`, `TaskCheckbox` (state and range only; toggling comes in Task 7), `LinkSpan`, `TextEdit`, `MarkdownStyling` (`checkbox(at:)`, `link(at:)` by binary search)
-- [ ] `StyleRuns.flatten(spans:length:)` (internal): overlapping spans → sorted, contiguous runs covering `[0, length]`, merging neighbours with equal kinds
-- [ ] `StyleRuns.differences(current:target:)`: target runs (clipped) wherever the current kinds differ or are unknown; adjacent changed runs with equal kinds are merged
-- [ ] tests for `flatten`: no spans, nested spans, partial overlaps, adjacent equal runs merged, zero-length spans dropped, spans past the end clamped
-- [ ] tests for `differences`: identical → empty; one changed run in the middle; inserted text shifting later runs; current shorter/longer than target; all unknown (first styling) → every target run; an unknown stretch inside known runs
-- [ ] tests for `checkbox(at:)` / `link(at:)`: start, inside, end (exclusive), between, empty lists
-- [ ] run `swift test` — must pass before next task
+- [x] `SpanKinds` option set with a `heading(level:)` helper; `StyleRun`, `TaskCheckbox` (state and range only; toggling comes in Task 7), `LinkSpan`, `TextEdit`, `MarkdownStyling` (`checkbox(at:)`, `link(at:)` by binary search)
+- [x] `StyleRuns.flatten(spans:length:)` (internal): overlapping spans → sorted, contiguous runs covering `[0, length]`, merging neighbours with equal kinds
+- [x] `StyleRuns.differences(current:target:)`: target runs (clipped) wherever the current kinds differ or are unknown; adjacent changed runs with equal kinds are merged
+- [x] tests for `flatten`: no spans, nested spans, partial overlaps, adjacent equal runs merged, zero-length spans dropped, spans past the end clamped
+- [x] tests for `differences`: identical → empty; one changed run in the middle; inserted text shifting later runs; current shorter/longer than target; all unknown (first styling) → every target run; an unknown stretch inside known runs
+- [x] tests for `checkbox(at:)` / `link(at:)`: start, inside, end (exclusive), between, empty lists
+- [x] run `swift test` — must pass before next task
 
 ### Task 4: Add `swift-markdown` and pin the parser's behaviour
 
