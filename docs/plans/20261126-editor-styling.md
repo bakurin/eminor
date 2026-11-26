@@ -378,12 +378,12 @@ public enum EditorClick: Equatable, Sendable {
 - Modify: `App/EditorViewController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] text generation bumped in `textDidChange` and `apply(text:)`; `apply` sets base `typingAttributes`, replaces the text, styles with `styleNow` and applies in the same turn; `textDidChange` reads `textView.string` once and passes it to both `session.edit` and `pipeline.request`
-- [ ] apply a styling per the style key protocol: skip when stale, while the text view has marked text, or when the runs do not end at the storage length; diff through `StyleRuns.differences`; `setAttributes` inside `performEditingTransaction` and `beginEditing` / `endEditing`; reset `typingAttributes` from the run before the caret
-- [ ] `configure(font:size:)` stops setting `textView.font`: it rebuilds the theme, sets the base `typingAttributes` and restyles with every stored run treated as unknown
-- [ ] the view uses `textLayoutManager` / `textContentStorage` only, never `layoutManager`; observe `NSTextView.willSwitchToNSLayoutManagerNotification` for the editor and `assertionFailure` in debug builds
-- [ ] checklist rows: typing keeps the caret, selection and undo; undo restores text and its styling; deleting a heading's `#` and typing gives plain text; pressing Return at the end of a heading and typing gives plain text; every line of an indented or list-nested quote is indented alike; Japanese/Chinese input (marked text) composes normally; a 1 MiB note opens styled and types without visible lag; switching notes never flashes unstyled text; text is readable in dark appearance; in a debug build, opening, typing, clicking checkboxes and `⌘`-clicking never trigger the TextKit 1 assertion
-- [ ] `make app` and `make lint` pass
+- [x] text generation bumped in `textDidChange` and `apply(text:)`; `apply` sets base `typingAttributes`, replaces the text, styles with `styleNow` and applies in the same turn; `textDidChange` reads `textView.string` once and passes it to both `session.edit` and `pipeline.request`
+- [x] apply a styling per the style key protocol: skip when stale, while the text view has marked text, or when the runs do not end at the storage length; diff through `StyleRuns.differences`; `setAttributes` inside `performEditingTransaction` and `beginEditing` / `endEditing`; reset `typingAttributes` from the run before the caret
+- [x] `configure(font:size:)` stops setting `textView.font`: it rebuilds the theme, sets the base `typingAttributes` and restyles with every stored run treated as unknown
+- [x] the view uses `textLayoutManager` / `textContentStorage` only, never `layoutManager`; observe `NSTextView.willSwitchToNSLayoutManagerNotification` for the editor and `assertionFailure` in debug builds
+- [x] checklist rows: typing keeps the caret, selection and undo; undo restores text and its styling; deleting a heading's `#` and typing gives plain text; pressing Return at the end of a heading and typing gives plain text; every line of an indented or list-nested quote is indented alike; Japanese/Chinese input (marked text) composes normally; a 1 MiB note opens styled and types without visible lag; switching notes never flashes unstyled text; text is readable in dark appearance; in a debug build, opening, typing, clicking checkboxes and `⌘`-clicking never trigger the TextKit 1 assertion
+- [x] `make app` and `make lint` pass
 
 ### Task 15: Checkbox clicks and `⌘`-click links
 

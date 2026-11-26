@@ -54,6 +54,12 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] headings scale down by level and are bold; markers (`#`, `**`, `>`, backticks, link brackets) stay dimmed inside headings and links
 - [ ] with the proportional font, code stays monospaced
 - [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history
+- [ ] undo after typing restores the text and its styling; deleting a heading's `#` and typing gives plain text; pressing Return at the end of a heading and typing gives plain text
+- [ ] every line of an indented or list-nested quote is indented alike
+- [ ] Japanese or Chinese input (marked text) composes normally in a styled note
+- [ ] a 1 MiB note opens styled and types without visible lag (a debug build can lag on pathologically dense inline markup; judge in a release build)
+- [ ] switching notes never flashes unstyled text; text is readable in dark appearance
+- [ ] in a debug build, opening, typing, clicking checkboxes and `⌘`-clicking never trigger the TextKit 1 assertion
 
 ## Saving
 

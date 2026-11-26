@@ -18,6 +18,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     var canChooseNotesFolder = false {
         didSet { render() }
     }
+    private let pipeline = StylingPipeline()
+    private var theme = EditorTheme(font: .monospaced, size: 14)
+    private var textGeneration = 0
     private var appliedRevision = 0
     private var observationTask: Task<Void, Never>?
 
@@ -59,6 +62,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             placeholderStack.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
             placeholderStack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24),
         ])
+        pipeline.onStyled = { [weak self] styling, generation in
+            self?.applyStyling(styling, generation: generation)
+        }
         session.onReload = { [weak self] text, revision, keepsSelection in
             self?.apply(text: text, revision: revision, keepsSelection: keepsSelection)
         }
@@ -74,19 +80,26 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     func configure(font: EditorFont, size: Int) {
-        let pointSize = CGFloat(size)
-        switch font {
-        case .monospaced:
-            textView.font = .monospacedSystemFont(ofSize: pointSize, weight: .regular)
-        case .proportional:
-            textView.font = .systemFont(ofSize: pointSize)
+        theme = EditorTheme(font: font, size: size)
+        textView.typingAttributes = theme.baseAttributes
+        guard let storage = textView.textContentStorage?.textStorage, storage.length > 0 else {
+            return
         }
+        textGeneration += 1
+        applyStyling(
+            pipeline.styleNow(textView.string),
+            generation: textGeneration,
+            treatsStoredRunsAsUnknown: true
+        )
     }
 
     // MARK: NSTextViewDelegate
 
     func textDidChange(_ notification: Notification) {
-        session.edit(textView.string, revision: appliedRevision)
+        textGeneration += 1
+        let text = textView.string
+        session.edit(text, revision: appliedRevision)
+        pipeline.request(text, generation: textGeneration)
     }
 
     func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
@@ -120,7 +133,13 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.textContainerInset = NSSize(width: 12, height: 8)
         textView.drawsBackground = false
         textView.setAccessibilityLabel(String(localized: "Note text"))
-        configure(font: .monospaced, size: 14)
+        textView.typingAttributes = theme.baseAttributes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(textViewWillSwitchToTextKit1),
+            name: NSTextView.willSwitchToNSLayoutManagerNotification,
+            object: textView
+        )
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
         scrollView.drawsBackground = false
@@ -141,12 +160,55 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     // The text is replaced in the same main-actor turn as the session's swap, so no keystroke lands in between
     private func apply(text: String, revision: Int, keepsSelection: Bool) {
         let selection = keepsSelection ? textView.selectedRange() : NSRange(location: 0, length: 0)
+        textGeneration += 1
+        textView.typingAttributes = theme.baseAttributes
         textView.string = text
         let length = (text as NSString).length
         let location = min(selection.location, length)
         textView.setSelectedRange(NSRange(location: location, length: min(selection.length, length - location)))
         textView.undoManager?.removeAllActions()
         appliedRevision = revision
+        applyStyling(pipeline.styleNow(text), generation: textGeneration)
+    }
+
+    // Writes only the runs whose style differs from what the text already carries
+    private func applyStyling(_ styling: MarkdownStyling, generation: Int, treatsStoredRunsAsUnknown: Bool = false) {
+        guard generation == textGeneration, !textView.hasMarkedText(),
+            let contentStorage = textView.textContentStorage, let storage = contentStorage.textStorage
+        else {
+            return
+        }
+        let end = styling.runs.last.map { $0.range.location + $0.range.length } ?? 0
+        // An attribute call outside the storage raises an Objective-C exception
+        guard end == storage.length else {
+            return
+        }
+        var current: [(range: NSRange, kinds: SpanKinds?)] = []
+        if !treatsStoredRunsAsUnknown {
+            storage.enumerateAttribute(EditorTheme.styleKey, in: NSRange(location: 0, length: storage.length)) {
+                value,
+                range,
+                _ in
+                current.append((range, (value as? NSNumber).map { SpanKinds(rawValue: $0.uint32Value) }))
+            }
+        }
+        let changes = StyleRuns.differences(current: current, target: styling.runs)
+        if !changes.isEmpty {
+            contentStorage.performEditingTransaction {
+                storage.beginEditing()
+                for run in changes {
+                    storage.setAttributes(theme.attributes(for: run.kinds), range: run.range)
+                }
+                storage.endEditing()
+            }
+        }
+        let caret = textView.selectedRange().location
+        let precedingRun = caret > 0 ? styling.runs.first { NSLocationInRange(caret - 1, $0.range) } : nil
+        textView.typingAttributes = theme.attributes(for: precedingRun?.kinds ?? [])
+    }
+
+    @objc private func textViewWillSwitchToTextKit1(_ notification: Notification) {
+        assertionFailure("The editor fell back to TextKit 1; something touched layoutManager")
     }
 
     private func render() {
