@@ -20,6 +20,12 @@ public struct CLIContext: Sendable {
     public var fileAccess: any FileAccessCoordinating
     // Width for help and usage text; `nil` lets ArgumentParser use the terminal's
     public var terminalColumns: Int?
+    // Starts the installed app when the control socket has no listener
+    public var launchApp: @Sendable () async throws -> Void
+    // Spaces out the pings that wait for a freshly launched app to start serving
+    public var pauseBeforeRetry: @Sendable () async -> Void
+    // Injectable so tests of unresponsive-app paths do not wait for the real deadlines
+    public var controlTimeouts: ControlTimeouts
 
     public init(
         homeDirectory: URL,
@@ -32,7 +38,10 @@ public struct CLIContext: Sendable {
         timeZone: TimeZone,
         makeRandom: @escaping @Sendable () -> any RandomNumberGenerator & Sendable,
         fileAccess: any FileAccessCoordinating,
-        terminalColumns: Int?
+        terminalColumns: Int?,
+        launchApp: @escaping @Sendable () async throws -> Void,
+        pauseBeforeRetry: @escaping @Sendable () async -> Void,
+        controlTimeouts: ControlTimeouts
     ) {
         self.homeDirectory = homeDirectory
         self.currentDirectory = currentDirectory
@@ -45,6 +54,9 @@ public struct CLIContext: Sendable {
         self.makeRandom = makeRandom
         self.fileAccess = fileAccess
         self.terminalColumns = terminalColumns
+        self.launchApp = launchApp
+        self.pauseBeforeRetry = pauseBeforeRetry
+        self.controlTimeouts = controlTimeouts
     }
 
     // The context of the running process: its environment, working directory, standard streams, the system clock
@@ -74,7 +86,13 @@ public struct CLIContext: Sendable {
             timeZone: TimeZone.current,
             makeRandom: { SystemRandomNumberGenerator() },
             fileAccess: fileAccess,
-            terminalColumns: nil
+            terminalColumns: nil,
+            launchApp: { try await AppLauncher.launchInstalledApp() },
+            pauseBeforeRetry: {
+                // A cancelled pause only shortens the wait; the caller's next request reports the outcome
+                try? await Task.sleep(for: .milliseconds(100))
+            },
+            controlTimeouts: ControlTimeouts(reply: .seconds(10), ping: .seconds(1))
         )
     }
 }

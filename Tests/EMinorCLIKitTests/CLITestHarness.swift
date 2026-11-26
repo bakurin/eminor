@@ -37,6 +37,10 @@ struct CLITestHarness {
     var standardInput = Data()
     var timeZone = TimeZone.gmt
     var fileAccess: any FileAccessCoordinating = PassThroughFileAccess()
+    var controlTimeouts = ControlTimeouts(reply: .seconds(10), ping: .seconds(1))
+    // Runs in place of starting the app, so a test can bring a server up
+    var launchHook: @Sendable () async throws -> Void = {}
+    let launches = LaunchCounter()
 
     init(root: URL) {
         homeDirectory = root.appending(component: "home", directoryHint: .isDirectory)
@@ -63,6 +67,8 @@ struct CLITestHarness {
 
     func makeContext(standardOutput: TextSink, standardError: TextSink) -> CLIContext {
         let input = standardInput
+        let counter = launches
+        let hook = launchHook
         return CLIContext(
             homeDirectory: homeDirectory,
             currentDirectory: currentDirectory,
@@ -74,8 +80,30 @@ struct CLITestHarness {
             timeZone: timeZone,
             makeRandom: { SeededGenerator(seed: 1) },
             fileAccess: fileAccess,
-            terminalColumns: 80
+            terminalColumns: 80,
+            launchApp: {
+                counter.increment()
+                try await hook()
+            },
+            pauseBeforeRetry: {},
+            controlTimeouts: controlTimeouts
         )
+    }
+}
+
+final class LaunchCounter: Sendable {
+    private let value = Mutex(0)
+
+    var count: Int {
+        value.withLock { $0 }
+    }
+
+    @discardableResult
+    func increment() -> Int {
+        value.withLock { value in
+            value += 1
+            return value
+        }
     }
 }
 
