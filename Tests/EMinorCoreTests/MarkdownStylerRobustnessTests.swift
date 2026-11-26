@@ -177,31 +177,84 @@ struct MarkdownStylerRobustnessTests {
 
     // MARK: Nesting
 
-    private static func nested(_ count: Int, _ unit: String, tail: String = "deep", closing: String = "") -> String {
+    static func nested(_ count: Int, _ unit: String, tail: String = "deep", closing: String = "") -> String {
         String(repeating: unit, count: count) + tail + String(repeating: closing, count: count)
     }
 
-    @Test(arguments: [
-        nested(1000, "> "),
-        nested(1000, ">"),
-        nested(100_000, ">"),
-        nested(1000, "- "),
-        nested(1000, "1. "),
-        nested(1000, "> - "),
-        nested(1000, "*a ", closing: "*"),
-        nested(1000, "_a ", closing: "_"),
-        nested(1000, "[", closing: "]"),
-        nested(1000, "![", closing: "](x)"),
-        nested(1000, "**a ", closing: "**"),
-        (0..<1000).map { String(repeating: "  ", count: $0) + "- a\n" }.joined(),
-        (0..<500).map { String(repeating: "> ", count: $0) + "- [ ] a\n" }.joined(),
-    ])
-    func deeplyNestedBodiesAreLeftUnstyled(_ body: String) {
-        #expect(violation(in: body) == nil)
+    // Described by name so the test report does not echo megabytes of input
+    enum ExtremeBody: CaseIterable {
+        case quotes, tightQuotes, brackets, bullets, quotedBullets, stars, underscores, tildes, openEmphasis, images,
+            indentedBullets
+
+        var text: String {
+            switch self {
+            case .quotes: nested(MarkdownStyler.maxContainerDepth, "> ", tail: "x")
+            case .tightQuotes: nested(20_000, ">")
+            case .brackets: nested(1_000_000, "[", closing: "]")
+            case .bullets: nested(1_000_000, "- ", tail: "x")
+            case .quotedBullets: nested(1_000_000, "> - ", tail: "x")
+            case .stars: nested(2_000, "*", tail: "a", closing: "*")
+            case .underscores: nested(2_000, "_", tail: "a", closing: "_")
+            case .tildes: "x " + nested(20_000, "~", tail: "a", closing: "~")
+            case .openEmphasis: nested(100_000, "*a ")
+            case .images: nested(1_000, "![", closing: "](x)")
+            case .indentedBullets: (0..<1000).map { String(repeating: "  ", count: $0) + "- a\n" }.joined()
+            }
+        }
+    }
+
+    @Test(arguments: ExtremeBody.allCases)
+    func extremelyNestedBodiesStyleWithoutCrashing(_ extreme: ExtremeBody) {
+        let body = extreme.text
         let styling = MarkdownStyler().style(body)
-        #expect(styling.runs == [StyleRun(range: NSRange(location: 0, length: body.utf16.count), kinds: [])])
-        #expect(styling.checkboxes.isEmpty)
-        #expect(styling.links.isEmpty)
+        #expect(styling.runs.reduce(0) { $0 + $1.range.length } == body.utf16.count)
+    }
+
+    @Test(arguments: [300_000, 1_000_000])
+    func quotesBeyondTheDepthCapAreLeftUnstyled(_ count: Int) {
+        for body in [Self.nested(count, "> ", tail: "x"), Self.nested(count, ">"), Self.nested(count, "> - ")] {
+            let styling = MarkdownStyler().style(body)
+            #expect(styling.runs.reduce(0) { $0 + $1.range.length } == body.utf16.count)
+            #expect(styling.runs.allSatisfy { $0.kinds.isEmpty })
+        }
+    }
+
+    @Test(arguments: ["\r", "\u{0}"])
+    func bytesRewrittenForTheParserCountTowardsTheDepthCap(_ separator: String) {
+        let body = Self.nested(1_000_000, ">" + separator, tail: "x")
+        let styling = MarkdownStyler().style(body)
+        #expect(styling.runs.reduce(0) { $0 + $1.range.length } == body.utf16.count)
+        #expect(styling.runs.allSatisfy { $0.kinds.isEmpty })
+    }
+
+    @Test func leadingByteOrderMarkDoesNotHideTheFirstLine() {
+        let body = "\u{FEFF}" + Self.nested(300_000, "> ", tail: "x")
+        let styling = MarkdownStyler().style(body)
+        #expect(styling.runs.reduce(0) { $0 + $1.range.length } == body.utf16.count)
+        #expect(styling.runs.allSatisfy { $0.kinds.isEmpty })
+    }
+
+    @Test func listNestingBuiltAcrossIndentedLinesStylesWithoutCrashing() {
+        let marker = MarkdownStyler.maxContainerDepth
+        let body = (0..<10).map { String(repeating: " ", count: 2 * marker * $0) + Self.nested(marker, "- ") }
+            .joined(separator: "\n")
+        let styling = MarkdownStyler().style(body)
+        #expect(styling.runs.reduce(0) { $0 + $1.range.length } == body.utf16.count)
+    }
+
+    @Test func listMarkersBeyondTheDepthCapAreLeftUnstyled() {
+        let body = Self.nested(MarkdownStyler.maxContainerDepth + 1, "1. ", tail: "x")
+        #expect(MarkdownStyler().style(body).runs.allSatisfy { $0.kinds.isEmpty })
+    }
+
+    @Test func deepQuotesAtTheCapAreStillStyled() {
+        let body = "**bold**\n" + Self.nested(MarkdownStyler.maxContainerDepth, "> ", tail: "x")
+        #expect(MarkdownStyler().style(body).runs.contains { !$0.kinds.isEmpty })
+    }
+
+    @Test func manyShallowLinesDoNotHitTheDepthCap() {
+        let body = String(repeating: "> - quoted item\n", count: 50_000)
+        #expect(!MarkdownStyler.exceedsContainerDepth(Array(body.utf8)))
     }
 
     @Test(arguments: [
@@ -215,13 +268,41 @@ struct MarkdownStylerRobustnessTests {
         #expect(MarkdownStyler().style(body).runs.contains { !$0.kinds.isEmpty })
     }
 
-    @Test func longDocumentsOfFlatMarkupAreNotMistakenForDeepNesting() {
-        let body = String(repeating: "*a* [b](c.md) **d** _e_ ~~f~~\n- g\n\n> h\n\n", count: 5_000)
-        #expect(!MarkdownStyler.NestingLimit.isExceeded(by: Array(body.utf8)))
+    private static let delimiterHeavyBodies: [String] = {
+        var bodies: [String] = []
+        var paths = ""
+        var stars = ""
+        var pointers = ""
+        for index in 0..<600 {
+            paths += "~/dir\(index)\n"
+            stars += "a *b\n"
+            pointers += "int *p;\n"
+        }
+        bodies.append(paths)
+        bodies.append(stars)
+        bodies.append(String(repeating: "_a", count: 600) + "\n")
+        bodies.append(String(repeating: "* ", count: 600) + "\n")
+        bodies.append(String(repeating: "- ", count: 600) + "\n")
+        bodies.append("```c\n" + pointers + "```\n")
+        bodies.append("~~~\n" + String(repeating: "*a [b _c ~d\n", count: 600) + "~~~\n")
+        bodies.append(String(repeating: "    int *p;\n", count: 600))
+        return bodies
+    }()
+
+    @Test(arguments: delimiterHeavyBodies)
+    func ordinaryTextWithManyDelimitersKeepsItsStyling(_ text: String) {
+        let styling = MarkdownStyler().style("# Title\n\n" + text)
+        #expect(styling.runs.first?.kinds.isEmpty == false)
     }
 
-    @Test func nestingIsMeasuredPerParagraphForInlines() {
-        let body = (0..<200).map { _ in "*open\n\n" }.joined()
-        #expect(!MarkdownStyler.NestingLimit.isExceeded(by: Array(body.utf8)))
+    @Test func shortDelimiterRunsAreStillStyled() {
+        let styling = MarkdownStyler().style("***bold italic*** and ~~~~x~~~~\n")
+        #expect(styling.runs.contains { !$0.kinds.isEmpty })
+    }
+
+    @Test func stylingRunsOffTheCallersStack() async {
+        let body = Self.nested(300, "> ", tail: "x")
+        let styling = await Task { MarkdownStyler().style(body) }.value
+        #expect(styling.runs.contains { !$0.kinds.isEmpty })
     }
 }

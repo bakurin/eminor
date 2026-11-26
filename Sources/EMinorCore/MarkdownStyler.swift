@@ -7,40 +7,49 @@ public struct MarkdownStyler: Sendable {
 
     /// Styles a note body; the result depends only on `body`.
     ///
-    /// Tables, HTML, escapes and wiki links are left unstyled, and so is a body nested deeper than the parser can
-    /// handle safely.
+    /// Tables, HTML, escapes and wiki links are left unstyled. Parsing runs on a thread with a large stack so deeply
+    /// nested input cannot overflow it. A body with a line that opens more than `maxContainerDepth` containers, or
+    /// one whose thread cannot be created, is returned unstyled.
     public func style(_ body: String) -> MarkdownStyling {
         var text = body
         text.makeContiguousUTF8()
         let bytes = Array(text.utf8)
-        guard !NestingLimit.isExceeded(by: bytes) else {
-            return MarkdownStyling(
-                runs: StyleRuns.flatten(spans: [], length: text.utf16.count),
-                checkboxes: [],
-                links: []
-            )
+        let offsets = TextOffsets(text)
+        let utf16Length = text.utf16.count
+        let unstyled = MarkdownStyling(
+            runs: StyleRuns.flatten(spans: [], length: utf16Length),
+            checkboxes: [],
+            links: []
+        )
+        let parseBytes = Self.parseBytes(bytes)
+        if Self.exceedsContainerDepth(parseBytes) {
+            return unstyled
         }
-        let document = Document(parsing: Self.parseText(bytes), options: [.disableSmartOpts])
-        var collector = SpanCollector(bytes: bytes, offsets: TextOffsets(text))
-        collector.visit(document)
-        return collector.styling(utf16Length: text.utf16.count)
+        let parseText = String(decoding: parseBytes, as: UTF8.self)
+        let styling = LargeStack.run {
+            let document = Document(parsing: parseText, options: [.disableSmartOpts])
+            var collector = SpanCollector(bytes: bytes, offsets: offsets)
+            collector.visit(document)
+            return collector.styling(utf16Length: utf16Length)
+        }
+        return styling ?? unstyled
     }
 
     // Every replacement keeps the byte length, so the parser's columns index the original bytes. A lone CR would
     // start a line for the parser but is ordinary content everywhere else, and a NUL would grow to three bytes
-    private static func parseText(_ bytes: [UInt8]) -> String {
-        var parseBytes = bytes
-        for index in parseBytes.indices {
-            switch parseBytes[index] {
+    private static func parseBytes(_ bytes: [UInt8]) -> [UInt8] {
+        var result = bytes
+        for index in result.indices {
+            switch result[index] {
             case 0:
-                parseBytes[index] = UInt8(ascii: " ")
-            case UInt8(ascii: "\r") where index + 1 == parseBytes.count || parseBytes[index + 1] != UInt8(ascii: "\n"):
-                parseBytes[index] = UInt8(ascii: " ")
+                result[index] = UInt8(ascii: " ")
+            case UInt8(ascii: "\r") where index + 1 == result.count || result[index + 1] != UInt8(ascii: "\n"):
+                result[index] = UInt8(ascii: " ")
             default:
                 break
             }
         }
-        return String(decoding: parseBytes, as: UTF8.self)
+        return result
     }
 }
 

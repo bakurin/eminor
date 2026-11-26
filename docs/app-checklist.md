@@ -72,7 +72,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘`-click opens an https link and a `mailto:` link in their default apps
 - [ ] `⌘`-click on a relative note link opens that note after saving the current edits; on a missing note it beeps
 - [ ] `⌘`-click does nothing on a `file:` or `smb:` link, an `#anchor` link or an image
-- [ ] pasting a note with a thousand nested `>` or `- ` levels does not crash the app; the note shows unstyled
+- [ ] pasting a note with a thousand nested `>` or `- ` levels does not crash the app and is styled like any other note
+- [ ] pasting a note with 300,000 `> ` in a row does not crash the app; the note stays unstyled
+- [ ] a note with a fenced code block of `int *p;` lines, or a list of `~/path` lines, keeps its styling
 
 ## Saving
 
