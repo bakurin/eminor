@@ -306,11 +306,11 @@ public enum EditorClick: Equatable, Sendable {
 **Files:**
 - Create: `Tests/EMinorCoreTests/MarkdownStylerRobustnessTests.swift`
 
-- [ ] seeded generator of documents from fragments (headings, lists, quotes with lazy lines, fences, inlines, links, images in links, tables, HTML, CR/CRLF/NUL, emoji, combining marks, tabs), a few hundred cases per run
-- [ ] invariant checks from Technical Details on every generated document; on failure the test prints the seed and the document
-- [ ] tests: empty body, whitespace only, a single `#`, unclosed `**`, deeply nested quotes (50 levels), one 1 MiB line
-- [ ] fix any invariant failure in the styler (each fix keeps a regression case in Tasks 5–7's tables)
-- [ ] run `swift test` — must pass before next task
+- [x] seeded generator of documents from fragments (headings, lists, quotes with lazy lines, fences, inlines, links, images in links, tables, HTML, CR/CRLF/NUL, emoji, combining marks, tabs), a few hundred cases per run
+- [x] invariant checks from Technical Details on every generated document; on failure the test prints the seed and the document
+- [x] tests: empty body, whitespace only, a single `#`, unclosed `**`, deeply nested quotes (50 levels), one 1 MiB line
+- [x] fix any invariant failure in the styler (none found, so no styler change and no new regression case)
+- [x] run `swift test` — must pass before next task
 
 ### Task 9: `LinkTarget`
 
