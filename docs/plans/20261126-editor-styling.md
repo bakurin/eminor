@@ -318,10 +318,10 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Sources/EMinorAppCore/LinkTarget.swift`
 - Create: `Tests/EMinorAppCoreTests/LinkTargetTests.swift`
 
-- [ ] implement the rules from Technical Details
-- [ ] tests (table-driven): `https:` and `mailto:` → external; `file:///…` → ignored; `C:/x.md` → the note path `C:/x.md` (a one-letter prefix is not a scheme); `#heading` → ignored; `other.md`, `./other.md`, `sub/other.md`, `../other.md` from a nested note, `/root.md`, `my%20note.md`, `other.md#section`, `Other.MD`, `other.md` from a new note without a file (resolves against the root)
-- [ ] tests for ignored paths: `a%2Fb.md` (decoded component contains `/`), `../../outside.md` from the root, `image.png`, `folder/`, `.hidden/x.md`, empty and whitespace destinations
-- [ ] run `swift test` — must pass before next task
+- [x] implement the rules from Technical Details
+- [x] tests (table-driven): `https:` and `mailto:` → external; `file:///…` → ignored; `C:/x.md` → the note path `C:/x.md` (a one-letter prefix is not a scheme); `#heading` → ignored; `other.md`, `./other.md`, `sub/other.md`, `../other.md` from a nested note, `/root.md`, `my%20note.md`, `other.md#section`, `Other.MD`, `other.md` from a new note without a file (resolves against the root)
+- [x] tests for ignored paths: `a%2Fb.md` (decoded component contains `/`), `../../outside.md` from the root, `image.png`, `folder/`, `.hidden/x.md`, empty and whitespace destinations
+- [x] run `swift test` — must pass before next task
 
 ### Task 10: `EditorSession.openLink`
 
