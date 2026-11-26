@@ -11,7 +11,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 ## First launch
 
 1. No `notesDir` in the config → a folder picker opens, preselecting `iCloud Drive/Notes` (created if missing)
-2. The choice is written to `~/.config/eminor/config.json`
+2. The app switches to the chosen folder, then writes the choice to `~/.config/eminor/config.json`. When the open note cannot be saved the switch is refused, nothing is written and the panel shows why
 3. The panel opens with a new empty note
 
 ## Panel
@@ -23,8 +23,10 @@ Status: **Draft**. Behaviour of `EMinor.app`.
   - stays visible when you click into another app
 - Default size 480 × 600 pt, resizable, minimum 320 × 240. Position and size are remembered across launches (UI state, not a setting)
 - Appearance follows the `appearance` setting
-- With `hideOnDeactivate` on, the panel hides when another app becomes active
+- With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings) does not hide it
+- The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
+- Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged
 
 ## Global hotkey
 
@@ -33,6 +35,8 @@ Status: **Draft**. Behaviour of `EMinor.app`.
   - panel hidden → show and focus
   - panel visible, not focused → focus
   - panel visible and focused → hide
+- Letters and digits map to the key that types them in the current ASCII-capable keyboard layout, falling back to the ANSI position. The registration is redone when the input source changes (D37)
+- A shortcut whose only modifiers are Option or Option+Shift is not registered (macOS refuses it) and the menu shows a specific warning
 - If the shortcut cannot be registered (taken by another app), the menu shows a warning item and the panel stays reachable from the menu
 
 ## Keyboard shortcuts inside the panel
@@ -45,16 +49,20 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 | `Esc` | Close the switcher if open, otherwise hide the panel |
 | `⌘W` | Hide the panel |
 | `⌘,` | Open Settings |
-| `⌘Z` / `⇧⌘Z` | Undo / redo (per note, lost when switching notes) |
+| `⌘Z` / `⇧⌘Z` | Undo / redo (per note, lost when switching notes and on reload) |
+| `⌘X` / `⌘C` / `⌘V` / `⌘A` | Cut / copy / paste / select all |
+
+- The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
+- `⌘⌫` replaces the text view's delete-to-line-start: it trashes the note and shows a new empty note
 
 ## Menu bar
 
 - Show Notes (with the hotkey shown)
 - New Note
-- Five most recently updated notes
+- Five most recently updated notes, from the index
 - Open Notes Folder in Finder
 - Settings… (`⌘,`)
-- A warning item when the shortcut could not be registered or `config.json` is invalid
+- A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start
 - Quit
 
 ## Switcher
@@ -82,14 +90,18 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 | `thematicBreak` | secondary colour |
 | `syntax` | the markdown markers (`#`, `**`, `` ` ``, `>`) dimmed |
 
+- Clicking a task checkbox (`- [ ]` / `- [x]`) toggles it as an undoable edit (built with the styling)
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
 - The whole body is re-parsed after each edit; incremental restyling only if measurements show a need
+- Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
 - Fonts: text in the system monospaced or system proportional font from the `editorFont` setting, code always in system monospaced, base size from the `fontSize` setting
 
 ## Notes lifecycle in the editor
 
-- `⌘N` creates a note in memory only. The file is created on the first save with non-empty content, so the app never saves an empty note on purpose. While a file is being created it can briefly appear empty (see [file-format.md](file-format.md#writing-files))
-- A note that is still empty when you leave it is discarded, and its file removed if it was created
+- `⌘N` creates a note in memory only. Its file is created once the body has a line break after a non-empty first line, or when the note is left, the panel hides or the app quits, so the fixed filename (D6) comes from a finished first line. While a file is being created it can briefly appear empty (see [file-format.md](file-format.md#writing-files))
+- Only a note created in the current session is removed when it is still empty on leaving. An existing note that the user emptied is saved empty and kept
+- After `⌘⌫` the note is in the trash and a new empty note is shown. A new note that has text but no file yet gets its file first, so its text can be recovered from the trash; one without text only is replaced. A note whose file was deleted elsewhere has its text written as a new note that is then trashed, so the text is still recoverable; when that write fails the note stays open
+- Unsaved text is never dropped. Leaving a note with unsaved edits that was deleted elsewhere writes its text as a new note in the same folder. When even that fails, leaving (switching, new, open) is refused and the note stays open with a banner; quitting asks "Quit without saving" or "Cancel"
 - The last open note is reopened at launch
 
 ## Saving
@@ -97,8 +109,3 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 - Autosave 500 ms after the last keystroke, and immediately on panel hide, note switch, and quit
 - Saves go through `FolderStore`; conflicts follow [sync-and-conflicts.md](sync-and-conflicts.md)
 - A failed save shows a non-blocking banner in the panel and is retried on the next edit; the text stays in the editor
-
-## Open questions
-
-1. Should note switching keep undo history per note for the session?
-2. Should task list checkboxes (`- [ ]`) be clickable?

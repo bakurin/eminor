@@ -73,7 +73,9 @@ Unknown fields in the request and in `args` are ignored.
 | `panel.toggle` | — | `{"visible": bool}` |
 | `note.open` | `{"ref": string}` | `{"id": string \| null, "path": string}` |
 
-`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note. It sees every note written before the request was sent. There is no `note.new`: `eminor note new --open` creates the note itself, then sends `note.open` with its full `id`.
+`panel.toggle` goes by visibility: a visible panel is hidden, a hidden one is shown. The hotkey's focus rule (visible but not focused → focus) does not apply to it.
+
+`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note. It sees every note written before the request was sent. A note larger than 1 MiB (the editor limit, D36) still succeeds; the panel shows a message instead of the editor. Errors: no notes folder, an unknown ref or a note that is gone give `not_found`; an ambiguous ref gives `ambiguous`; an invalid path gives `invalid_argument`; a refused leave (the open note could not be saved) or any other read failure gives `internal`. There is no `note.new`: `eminor note new --open` creates the note itself, then sends `note.open` with its full `id`.
 
 ## Error codes
 

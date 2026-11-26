@@ -202,3 +202,34 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** `app_unreachable` (exit 3) means the app could not be reached, did not start, or did not answer in time. `app_error` (exit 1) means the app answered with something the CLI cannot use: a version mismatch, an internal error, a malformed reply. The CLI launches the app only when the socket is on the default path
 - **Why:** scripts retry or start the app on exit 3 and report a bug on exit 1; one code would hide the difference. The app always listens on the default path, so launching it for an overridden path would start an app that cannot answer there
 - **Rejected:** a single `app_unreachable` for every failure; launching the app for any socket path
+
+## D35. App logic lives in `EMinorAppCore`
+
+- **Decision:** the editor session, the control handler, the menu model, the hotkey mapping, the toggle rule and the notes folder setup are in `EMinorAppCore`, a macOS-only SwiftPM library. The app target is a thin shell that draws views, forwards events and owns every user-facing string
+- **Why:** the logic that decides what the app does (saving, conflicts, leaving a note) is the part that must never lose text, and an Xcode app target cannot be unit tested with `swift test`. The library returns typed values (warning kinds, shortcuts) and the app turns them into `String(localized:)` text
+- **Rejected:** logic in the app target (untestable without launching the app); user-facing strings in the library (the library would depend on the app's localisation)
+
+## D36. The editor refuses notes over 1 MiB
+
+- **Decision:** the editor does not open a note larger than 1 MiB. The panel shows a message with "Show in Finder"; `note.open` on such a note succeeds. The CLI has no limit. The limit is checked before the bytes are read (`StoreError.tooLarge`)
+- **Why:** TextKit with full re-parse and restyle after each edit is built for notes of a few hundred KB; a multi-MB note would freeze typing. Refusing is safer than a slow editor, and the file stays editable from the CLI or another app
+- **Rejected:** the earlier proposal of 5 MB (typing latency was not measured at that size); opening large notes read-only (a second editor mode for a rare case)
+
+## D37. Hotkey key codes come from the keyboard layout; Option-only shortcuts are refused
+
+- **Decision:** refines D13. A letter or digit in a shortcut is mapped to the key that types it in the current ASCII-capable layout, falling back to the ANSI position, and the registration is redone when the input source changes. A shortcut whose only modifiers are Option or Option+Shift shows a specific warning, because macOS 15 and later refuse to register it
+- **Why:** key codes are physical positions, so on QWERTZ the ANSI `Z` code types `y`, and `ctrl+opt+z` would sit on the wrong key. The refusal is the system's, so the app explains it instead of reporting a generic failure
+- **Rejected:** fixed ANSI key codes (wrong key on other layouts)
+
+## D38. SwiftUI `App` with `MenuBarExtra`, AppKit panel and editor, control server first
+
+- **Decision:** `@main` is a SwiftUI `App` with `MenuBarExtra(isInserted:)`; the panel and the editor are AppKit and handle their own key equivalents. The control server starts before anything is shown, and the status item is inserted only after it started
+- **Why:** the Settings window (a SwiftUI `Settings` scene) needs the same `App`. A menu-bar app is not active while the panel takes typing, so `NSApp.mainMenu` shortcuts do not fire. Starting the server first makes a second instance quit before it shows a menu-bar item, and answers the CLI's launch-and-retry even while a large folder is still being scanned
+- **Rejected:** a pure AppKit entry point (a second place for the Settings scene); relying on the main menu for panel shortcuts
+
+## D39. A new note's file is created after its first line; only session-created notes are removed when empty
+
+- **Decision:** refines D6 for the editor. A new note exists in memory until its body has a line break after a non-empty first line, or until it is left, the panel hides or the app quits; then the file is created and named after that line. On leaving, a note created in the current session whose text is empty is removed, through a coordinated write that merges (not deletes); an existing note emptied by the user is saved empty and kept
+- **Why:** the filename is fixed at creation (D6), so it must come from a finished first line, not from the first keystroke. Removing only unchanged session-created notes can never delete user data, and `discardIfEmpty` removes a file only while its bytes still equal what the session wrote
+- **Trade-off:** presenters are told of a merge, not a deletion (`.forDeleting`); acceptable for a note created minutes ago in this app, to be revisited in the sync slice
+- **Rejected:** creating the file at the first keystroke (a filename from one letter); removing any empty note (could delete a note the user emptied on purpose)

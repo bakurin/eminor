@@ -167,7 +167,13 @@ A new note's filename is derived from its title when the file is first created, 
 
 ## Conflict notes
 
-When another version of a note must be kept (see [sync-and-conflicts.md](sync-and-conflicts.md)), it is saved next to the original as `<slug> (conflict YYYY-MM-DD HH-MM).md` with a **new** `id`, the original `created`, and an extra unknown key `conflict-of: <original id>`.
+When another version of a note must be kept (see [sync-and-conflicts.md](sync-and-conflicts.md)), it is saved next to the original as `<stem> (conflict YYYY-MM-DD HH-MM).md`, where the stem is the original's filename stem with a **new** `id`, the original `created`, and an extra unknown key `conflict-of: <original id>`.
+
+Details:
+
+- The name uses the stem of the original's filename (not a fresh slug), shortened at a character boundary so the whole name fits 255 UTF-8 bytes. When the name is taken, ` 2`, ` 3`, … go inside the parentheses: `<stem> (conflict YYYY-MM-DD HH-MM 2).md`
+- `conflict-of` replaces a `conflict-of` already present, so a conflict of a conflict note names its direct original. It is empty when the original has no `id`
+- A disk version that is not UTF-8 or has invalid frontmatter is copied byte for byte, without the added keys
 
 A note is a conflict note when its frontmatter is valid and has a key named exactly `conflict-of`. The value is not interpreted, so a conflict note whose original was deleted or renamed is still one.
 
@@ -176,7 +182,3 @@ A note is a conflict note when its frontmatter is valid and has a key named exac
 - This is format version 1. Files carry no version marker; absence means v1
 - Additive changes (new optional known keys) keep version 1
 - An incompatible change would introduce a `format: 2` key, and v1 readers must treat such files as read-only
-
-## Open questions
-
-1. Maximum note size the app should open in the editor (proposal: refuse above 5 MB, CLI unaffected)

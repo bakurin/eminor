@@ -31,7 +31,7 @@ With "Optimize Mac Storage", iCloud can keep a file in the cloud only.
 
 ## External change to the open note
 
-Before each save, and whenever a change notification arrives, the app compares the file on disk with the content it last loaded or saved.
+Before each save, whenever a change notification arrives, when the panel is shown or becomes key, and when a note is opened, the app compares the file on disk with the content it last loaded or saved.
 
 | Editor state | Disk changed? | Action |
 |---|---|---|
@@ -39,6 +39,10 @@ Before each save, and whenever a change notification arrives, the app compares t
 | unsaved edits | yes | Keep the editor text and save it. Save the disk version as a conflict note (see [file-format.md](file-format.md#conflict-notes)). Show a banner linking to it |
 | any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere — Restore / Discard". Restore writes it back at the same path |
 | any | file moved or renamed (same `id`) | Follow it silently |
+
+Order of a conflict save: the disk version is written as a conflict note first, then the editor text is saved over the version just copied. If the file changed again in between, the copy stays, the text stays unsaved and is saved on the next edit or when leaving, with another conflict note.
+
+Until watching exists (the sync slice), the app compares only at those moments, a file that is gone is looked up by `id` after a rescan (a move or rename elsewhere is followed silently), and a note deleted elsewhere offers "Save as new note" instead of Restore / Discard. It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
 
 ## iCloud conflict versions
 
@@ -57,7 +61,7 @@ Both use the same `FolderStore` rules:
 
 ## Conflict notes
 
-- Named `<slug> (conflict YYYY-MM-DD HH-MM).md`, with a new `id` and `conflict-of: <original id>` in frontmatter
+- Named `<stem> (conflict YYYY-MM-DD HH-MM).md`, with a new `id` and `conflict-of: <original id>` in frontmatter
 - Listed by `eminor doctor` and shown with a badge in the switcher
 - Resolving is manual: merge what you need and move the conflict note to trash
 

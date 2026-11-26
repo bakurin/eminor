@@ -15,7 +15,7 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
 |---|---|---|---|
 | User settings | `~/.config/eminor/config.json` | yes | no (can be kept in dotfiles) |
 | Launch at login | macOS login items (`SMAppService`) | no | no |
-| UI state: panel frame, last open note, first-launch done | app `UserDefaults` (`app.eminor.EMinor`) | no | no |
+| UI state: panel frame, last open note per notes folder | app `UserDefaults` (`app.eminor.EMinor`) | no | no |
 | Notes | the `notesDir` folder | yes | by iCloud Drive |
 
 - The config path is always `~/.config/eminor/config.json`. `XDG_CONFIG_HOME` is not honoured: apps launched from Finder or at login do not see shell environment variables, so honouring it would make the app and the CLI read different files
@@ -65,7 +65,7 @@ Recorded rather than worked around:
 | `appearance` | `"system"` \| `"light"` \| `"dark"` | `"system"` | Appearance → Theme | immediately, panel only |
 | `fontSize` | integer 10–32 | `14` | Appearance → Font size | immediately |
 | `editorFont` | `"monospaced"` \| `"proportional"` | `"monospaced"` | Appearance → Font | immediately |
-| `hideOnDeactivate` | boolean | `false` | Panel → Hide when switching to another app | immediately |
+| `hideOnDeactivate` | boolean | `false` | Panel → Hide when switching to another app (the panel loses focus to another app) | immediately |
 
 ### Values
 
@@ -73,6 +73,7 @@ Recorded rather than worked around:
 - `hotkey`: `""` or a valid shortcut (see [Shortcut format](#shortcut-format)). `config set hotkey` stores the canonical form
 - `appearance`, `editorFont`: exactly the listed spellings, case-sensitive (`"Dark"` is invalid)
 - `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
+- `hotkey`: macOS 15 and later refuse shortcuts whose only modifiers are Option or Option+Shift; the app shows a warning item for such a shortcut instead of registering it
 - `hideOnDeactivate`: JSON `true` or `false`; `config set` accepts `true` and `false`
 - A value of another JSON type (`"14"` for `fontSize`) is invalid. Invalid values are handled as described in [Invalid configuration](#invalid-configuration)
 
@@ -195,7 +196,8 @@ Precedence for the CLI: flag, then environment variable, then config file, then 
 Stored in the app's `UserDefaults` (`app.eminor.EMinor`):
 
 - panel frame
-- last open note id per notes folder
-- whether the first-launch flow has completed
+- last open note per notes folder (its `id`, or its path for a note without one)
+
+Nothing else is kept as UI state: the first-launch flow is decided by whether `notesDir` is set.
 
 Deleting it resets the panel position and nothing else.
