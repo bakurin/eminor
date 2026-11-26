@@ -14,7 +14,7 @@ Status: **Draft**. The `eminor` command-line tool.
 | Option | Meaning |
 |---|---|
 | `--dir PATH` | Notes root, overrides `EMINOR_DIR` and the config |
-| `--socket PATH` | Control socket, overrides `EMINOR_SOCKET`; accepted by the UI commands only |
+| `--socket PATH` | Control socket, overrides `EMINOR_SOCKET`; accepted by the UI commands only, and by `note new` only with `--open` |
 | `--json` | JSON output |
 
 - Options go after the subcommand: `eminor note list --json`, `eminor search todo --dir ~/Notes`. Options given before the subcommand are a usage error: `eminor --dir ~/Notes note list` fails with `invalid_argument`
@@ -32,7 +32,7 @@ Notes root resolution order: `--dir`, then `EMINOR_DIR`, then `notesDir` from th
 - `--dir ""` and `~user/…` are invalid (`invalid_argument`). An empty `EMINOR_DIR` counts as unset
 - The config file is read only when a value is needed from it. A note command run with `--dir` or a non-empty `EMINOR_DIR` does not read it, so an invalid config file does not block it. When the file is read, each warning (an invalid value, naming the key; an invalid or newer `version`) is printed to stderr as `warning: …`, also with `--json` (see [settings.md](settings.md#invalid-configuration))
 
-Socket resolution order: `--socket`, then `EMINOR_SOCKET`, then `~/Library/Application Support/EMinor/eminor.sock`.
+Socket resolution order: `--socket`, then a non-empty `EMINOR_SOCKET`, then `~/Library/Application Support/EMinor/eminor.sock`. The value goes through the same path rules as `--dir`; `--socket ""` is `invalid_argument`, and so is a path too long for a Unix socket (use a shorter `--socket` path).
 
 Flags and environment variables affect only the current CLI invocation, never the app.
 
@@ -88,7 +88,8 @@ eminor note new [--title T] [--folder F] [--tag T]... [--stdin] [--open]
 - `--title T` puts `# T` before the body unless the body's first non-blank line is already a heading: `#` to `######` at the very start of the line, followed by a space, a tab or the line end (`   # x` indented, `#x` and `####### x` are not headings). The heading line is followed by a blank line and the body, or ends the note when the body is empty (`# T` and a line break). A title containing a line break fails with `invalid_argument`
 - The folder is created when missing
 - Prints the new note's full `id`. JSON: the note object
-- `--open` also opens it in the app (UI command)
+- `--open` also opens it in the app (UI command): the note is created, then opened with its full `id`. With `--open` the command accepts both `--dir` (where the note is written) and `--socket` (where the app is reached). `--socket` without `--open` is a usage error (`--socket needs --open`)
+- When the open fails, the note stays on disk and the command exits with the open's exit code. Text: the new `id` on stdout, then `error: created note <id> but could not open it: …` on stderr. JSON: the error object also carries `note`, the new note's note object
 
 ### `eminor note cat`
 
@@ -225,7 +226,13 @@ JSON output:
 | `eminor panel toggle` | Same behaviour as the global hotkey |
 | `eminor note open <ref>` | Show the panel with that note |
 
-When the socket is not reachable, the CLI launches the app (`open -b app.eminor.EMinor`) and retries `ping` for up to 3 seconds before failing with exit code 3.
+`panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`.
+
+- The CLI connects first and launches second. When the socket is not reachable on the default path, it launches the app (`open -b app.eminor.EMinor`), sends a `ping` every 100 ms, up to 30 tries, until the app answers, and then sends the request once. Any reply to the `ping`, including an error reply, counts as an answer; a `ping` that is not reachable yet, times out or loses its connection is tried again. If the app never answers, the CLI fails with exit code 3 without sending the request
+- With `--socket` or `EMINOR_SOCKET` set, an unreachable socket fails with exit code 3 at once: the app always listens on the default path, so launching it would not help
+- `panel hide` never launches the app: when the app is not running, it succeeds, because no panel is shown
+- A request that timed out is not resent, and the error says the command may still have taken effect
+- Text output is empty on success. With `--json`, the output is the protocol's `result` object
 
 ## Output
 
@@ -245,6 +252,9 @@ When the socket is not reachable, the CLI launches the app (`open -b app.eminor.
 | `folder list` | `<count>  <folder>` | array of `{"folder", "count"}` |
 | `doctor` | see [doctor](#eminor-doctor) | see [doctor](#eminor-doctor) |
 | `config …` | see [settings.md](settings.md#cli) | see [settings.md](settings.md#cli) |
+| `panel show`, `panel hide`, `panel toggle` | nothing | `{"visible": bool}` |
+| `note open` | nothing | `{"id": string or null, "path": string}` |
+| `note new --open` | the full `id`, after the note is opened | note object |
 
 ### Note object
 
@@ -285,20 +295,24 @@ Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gre
 - `ambiguous` lists the candidates: as list lines on stderr after the message, or as a `candidates` array of note objects inside `error`
 - With `--json`, a command that cannot read a note back after its work is done, to print the note object, fails with `io_error`; the message says the work was done and how to see the note
 - A `note rm` that fails after trashing some notes lists them: as trash paths on stdout before the message, or as a `trashed` array of `{"path", "trashPath"}` inside `error`
-- `candidates` appears only on `ambiguous` errors, and `trashed` only when `note rm` fails while trashing. Otherwise the error object holds just `code` and `message`
+- A `note new --open` that fails to open the note adds a `note` object (the new note) to `error`
+- `ambiguous` from a UI command carries no candidates: the app reports only the message
+- `candidates` appears only on `ambiguous` errors from data commands, `trashed` only when `note rm` fails while trashing, and `note` only when `note new --open` fails to open. Otherwise the error object holds just `code` and `message`
 
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Error (usage error or invalid argument, I/O failure, invalid frontmatter, name taken, write conflict, no notes root, invalid config, a failed `doctor --fix`) |
+| 1 | Error (usage error or invalid argument, I/O failure, invalid frontmatter, name taken, write conflict, no notes root, invalid config, a failed `doctor --fix`, the app could not handle a request) |
 | 2 | Ref not found or ambiguous |
-| 3 | App unreachable |
+| 3 | App unreachable, did not start, or did not answer in time |
 
 ## Error codes
 
-`invalid_argument`, `no_notes_root`, `config_invalid`, `not_found`, `ambiguous`, `name_taken`, `frontmatter_invalid`, `conflict`, `io_error`, `app_unreachable`.
+`invalid_argument`, `no_notes_root`, `config_invalid`, `not_found`, `ambiguous`, `name_taken`, `frontmatter_invalid`, `conflict`, `io_error`, `app_unreachable`, `app_error`.
+
+`app_unreachable` (exit 3) covers a socket that cannot be reached after the retries, a failed launch, an app that started but did not answer, and a timeout. `app_error` (exit 1) covers a reply the CLI cannot use: an app and a CLI of different versions (update E Minor), a malformed reply, or an internal error in the app. `not_found` and `ambiguous` from the app keep their codes and exit 2; `invalid_argument` keeps exit 1.
 
 ## Installation
 

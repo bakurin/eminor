@@ -184,3 +184,21 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** reads happen for every note on every scan and must not make other apps save their open documents; a plain coordinated read asks every file presenter to save first. The write is the moment the store compares the disk content with what it read, so that is when presenters must flush: an editor's unsaved changes reach the disk first, the comparison sees them, and the CLI reports `conflict` for the user to retry instead of writing over text that would then come back as a conflict note. The store never replaces a move's destination, and for a rename that changes only case the destination is the note itself, so `.forReplacing` would tell its presenters it is being deleted
 - **Trade-off:** a read can miss unsaved text in another app; harmless, since nothing is written from a read
 - **Rejected:** plain coordinated reads (every `note list` or `search` would make the app and editors save every open note); `.forReplacing` on the move destination
+
+## D32. Control protocol v1 scope
+
+- **Decision:** v1 has `ping`, `panel.show`, `panel.hide`, `panel.toggle` and `note.open`. There is no `note.new` and no event feed. `eminor note new --open` creates the note through the core, then sends `note.open` with its full `id`
+- **Why:** creating a note is a file operation the core already does for the CLI and the app alike; a protocol command would duplicate it and make the app the only place that can create notes through a socket. An event feed has no consumer yet and stays under "Later" in [vision.md](vision.md)
+- **Rejected:** `note.new` in the protocol; `events.read` or a streaming subscription in v1
+
+## D33. The socket transport lives in `EMinorCoreApple` on POSIX sockets
+
+- **Decision:** `ControlServer` and `ControlClient` are in `EMinorCoreApple`, built on POSIX sockets with Dispatch sources at the edge. The app supplies only a `ControlHandling` implementation. This supersedes the placement in the first architecture draft (client in `EMinorCLIKit`, server in the app)
+- **Why:** `NWListener` with a Unix endpoint does not expose the peer's credentials, so the spec's `getpeereid` check would be impossible. A transport in a library target is testable with SwiftPM, and the server's startup check reuses the client
+- **Rejected:** Network.framework; a server inside the app target (untestable without the app)
+
+## D34. `app_error` is separate from `app_unreachable`, and only the default path launches the app
+
+- **Decision:** `app_unreachable` (exit 3) means the app could not be reached, did not start, or did not answer in time. `app_error` (exit 1) means the app answered with something the CLI cannot use: a version mismatch, an internal error, a malformed reply. The CLI launches the app only when the socket is on the default path
+- **Why:** scripts retry or start the app on exit 3 and report a bug on exit 1; one code would hide the difference. The app always listens on the default path, so launching it for an overridden path would start an app that cannot answer there
+- **Rejected:** a single `app_unreachable` for every failure; launching the app for any socket path

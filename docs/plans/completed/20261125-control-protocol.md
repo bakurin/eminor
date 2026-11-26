@@ -241,7 +241,7 @@ eminor panel toggle
 - Modify: `docs/decisions.md`
 - Modify: `docs/architecture.md`
 
-- [ ] `control-protocol.md`:
+- [x] `control-protocol.md`:
   - remove Open questions
   - framing:
     - the request ends at `\n` or when the client shuts down its writing side
@@ -255,7 +255,7 @@ eminor panel toggle
     - a socket that accepts but does not answer counts as in use
     - `stop` removes only the socket this server created
     - a note that two instances starting at the same moment could each remove the other's socket; LaunchServices prevents that for the app
-- [ ] `cli.md`:
+- [x] `cli.md`:
   - UI command output (text prints nothing; `--json` prints the result object) and the Output table rows
   - `--socket` on `note new` only with `--open`; `--dir` is not accepted by `panel *` and `note open`
   - the connect-first flow: launch only on the default socket path; pings every 100 ms while unreachable, 30 tries; `panel hide` succeeds without launching
@@ -263,14 +263,14 @@ eminor panel toggle
   - Errors: `ambiguous` from a UI command has no candidates
   - Exit codes: `app_error` in the row for 1, a timeout in the row for 3; `app_error` in Error codes, with the mapping
   - a too-long socket path is `invalid_argument`
-- [ ] `decisions.md`:
+- [x] `decisions.md`:
   - D32: control protocol v1 scope (no `note.new`, no event feed)
   - D33: socket transport in `EMinorCoreApple` on POSIX sockets, not Network.framework, because of the peer check
   - D34: `app_error` separate from `app_unreachable`; launching the app only for the default socket path
-- [ ] `architecture.md`:
+- [x] `architecture.md`:
   - move the socket client and the `ControlServer` transport into `EMinorCoreApple`, with the app supplying `ControlHandling`
   - update the module table, the "CLI UI command" data flow, and the Concurrency model (an event-driven server with one owner per descriptor, a client with one deadline)
-- [ ] no code; nothing to test. Re-read the edited specs against this plan's Technical Details
+- [x] no code; nothing to test. Re-read the edited specs against this plan's Technical Details
 
 ### Task 2: Control protocol types in `EMinorCore`
 
@@ -285,22 +285,22 @@ eminor panel toggle
 - Create: `Tests/EMinorCoreTests/ControlResultTests.swift`
 - Create: `Tests/EMinorCoreTests/ControlResponseTests.swift`
 
-- [ ] add `ControlProtocol`, and `ControlError` with its nested `Code` (including `unknown(String)`)
-- [ ] add `ControlCommand.parse` with the validation order from Technical Details, and `requestLine` for clients
-- [ ] add `ControlResult` encoding and `ControlResponse` encoding and parsing (sorted keys, no escaped slashes, one line)
-- [ ] add the `ControlHandling` protocol
-- [ ] write tests:
+- [x] add `ControlProtocol`, and `ControlError` with its nested `Code` (including `unknown(String)`)
+- [x] add `ControlCommand.parse` with the validation order from Technical Details, and `requestLine` for clients
+- [x] add `ControlResult` encoding and `ControlResponse` encoding and parsing (sorted keys, no escaped slashes, one line)
+- [x] add the `ControlHandling` protocol
+- [x] write tests:
   - every command from the spec parses, and the spec's request example
   - unknown top-level and `args` fields are ignored
   - `requestLine` parses back to the same command
-- [ ] write tests for each error code: invalid JSON, a non-object, missing or wrong-typed `v`/`cmd`, `v` 0 and 2, unknown `cmd`, `args` not an object, `note.open` without `ref` or with a non-string or empty `ref`, invalid UTF-8
-- [ ] write tests:
+- [x] write tests for each error code: invalid JSON, a non-object, missing or wrong-typed `v`/`cmd`, `v` 0 and 2, unknown `cmd`, `args` not an object, `note.open` without `ref` or with a non-string or empty `ref`, invalid UTF-8
+- [x] write tests:
   - the spec's success and error examples round trip
   - `id: null` is written as an explicit `null`
   - one byte-exact response line with a `/` in its path
   - an unknown error code survives parsing
   - a reply without `ok`, or with `ok: true` and no `result`, parses as `nil`
-- [ ] run `swift build`, `swift test`, format lint - must pass before task 3
+- [x] run `swift build`, `swift test`, format lint - must pass before task 3
 
 ### Task 3: Short socket directories and `UnixSocket`
 
@@ -309,15 +309,15 @@ eminor panel toggle
 - Create: `Sources/EMinorCoreApple/UnixSocket.swift`
 - Create: `Tests/EMinorCoreAppleTests/UnixSocketTests.swift`
 
-- [ ] add `withShortTemporaryDirectory` to `EMinorTestSupport`: `mkdtemp` under `/tmp` (importing Darwin or Glibc), symlinks resolved, removed afterwards
-- [ ] implement `UnixSocket`: non-blocking, close-on-exec, `SO_NOSIGPIPE`; listen (bind, `chmod 0600`, `listen(SOMAXCONN)`); connect; accept (`nil` on `EAGAIN`); `peerUID`; `shutdownWriting`; the 103-byte path check; `EPIPE`/`ECONNRESET` as closed
-- [ ] write tests:
+- [x] add `withShortTemporaryDirectory` to `EMinorTestSupport`: `mkdtemp` under `/tmp` (importing Darwin or Glibc), symlinks resolved, removed afterwards
+- [x] implement `UnixSocket`: non-blocking, close-on-exec, `SO_NOSIGPIPE`; listen (bind, `chmod 0600`, `listen(SOMAXCONN)`); connect; accept (`nil` on `EAGAIN`); `peerUID`; `shutdownWriting`; the 103-byte path check; `EPIPE`/`ECONNRESET` as closed
+- [x] write tests:
   - connect, then exchange a line both ways
   - the socket file mode is `0600`
   - `peerUID` equals `getuid()`
   - writing to a peer that has closed reports a closed connection, and the test process survives
-- [ ] write tests for errors: a 104-byte path; connecting to a missing path (`ENOENT`), to a regular file (`ENOTSOCK`) and to a stale socket file (`ECONNREFUSED`)
-- [ ] run tests - must pass before task 4
+- [x] write tests for errors: a 104-byte path; connecting to a missing path (`ENOENT`), to a regular file (`ENOTSOCK`) and to a stale socket file (`ECONNREFUSED`)
+- [x] run tests - must pass before task 4
 
 ### Task 4: `ControlServer` and `ControlConnection`
 
@@ -329,33 +329,33 @@ eminor panel toggle
 - Create: `Sources/EMinorTestSupport/RecordingControlHandler.swift`
 - Create: `Tests/EMinorCoreAppleTests/ControlServerTests.swift`
 
-- [ ] add `ControlServerError`, plus a minimal `start` and `stop`:
+- [x] add `ControlServerError`, plus a minimal `start` and `stop`:
   - `start` creates the directory, binds and starts the listener source, which accepts until `EAGAIN`
   - `stop` closes every connection and the listener, then removes the socket file
   - Task 6 adds the existing-path cases
-- [ ] implement `ControlConnection` with the state machine from Technical Details:
+- [x] implement `ControlConnection` with the state machine from Technical Details:
   - the peer UID check, reading to `\n` or EOF within the limit, and an idle timer that restarts on reads and is cancelled when the request ends
   - the handler in a `Task`, the reply through a write source, and closing in exactly one place
   - `stop()` in every state
-- [ ] add `RecordingControlHandler` to `EMinorTestSupport`: a `Mutex`-guarded fake that records every command, with scripted results and errors and a "hold until released" mode the test resumes
-- [ ] write tests over a raw `UnixSocket`:
+- [x] add `RecordingControlHandler` to `EMinorTestSupport`: a `Mutex`-guarded fake that records every command, with scripted results and errors and a "hold until released" mode the test resumes
+- [x] write tests over a raw `UnixSocket`:
   - `ping` and `note.open` reach the handler and get its result
   - a handler `not_found` comes back as is
   - invalid JSON gets `bad_request`
   - a request without `\n` followed by shutting down writing is answered
   - bytes after the `\n` are ignored
-- [ ] write tests for limits and timing:
+- [x] write tests for limits and timing:
   - a 1 MiB request plus `\n` is accepted
   - 1 MiB + 1 gets `bad_request` or a reset; the client writes and reads concurrently
   - an idle client is disconnected without a reply (short `idleTimeout`)
   - a handler held longer than a short `idleTimeout` still gets its reply out
   - a silent client does not block a second client
-- [ ] write tests for failures and shutdown:
+- [x] write tests for failures and shutdown:
   - a peer rejected by `allowedUID` gets no reply, and the handler sees nothing
   - a client that disconnects before the reply leaves the server serving the next client
   - `stop()` returns while a client sits idle, and removes the socket file
   - `stop()` returns while a handler is held; releasing it afterwards writes nothing and does not crash
-- [ ] run tests - must pass before task 5
+- [x] run tests - must pass before task 5
 
 ### Task 5: `ControlClient`
 
@@ -364,23 +364,23 @@ eminor panel toggle
 - Create: `Sources/EMinorCoreApple/ControlClientError.swift`
 - Create: `Tests/EMinorCoreAppleTests/ControlClientTests.swift`
 
-- [ ] implement `send`:
+- [x] implement `send`:
   - one deadline for the whole exchange
   - connect; write in a loop under `poll(POLLOUT)`; shut down writing; read one line under `poll(POLLIN)`; parse with `ControlResponse.parse`
   - a queue per call, bridged through `withCheckedContinuation` over `Result`
-- [ ] map the failures to the `ControlClientError` cases from Technical Details
-- [ ] write tests against a `ControlServer`:
+- [x] map the failures to the `ControlClientError` cases from Technical Details
+- [x] write tests against a `ControlServer`:
   - success and error responses come back parsed
   - the handler receives the command sent
   - 50 concurrent `send`s in a `TaskGroup` each get their own reply, and none sees `.unreachable`
-- [ ] write tests for failures:
+- [x] write tests for failures:
   - `.unreachable`: no socket file, or a stale socket file
   - `.connectFailed`: a regular file at the path
   - `.timedOut`: a held handler, with a short `replyTimeout`
   - `.connectionClosed`: a raw listener that closes without replying
   - `.invalidReply`: a raw listener that replies with something that is not a response
   - `.pathTooLong`: a path that is too long
-- [ ] run tests - must pass before task 6
+- [x] run tests - must pass before task 6
 
 ### Task 6: `ControlServer` startup over an existing path
 
@@ -388,19 +388,19 @@ eminor panel toggle
 - Modify: `Sources/EMinorCoreApple/ControlServer.swift`
 - Create: `Tests/EMinorCoreAppleTests/ControlServerLifecycleTests.swift`
 
-- [ ] `start`: the parent directory gets `0700` when created; check an existing path with `ControlClient` (`startupCheckTimeout`) and map the outcomes as in the Technical Details table
-- [ ] `stop`: remove the file only while its device and inode are still this server's
-- [ ] write tests:
+- [x] `start`: the parent directory gets `0700` when created; check an existing path with `ControlClient` (`startupCheckTimeout`) and map the outcomes as in the Technical Details table
+- [x] `stop`: remove the file only while its device and inode are still this server's
+- [x] write tests:
   - start creates the directory with `0700`, plus the socket
   - a stale socket is replaced
   - a second server on the same path fails with `anotherInstanceRunning` and leaves the first one working
   - a server whose handler answers `ping` with an error still counts as `anotherInstanceRunning`
   - after `stop`, a new server can start on the path
-- [ ] write tests for errors and edge cases:
+- [x] write tests for errors and edge cases:
   - a regular file at the path is left untouched, and start fails with `pathOccupied`
   - a raw listener that accepts but never answers gives `socketInUse`, with a short `startupCheckTimeout`
   - `stop` after the socket file was replaced by another socket leaves the new one in place
-- [ ] run tests - must pass before task 7
+- [x] run tests - must pass before task 7
 
 ### Task 7: Refactors for UI commands: `NotesCommand` and `UserPath`
 
@@ -414,14 +414,14 @@ eminor panel toggle
 - Create: `Tests/EMinorCLIKitTests/UserPathTests.swift`
 - Modify: `AGENTS.md` (Logging and output: leaf commands include `GlobalOptions` through `NotesCommand`, or `ControlOptions`)
 
-- [ ] commit 1:
+- [x] commit 1:
   - `EMinorCommand` requires `isJSONOutput`
   - add `NotesCommand` with `global`, and an extension that provides `isJSONOutput`
   - every existing leaf command and `ProbeCommand` conform to `NotesCommand`
-- [ ] commit 2: extract `UserPath` from `NotesRoot.directory(at:givenBy:context:)`, parameterised by the directory hint and the message wording; `NotesRoot` calls it, and its messages stay the same
-- [ ] write `UserPathTests`: `~`, `~/x`, absolute, relative, empty, `~user/x`, and the file hint vs the directory hint
-- [ ] no behaviour change; the existing CLI tests are the check
-- [ ] run tests - must pass before task 8
+- [x] commit 2: extract `UserPath` from `NotesRoot.directory(at:givenBy:context:)`, parameterised by the directory hint and the message wording; `NotesRoot` calls it, and its messages stay the same
+- [x] write `UserPathTests`: `~`, `~/x`, absolute, relative, empty, `~user/x`, and the file hint vs the directory hint
+- [x] no behaviour change; the existing CLI tests are the check
+- [x] run tests - must pass before task 8
 
 ### Task 8: Socket options, resolution and context members
 
@@ -434,20 +434,20 @@ eminor panel toggle
 - Create: `Tests/EMinorCLIKitTests/ControlSocketTests.swift`
 - Modify: `Tests/EMinorCLIKitTests/CLIContextTests.swift`
 
-- [ ] add `ControlOptions`, and `ControlSocket.resolve` (the URL and whether it is the default) through `UserPath`
-- [ ] add the `CLIContext` members:
+- [x] add `ControlOptions`, and `ControlSocket.resolve` (the URL and whether it is the default) through `UserPath`
+- [x] add the `CLIContext` members:
   - `launchApp`, async; macOS: `open` with its output discarded, resumed from `terminationHandler`
   - `pauseBeforeRetry`
   - `controlTimeouts`
-- [ ] extend `CLITestHarness`: a launch counter and launch hook, a no-op pause, short or default timeouts, and an option to run under `withShortTemporaryDirectory`
-- [ ] write tests for `ControlSocket.resolve`:
+- [x] extend `CLITestHarness`: a launch counter and launch hook, a no-op pause, short or default timeouts, and an option to run under `withShortTemporaryDirectory` (tests pass that directory as the harness root, so no extra option was needed)
+- [x] write tests for `ControlSocket.resolve`:
   - `--socket` wins over `EMINOR_SOCKET`, which wins over the default
   - an empty `EMINOR_SOCKET` counts as unset
   - `~` and relative paths
   - `--socket ""` is rejected
   - the default flag is set only for the default path
-- [ ] write tests: `CLIContext.live()` has the 10 s and 1 s timeouts
-- [ ] run tests - must pass before task 9
+- [x] write tests: `CLIContext.live()` has the 10 s and 1 s timeouts
+- [x] run tests - must pass before task 9
 
 ### Task 9: `app_unreachable`, `app_error` and the error mapping
 
@@ -456,10 +456,10 @@ eminor panel toggle
 - Modify: `Sources/EMinorCLIKit/CLI.swift` (doc comment: exit 3)
 - Modify: `Tests/EMinorCLIKitTests/CLIErrorTests.swift`
 
-- [ ] add `app_unreachable` (exit 3) and `app_error` (exit 1)
-- [ ] add initialisers from a server `ControlError` and from `ControlClientError` (Darwin only) with the messages from the mapping table, plus separate ones for a failed launch, an unreachable overridden path and a failed start
-- [ ] write tests for every row of the mapping table, including the exit codes and that messages name no internal types
-- [ ] run tests - must pass before task 10
+- [x] add `app_unreachable` (exit 3) and `app_error` (exit 1)
+- [x] add initialisers from a server `ControlError` and from `ControlClientError` (Darwin only) with the messages from the mapping table, plus separate ones for a failed launch, an unreachable overridden path and a failed start
+- [x] write tests for every row of the mapping table, including the exit codes and that messages name no internal types
+- [x] run tests - must pass before task 10
 
 ### Task 10: `AppConnection` and the server fixture
 
@@ -468,22 +468,22 @@ eminor panel toggle
 - Create: `Tests/EMinorCLIKitTests/ControlServerFixture.swift`
 - Create: `Tests/EMinorCLIKitTests/AppConnectionTests.swift`
 
-- [ ] implement `AppConnection.send` as in Technical Details:
+- [x] implement `AppConnection.send` as in Technical Details:
   - launch only on the default path; `panel.hide` without launching
   - retry only while unreachable; never resend after another error
   - non-Apple platforms fail at once
-- [ ] add `ControlServerFixture` (macOS and iOS only): runs a `ControlServer` with a `RecordingControlHandler` on the harness's default socket path, and stops it afterwards
-- [ ] write tests:
+- [x] add `ControlServerFixture` (macOS and iOS only): runs a `ControlServer` with a `RecordingControlHandler` on the harness's default socket path, and stops it afterwards
+- [x] write tests:
   - a running server is not launched
   - a missing server on the default path leads to one launch, then success once the launch hook starts the server
   - `panel.hide` with no server returns `visible: false` and does not launch
-- [ ] write tests for failures:
+- [x] write tests for failures:
   - a launch that never brings up the server gives `app_unreachable` after 30 pings
   - a failed launch gives `app_unreachable` at once
   - an overridden path never launches
   - a retry ping that times out (held handler, short ping timeout) stops the retries with the "started but did not answer" message
   - a request that times out (held handler, short reply timeout) is neither retried nor resent: the handler saw it once
-- [ ] run tests - must pass before task 11
+- [x] run tests - must pass before task 11
 
 ### Task 11: `eminor panel show|hide|toggle`
 
@@ -495,17 +495,17 @@ eminor panel toggle
 - Modify: `Sources/EMinorCLIKit/RootCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/PanelCommandTests.swift`
 
-- [ ] add the `panel` group and its three leaf commands on `ControlOptions`, sending `panel.show`, `panel.hide` and `panel.toggle`
-- [ ] write tests for each command:
+- [x] add the `panel` group and its three leaf commands on `ControlOptions`, sending `panel.show`, `panel.hide` and `panel.toggle`
+- [x] write tests for each command:
   - the handler receives the right command
   - text output is empty, and `--json` prints `{"visible": …}`
   - `--socket` and `EMINOR_SOCKET` are honoured
-- [ ] write tests for errors:
+- [x] write tests for errors:
   - `--dir` is a usage error
   - no app on an overridden socket gives exit 3 `app_unreachable` (text and JSON), without launching
   - a handler `internal` gives exit 1 `app_error`
   - `eminor panel` prints help
-- [ ] run tests - must pass before task 12
+- [x] run tests - must pass before task 12
 
 ### Task 12: `eminor note open <ref>`
 
@@ -514,10 +514,10 @@ eminor panel toggle
 - Modify: `Sources/EMinorCLIKit/NoteCommand.swift`
 - Create: `Tests/EMinorCLIKitTests/NoteOpenCommandTests.swift`
 
-- [ ] add `note open <ref>` on `ControlOptions`, sending `note.open` with the ref unchanged (the app resolves it)
-- [ ] write tests: the handler receives the ref; text output is empty; `--json` prints `{"id", "path"}`, including `id: null`
-- [ ] write tests for errors: handler `not_found` and `ambiguous` exit 2 with the app's message; `--dir` is a usage error; a missing ref argument is a usage error
-- [ ] run tests - must pass before task 13
+- [x] add `note open <ref>` on `ControlOptions`, sending `note.open` with the ref unchanged (the app resolves it)
+- [x] write tests: the handler receives the ref; text output is empty; `--json` prints `{"id", "path"}`, including `id: null`
+- [x] write tests for errors: handler `not_found` and `ambiguous` exit 2 with the app's message; `--dir` is a usage error; a missing ref argument is a usage error
+- [x] run tests - must pass before task 13
 
 ### Task 13: `eminor note new --open`
 
@@ -528,46 +528,46 @@ eminor panel toggle
 - Modify: `Tests/EMinorCLIKitTests/NoteNewCommandTests.swift`
 - Modify: `Tests/EMinorCLIKitTests/OutputTests.swift`
 
-- [ ] add `--open` and `--socket`: create the note as today, then send `note.open` with the full `id`, and print the usual output once the open succeeds
-- [ ] on a failed open:
+- [x] add `--open` and `--socket`: create the note as today, then send `note.open` with the full `id`, and print the usual output once the open succeeds
+- [x] on a failed open:
   - text: the `id` on stdout, then "created note <id> but could not open it: …" on stderr
   - JSON: the error object with `note`
   - the open error's code and exit code; the note stays on disk
-- [ ] write tests:
+- [x] write tests:
   - `--open` creates the note, and the handler receives its full `id`
   - text and JSON output equal those of `note new` without `--open`
   - `Output` writes `note` into the JSON error object
-- [ ] write tests for errors:
+- [x] write tests for errors:
   - `--socket` without `--open` is a usage error
   - the app answering `not_found` (another notes folder) exits 2; text mode prints the `id` on stdout, the JSON error carries `note`, and the file stays on disk
   - an unreachable app exits 3, and the file stays on disk
-- [ ] run tests - must pass before task 14
+- [x] run tests - must pass before task 14
 
 ### Task 14: Verify acceptance criteria
 
-- [ ] every command, error code, framing rule and lifecycle rule in `control-protocol.md` v1 has a test
-- [ ] every UI command row and the `app_unreachable`/`app_error` codes in `cli.md` have a test
-- [ ] check edge cases:
+- [x] every command, error code, framing rule and lifecycle rule in `control-protocol.md` v1 has a test
+- [x] every UI command row and the `app_unreachable`/`app_error` codes in `cli.md` have a test
+- [x] check edge cases:
   - unknown fields ignored on both sides
   - a too-long socket path
   - a stale socket, and a non-socket file at the path
   - an idle client, a client that disconnects, and `stop` with a client attached or a handler running
-- [ ] run the full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests`
-- [ ] run `swift build -c release` (warnings are errors); check that every `@unchecked Sendable` or `nonisolated(unsafe)` has a comment saying why it is safe
-- [ ] by hand, with no app installed:
+- [x] run the full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests`
+- [x] run `swift build -c release` (warnings are errors); check that every `@unchecked Sendable` or `nonisolated(unsafe)` has a comment saying why it is safe
+- [x] by hand, with no app installed:
   - `swift run eminor panel show` exits 3 at once, because the launch fails, with the CLI's own message only (no output from `open`)
   - `swift run eminor panel hide --json` prints the pretty-printed `{"visible": false}` and exits 0
 
 ### Task 15: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: "Built so far" includes the protocol types, `ControlServer`, `ControlClient` and the UI commands
-- [ ] `README.md`: UI commands in the CLI usage section, noting that they need the app
-- [ ] `docs/README.md`: control-protocol status if it changed
-- [ ] `AGENTS.md` testing conventions:
+- [x] `docs/architecture.md`: "Built so far" includes the protocol types, `ControlServer`, `ControlClient` and the UI commands
+- [x] `README.md`: UI commands in the CLI usage section, noting that they need the app
+- [x] `docs/README.md`: control-protocol status if it changed (unchanged: still Draft v1)
+- [x] `AGENTS.md` testing conventions:
   - `withShortTemporaryDirectory` and the socket-path-length rule
   - `RecordingControlHandler` in `EMinorTestSupport`
   - the timeout-test exception to "tests never sleep"
-- [ ] move this plan to `docs/plans/completed/`
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 

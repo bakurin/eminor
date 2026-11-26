@@ -13,7 +13,8 @@ What exists:
   - The settings file `~/.config/eminor/config.json`: read, validated and written (see [`docs/spec/settings.md`](docs/spec/settings.md))
   - `FolderStore`, which scans a notes folder into an index and loads, saves, creates, moves and trashes notes on disk. Writes are atomic, reading a note never rewrites it, and duplicate IDs from copied files are resolved. Several processes can share one folder: new filenames are claimed exclusively, and a save reports a conflict instead of overwriting a file that changed since it was read
   - The data logic behind the CLI commands: note refs (full ID, ID suffix or path), listing by folder and tags, search over titles and bodies ignoring case and accents, the `doctor` report and its ID fix, appending to a note and updating its tags
-- The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`. The commands that drive the app (`note open`, `note new --open`, `panel …`) arrive with the app
+- The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`.
+- The UI commands `panel show/hide/toggle`, `note open` and `note new --open`, which drive the app over the control socket and launch it when it is not running. The app does not exist yet, so they exit with code 3 (`app_unreachable`) until it ships
 
 ## Build and test
 
@@ -59,6 +60,8 @@ eminor search meeting notes --limit 5
 eminor note cat 3f9a --json
 eminor doctor
 ```
+
+The UI commands need the app: `eminor panel show`, `eminor panel hide`, `eminor panel toggle`, `eminor note open <ref>` and `eminor note new --open`. They talk to the running app over a Unix socket (`--socket PATH` or `EMINOR_SOCKET` overrides the default) and launch the app when it is not running, except `panel hide`, which succeeds without it. Without the app they exit with code 3.
 
 A note is named by its full ID, the last 4 or more characters of its ID, or its path relative to the notes folder (`work/plan`). The full command reference, output formats and exit codes are in [`docs/spec/cli.md`](docs/spec/cli.md).
 

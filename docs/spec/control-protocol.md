@@ -6,15 +6,19 @@ Status: **Draft**. How a client (the `eminor` CLI or any other program) controls
 
 - Unix domain stream socket
 - Default path: `~/Library/Application Support/EMinor/eminor.sock`. The directory is created with mode `0700`, the socket with `0600`
-- The server rejects connections from other users by checking the peer's UID (`getpeereid`)
+- The server accepts connections only from its own user, checked by the peer's UID (`getpeereid`), and drops all others without a reply
 
 ## Framing
 
-1. The client connects and sends one JSON object followed by `\n`
+1. The client connects and sends one JSON object followed by `\n`. The request also ends when the client shuts down its writing side; bytes after the `\n` are ignored
 2. The server replies with one JSON object followed by `\n`
 3. The server closes the connection
 
-Requests larger than 1 MiB are rejected with `bad_request`. A client that sends nothing for 5 seconds is disconnected.
+A client stays connected until it has read the reply: a server that finds the peer already gone when it accepts the connection drops it without reading the request, so a fire-and-forget client loses its command.
+
+- A request larger than 1 MiB, not counting the `\n`, is rejected with `bad_request`. A client that keeps sending after that may see the connection reset instead of the reply
+- A client that sends nothing for 5 seconds is disconnected without a reply. This is an inactivity timeout: it restarts on every read and stops once the request is complete, so a slow command still gets its reply
+- Clients wait up to 10 seconds for a reply, and 1 second for a `ping` at startup or while waiting for the app to launch. A client never resends a request that timed out, because `panel.toggle` is not idempotent
 
 Debugging by hand:
 
@@ -48,6 +52,17 @@ echo '{"v":1,"cmd":"ping"}' | nc -U ~/Library/Application\ Support/EMinor/eminor
 {"ok": false, "error": {"code": "not_found", "message": "no note matches 2c1d4a77"}}
 ```
 
+## Request validation
+
+The server checks a request in this order and replies with the first failure:
+
+1. Not UTF-8, not a JSON object, or `v` or `cmd` missing or of the wrong type: `bad_request`
+2. `v` higher than the server supports: `unsupported_version`; `v` below 1: `bad_request`
+3. `cmd` not known: `unknown_command`
+4. `args` present but not an object, or a required argument missing or of the wrong type (`note.open` without a non-empty string `ref`): `invalid_argument`
+
+Unknown fields in the request and in `args` are ignored.
+
 ## Commands
 
 | `cmd` | `args` | `result` |
@@ -58,7 +73,7 @@ echo '{"v":1,"cmd":"ping"}' | nc -U ~/Library/Application\ Support/EMinor/eminor
 | `panel.toggle` | — | `{"visible": bool}` |
 | `note.open` | `{"ref": string}` | `{"id": string \| null, "path": string}` |
 
-`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note.
+`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note. It sees every note written before the request was sent. There is no `note.new`: `eminor note new --open` creates the note itself, then sends `note.open` with its full `id`.
 
 ## Error codes
 
@@ -67,7 +82,7 @@ echo '{"v":1,"cmd":"ping"}' | nc -U ~/Library/Application\ Support/EMinor/eminor
 | `bad_request` | Not valid JSON, missing fields, or too large |
 | `unsupported_version` | `v` is higher than the server supports |
 | `unknown_command` | `cmd` not recognised |
-| `invalid_argument` | `args` missing or of the wrong type |
+| `invalid_argument` | `args` not an object, or a required argument missing or of the wrong type |
 | `not_found` | Ref matches no note |
 | `ambiguous` | Ref matches several notes |
 | `internal` | Unexpected server failure |
@@ -81,11 +96,11 @@ echo '{"v":1,"cmd":"ping"}' | nc -U ~/Library/Application\ Support/EMinor/eminor
 ## Server lifecycle
 
 - At startup the app tries to connect to the socket path:
-  - a `ping` answer means another instance is running: the new instance quits
-  - a connection failure on an existing file means a stale socket left after a crash: it is removed and recreated
-- The socket file is removed on normal quit
+  - a file that is not a socket makes startup fail; it is never removed
+  - any answer to a `ping`, success or error, means another instance is running: the new instance quits
+  - a socket that accepts the connection but does not answer the `ping` within 1 second counts as in use
+  - a connection refused on an existing socket means a stale socket left after a crash: it is removed and recreated
+- The socket file is removed on normal quit, and only when it is still the socket this server created
+- Two instances starting at the same moment could each remove the other's socket. LaunchServices prevents that for the app
 
-## Open questions
-
-1. Should `note.new` exist in the protocol, or is `eminor note new --open` (create via the core, then `note.open`) enough?
-2. Event feed for automation (`events.read` or a streaming subscription, as in agterm): needed in v1?
+There is no event feed in v1; it stays under "Later" in [vision.md](vision.md).

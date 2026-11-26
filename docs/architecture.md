@@ -12,14 +12,14 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
-| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types, config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
-| `EMinorCoreApple` | `NSFileCoordinator`-backed file access (`CoordinatedFileAccess`), folder watching (FSEvents), iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
-| `EMinorCLIKit` | ArgumentParser command tree, command execution, output formatting, notes root and config resolution, socket client, app launching | `EMinorCore`, `EMinorCoreApple` (macOS and iOS only), `swift-argument-parser` | macOS (Linux later) |
+| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler`, `ControlProtocol` types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`), config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
+| `EMinorCoreApple` | `NSFileCoordinator`-backed file access (`CoordinatedFileAccess`), the control socket transport (`ControlServer`, `ControlClient`), folder watching (FSEvents), iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
+| `EMinorCLIKit` | ArgumentParser command tree, command execution, output formatting, notes root and config resolution, socket resolution, app launching and the retry flow around `ControlClient` | `EMinorCore`, `EMinorCoreApple` (macOS and iOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
 | `EMinorTestSupport` | Test helpers that need only public API, shared by every test target; not a product | — | macOS, iOS, Linux |
-| `EMinor` (app) | Panel, editor, switcher, menu bar, hotkey, `ControlServer` | all of the above except the CLI | macOS |
+| `EMinor` (app) | Panel, editor, switcher, menu bar, hotkey, the `ControlHandling` implementation that `ControlServer` calls | all of the above except the CLI | macOS |
 
-Built so far: `EMinorCore` without `MarkdownStyler` and the `ControlProtocol` types; `EMinorCoreApple` with `CoordinatedFileAccess` only; `EMinorCLIKit` and `eminor` with the data and `config` commands (no socket client, UI commands or app launching); `EMinorTestSupport`. The app does not exist yet.
+Built so far: `EMinorCore` without `MarkdownStyler`, including the control protocol types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`); `EMinorCoreApple` with `CoordinatedFileAccess`, `ControlServer` and `ControlClient`; `EMinorCLIKit` and `eminor` with the data and `config` commands and the UI commands (`panel show|hide|toggle`, `note open`, `note new --open`) that reach the app through `AppConnection`, which launches the app when needed; `EMinorTestSupport`. The app does not exist yet, so the UI commands fail with `app_unreachable` until it ships and implements `ControlHandling`.
 
 `EMinorCoreApple` wraps its sources in `#if canImport(Darwin)`, and `EMinorCLIKit` depends on it only on macOS and iOS, so `swift build` works on Linux for the whole package.
 
@@ -99,8 +99,8 @@ See [CLI](#cli) for each step.
 **CLI UI command** (`eminor note open`)
 
 ```
-eminor → socket client → eminor.sock → ControlServer (app) → panel shows the note
-         (launches the app and retries if the socket is not there)
+eminor → ControlClient → eminor.sock → ControlServer → ControlHandling (app) → panel shows the note
+         (on the default path, launches the app and pings until it answers, then sends once more)
 ```
 
 **External change** (iPhone edit synced by iCloud, another editor)
@@ -116,7 +116,8 @@ iCloud / other app → file changes → FSEvents → FolderStore.refresh (added 
 - Swift 6 language mode with strict concurrency checking
 - `FolderStore` is an `actor`: all file operations and index mutations are serialised per store. File I/O is synchronous `FileManager` work inside the actor, so it never runs on the main actor
 - UI lives on the `@MainActor`. The editor calls the store asynchronously and never blocks the main thread on disk or iCloud
-- `ControlServer` accepts connections on a background task and hops to the `@MainActor` for UI commands
+- `ControlServer` is event-driven: dispatch sources on non-blocking descriptors, with one owner per descriptor that closes it exactly once. The handler runs in a `Task`, and the app's `ControlHandling` hops to the `@MainActor` for UI commands
+- `ControlClient` runs one exchange on its own queue under a single deadline; nothing blocks the main actor
 
 ## Cross-process safety
 
