@@ -84,31 +84,13 @@ struct NotesRoot: Sendable {
 
     // Unlike `notesDir` in the config file, a relative path is allowed: a CLI user expects `--dir .` to work
     private static func directory(at path: String, givenBy name: String, context: CLIContext) throws(CLIError) -> URL {
-        // Compared by scalars, as the config file's rules are: a combining mark must not change which rule applies
-        let scalars = path.unicodeScalars
-        let directoryURL: URL
-        if scalars.isEmpty {
-            throw CLIError.usage("\(name) needs a path; pass the notes folder, such as \(name) ~/Notes")
-        } else if scalars.first == "~" {
-            let rest = String(scalars.dropFirst())
-            if rest.isEmpty || rest == "/" {
-                directoryURL = context.homeDirectory
-            } else if rest.unicodeScalars.first == "/" {
-                directoryURL = context.homeDirectory.appending(
-                    path: String(rest.unicodeScalars.dropFirst()),
-                    directoryHint: .isDirectory
-                )
-            } else {
-                throw CLIError.usage(
-                    "'\(path)' given by \(name) is not a supported path; use ~, a path starting with ~/, "
-                        + "an absolute path or a path relative to the current directory"
-                )
-            }
-        } else if scalars.first == "/" {
-            directoryURL = URL(filePath: path, directoryHint: .isDirectory)
-        } else {
-            directoryURL = context.currentDirectory.appending(path: path, directoryHint: .isDirectory)
-        }
-        return directoryURL.standardizedFileURL
+        try UserPath.resolve(
+            path,
+            directoryHint: .isDirectory,
+            emptyMessage: "\(name) needs a path; pass the notes folder, such as \(name) ~/Notes",
+            unsupportedMessage: "'\(path)' given by \(name) is not a supported path; use ~, a path starting with ~/, "
+                + "an absolute path or a path relative to the current directory",
+            context: context
+        )
     }
 }
