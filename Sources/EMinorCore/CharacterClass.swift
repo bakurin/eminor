@@ -16,6 +16,16 @@ enum CharacterClass {
         ("0"..."9").contains(scalar)
     }
 
+    /// Whether `byte` is an ASCII digit, `0` to `9`.
+    static func isASCIIDigit(_ byte: UInt8) -> Bool {
+        (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
+    }
+
+    /// Whether `byte` is an ASCII letter, `a` to `z` or `A` to `Z`.
+    static func isASCIILetter(_ byte: UInt8) -> Bool {
+        (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte) || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
+    }
+
     private static func isEmojiMarker(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0xFE0F, 0x20E3, 0x200D:

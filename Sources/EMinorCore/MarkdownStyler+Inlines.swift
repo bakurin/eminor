@@ -61,6 +61,7 @@ extension MarkdownStyler.SpanCollector {
 
     mutating func visitImage(_ image: Image) {
         if let range = inlineRange(of: image) {
+            // An image is never a link target, so whether its delimiters matched changes nothing here
             _ = addLinkSpans(range: range, children: image.children, isImage: true)
         }
         descendInto(image)
@@ -224,7 +225,7 @@ extension MarkdownStyler.SpanCollector {
         let lower = range.lowerBound
         let upper = range.upperBound
         if !isImage, bytes[lower] == UInt8(ascii: "<") {
-            guard bytes[upper - 1] == UInt8(ascii: ">"), range.count >= 2 else {
+            guard range.count >= 2, bytes[upper - 1] == UInt8(ascii: ">") else {
                 return false
             }
             addInlineSpans(.link, range: range)

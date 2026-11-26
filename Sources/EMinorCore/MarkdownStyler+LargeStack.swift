@@ -13,8 +13,9 @@ extension MarkdownStyler {
             }
         }
 
-        /// Returns nil when the thread cannot be created; the work then never runs
-        // The caller joins the thread before returning, so the work never outlives the call
+        /// Returns nil when the thread cannot be created; the work then never runs.
+        ///
+        /// The caller joins the thread before returning, so the work never outlives the call.
         static func run<Result: Sendable>(_ work: @escaping @Sendable () -> Result) -> Result? {
             // Written by the new thread only, and read after the join that orders the two
             let box = ResultBox<Result>()
@@ -32,39 +33,28 @@ extension MarkdownStyler {
             let context = Unmanaged.passRetained(job).toOpaque()
             #if canImport(Darwin)
                 var thread: pthread_t?
-                let status = pthread_create(
-                    &thread,
-                    &attributes,
-                    { context in
-                        Unmanaged<Job>.fromOpaque(context).takeRetainedValue().work()
-                        return nil
-                    },
-                    context
-                )
-                guard status == 0, let thread else {
-                    Unmanaged<Job>.fromOpaque(context).release()
-                    return nil
+                let routine: @convention(c) (UnsafeMutableRawPointer) -> UnsafeMutableRawPointer? = { context in
+                    Self.runJob(context)
                 }
             #else
                 var thread = pthread_t()
-                let status = pthread_create(
-                    &thread,
-                    &attributes,
-                    { context in
-                        if let context {
-                            Unmanaged<Job>.fromOpaque(context).takeRetainedValue().work()
-                        }
-                        return nil
-                    },
-                    context
-                )
-                guard status == 0 else {
-                    Unmanaged<Job>.fromOpaque(context).release()
-                    return nil
+                let routine: @convention(c) (UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer? = { context in
+                    context.flatMap { Self.runJob($0) }
                 }
             #endif
-            pthread_join(thread, nil)
+            let status = pthread_create(&thread, &attributes, routine, context)
+            let handle: pthread_t? = thread
+            guard status == 0, let handle else {
+                Unmanaged<Job>.fromOpaque(context).release()
+                return nil
+            }
+            pthread_join(handle, nil)
             return box.value
+        }
+
+        private static func runJob(_ context: UnsafeMutableRawPointer) -> UnsafeMutableRawPointer? {
+            Unmanaged<Job>.fromOpaque(context).takeRetainedValue().work()
+            return nil
         }
 
         // Safe to share: the single writer finishes before the reader's join returns

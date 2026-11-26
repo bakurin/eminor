@@ -84,20 +84,8 @@ extension MarkdownStyler {
         }
 
         func styling(utf16Length: Int) -> MarkdownStyling {
-            var endpoints = Set<Int>()
-            for span in spans {
-                endpoints.insert(span.range.lowerBound)
-                endpoints.insert(span.range.upperBound)
-            }
-            for link in links {
-                endpoints.insert(link.range.lowerBound)
-                endpoints.insert(link.range.upperBound)
-            }
-            for checkbox in checkboxes {
-                endpoints.insert(checkbox.range.lowerBound)
-                endpoints.insert(checkbox.range.upperBound)
-            }
-            let sorted = endpoints.sorted()
+            let ranges = spans.map(\.range) + links.map(\.range) + checkboxes.map(\.range)
+            let sorted = Set(ranges.flatMap { [$0.lowerBound, $0.upperBound] }).sorted()
             let converted = offsets.utf16Offsets(forSortedUTF8Offsets: sorted)
             let utf16Offset = Dictionary(uniqueKeysWithValues: zip(sorted, converted))
 

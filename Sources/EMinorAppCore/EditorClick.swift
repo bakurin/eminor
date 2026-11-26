@@ -3,12 +3,15 @@
 
     /// What the editor does with a mouse-down.
     public enum EditorClick: Equatable, Sendable {
-        /// Open the link at once
+        /// Open the link at once.
         case openLink(LinkSpan)
-        /// Wait for the button to be released over the same checkbox, then toggle it
+        /// Wait for the button to be released over the same checkbox, then toggle it.
         case trackCheckbox(TaskCheckbox)
-        /// Let the text view handle the click
+        /// Let the text view handle the click.
         case passThrough
+
+        /// The distance in points a pointer may move during a click without it becoming a drag.
+        public static let dragTolerance = 3.0
 
         /// Decides on a mouse-down given the checkbox and link under the pointer, if any.
         ///
@@ -34,7 +37,7 @@
         /// Whether a line of text may contain a checkbox, which lets a plain click skip styling the text when it
         /// cannot hit one.
         public static func mayContainCheckbox(line: String) -> Bool {
-            ["[ ]", "[x]", "[X]"].contains { line.contains($0) }
+            TaskCheckbox.markers.contains { line.contains($0) }
         }
 
         /// The offsets to test against a character frame for a pointer whose nearest insertion point is
@@ -45,7 +48,7 @@
 
         /// Whether a pointer that moved by (`dx`, `dy`) points since the mouse-down is still a click rather than a
         /// drag.
-        public static func isJitter(dx: Double, dy: Double, tolerance: Double = 3) -> Bool {
+        public static func isJitter(dx: Double, dy: Double, tolerance: Double = dragTolerance) -> Bool {
             (dx * dx + dy * dy).squareRoot() <= tolerance
         }
 

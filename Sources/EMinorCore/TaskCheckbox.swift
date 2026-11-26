@@ -6,6 +6,9 @@ public struct TaskCheckbox: Equatable, Sendable {
     public let range: NSRange
     public let isChecked: Bool
 
+    /// The unchecked and checked forms a checkbox may take in the text.
+    public static let markers = ["[ ]", "[x]", "[X]"]
+
     public init(range: NSRange, isChecked: Bool) {
         self.range = range
         self.isChecked = isChecked

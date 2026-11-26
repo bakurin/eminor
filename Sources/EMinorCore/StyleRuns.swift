@@ -14,14 +14,7 @@ public enum StyleRuns {
         var index = 0
 
         func emit(_ start: Int, _ end: Int, _ kinds: SpanKinds) {
-            if let last = result.last, last.kinds == kinds, last.range.location + last.range.length == start {
-                result[result.count - 1] = StyleRun(
-                    range: NSRange(location: last.range.location, length: end - last.range.location),
-                    kinds: kinds
-                )
-            } else {
-                result.append(StyleRun(range: NSRange(location: start, length: end - start), kinds: kinds))
-            }
+            result.appendMerging(start, end, kinds)
         }
 
         for run in target {
@@ -77,14 +70,7 @@ public enum StyleRuns {
             guard end > position else {
                 return
             }
-            if let last = runs.last, last.kinds == active {
-                runs[runs.count - 1] = StyleRun(
-                    range: NSRange(location: last.range.location, length: end - last.range.location),
-                    kinds: active
-                )
-            } else {
-                runs.append(StyleRun(range: NSRange(location: position, length: end - position), kinds: active))
-            }
+            runs.appendMerging(position, end, active)
             position = end
         }
 
@@ -106,5 +92,19 @@ public enum StyleRuns {
         }
         close(at: length)
         return runs
+    }
+}
+
+extension [StyleRun] {
+    // Extends the last run when it has the same kinds and ends where the new one starts
+    fileprivate mutating func appendMerging(_ start: Int, _ end: Int, _ kinds: SpanKinds) {
+        if let last, last.kinds == kinds, last.range.location + last.range.length == start {
+            self[count - 1] = StyleRun(
+                range: NSRange(location: last.range.location, length: end - last.range.location),
+                kinds: kinds
+            )
+        } else {
+            append(StyleRun(range: NSRange(location: start, length: end - start), kinds: kinds))
+        }
     }
 }

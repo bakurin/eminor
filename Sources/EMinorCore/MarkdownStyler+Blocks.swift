@@ -2,6 +2,12 @@ import Foundation
 import Markdown
 
 extension MarkdownStyler.SpanCollector {
+    // CommonMark limits
+    private static let headingLevels = 1...6
+    private static let minFenceLength = 3
+    private static let indentedCodeColumns = 4
+    private static let maxOrderedMarkerDigits = 9
+
     mutating func visitHeading(_ heading: Heading) {
         if let range = heading.range {
             addHeadingSpans(level: heading.level, range: range)
@@ -36,6 +42,8 @@ extension MarkdownStyler.SpanCollector {
             addLineSpans(.thematicBreak, range: range, startingAtRange: true)
         }
     }
+
+    // Tables and HTML stay unstyled; overriding with nothing keeps the default visit from descending into them
 
     mutating func visitTable(_ table: Table) {}
 
@@ -104,7 +112,8 @@ extension MarkdownStyler.SpanCollector {
             hashEnd += 1
         }
         let line = range.lowerBound.line
-        let isATX = (1...6).contains(hashEnd - start) && (byte(at: hashEnd).map { Self.isBlankOrBreak($0) } ?? true)
+        let isATX =
+            Self.headingLevels.contains(hashEnd - start) && (byte(at: hashEnd).map { Self.isBlankOrBreak($0) } ?? true)
         if isATX {
             addATXHeadingSpans(kinds, line: line, start: start, hashEnd: hashEnd)
         } else {
@@ -121,17 +130,23 @@ extension MarkdownStyler.SpanCollector {
         spans.append(ByteSpan(range: start..<end, kinds: kinds))
         spans.append(ByteSpan(range: start..<skipBlanks(from: hashEnd, before: end), kinds: .syntax))
 
-        var closingEnd = end
-        while closingEnd > hashEnd, isBlank(at: closingEnd - 1) {
-            closingEnd -= 1
+        let closing = trailingRun(of: UInt8(ascii: "#"), endingAt: end, notBefore: hashEnd)
+        if !closing.isEmpty, closing.lowerBound > hashEnd, isBlank(at: closing.lowerBound - 1) {
+            spans.append(ByteSpan(range: closing, kinds: .syntax))
         }
-        var closingStart = closingEnd
-        while closingStart > hashEnd, byte(at: closingStart - 1) == UInt8(ascii: "#") {
-            closingStart -= 1
+    }
+
+    // The run of `marker` bytes that ends at `end` once trailing blanks are skipped, without reaching before `floor`
+    private func trailingRun(of marker: UInt8, endingAt end: Int, notBefore floor: Int) -> Range<Int> {
+        var runEnd = end
+        while runEnd > floor, isBlank(at: runEnd - 1) {
+            runEnd -= 1
         }
-        if closingStart < closingEnd, closingStart > hashEnd, isBlank(at: closingStart - 1) {
-            spans.append(ByteSpan(range: closingStart..<closingEnd, kinds: .syntax))
+        var runStart = runEnd
+        while runStart > floor, byte(at: runStart - 1) == marker {
+            runStart -= 1
         }
+        return runStart..<runEnd
     }
 
     private mutating func addSetextHeadingSpans(_ kinds: SpanKinds, range: SourceRange) {
@@ -187,20 +202,17 @@ extension MarkdownStyler.SpanCollector {
         guard last > first else {
             return
         }
-        var closingEnd = min(offset(of: range.upperBound), lineEnd(last))
-        while closingEnd > lineStart(last), isBlank(at: closingEnd - 1) {
-            closingEnd -= 1
-        }
-        var closingStart = closingEnd
-        while closingStart > lineStart(last), byte(at: closingStart - 1) == fence.character {
-            closingStart -= 1
-        }
-        guard closingEnd - closingStart >= fence.length else {
+        let closing = trailingRun(
+            of: fence.character,
+            endingAt: min(offset(of: range.upperBound), lineEnd(last)),
+            notBefore: lineStart(last)
+        )
+        guard closing.count >= fence.length else {
             return
         }
-        let prefix = bytes[lineStart(last)..<closingStart]
+        let prefix = bytes[lineStart(last)..<closing.lowerBound]
         if prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) {
-            spans.append(ByteSpan(range: closingStart..<closingEnd, kinds: .syntax))
+            spans.append(ByteSpan(range: closing, kinds: .syntax))
         }
     }
 
@@ -214,16 +226,16 @@ extension MarkdownStyler.SpanCollector {
         while byte(at: end) == character, end < lineEnd(line) {
             end += 1
         }
-        guard end - start >= 3 else {
+        guard end - start >= Self.minFenceLength else {
             return nil
         }
         var indentation = 0
         var position = start
         while position > lineStart(line), isBlank(at: position - 1) {
             position -= 1
-            indentation += byte(at: position) == UInt8(ascii: "\t") ? 4 : 1
+            indentation += byte(at: position) == UInt8(ascii: "\t") ? Self.indentedCodeColumns : 1
         }
-        return indentation >= 4 ? nil : (character, end - start)
+        return indentation >= Self.indentedCodeColumns ? nil : (character, end - start)
     }
 
     // MARK: Block quotes
@@ -274,7 +286,7 @@ extension MarkdownStyler.SpanCollector {
         let open = skipBlanks(from: markerEnd, before: end)
         // Five or more blanks after the marker make the content an indented code block, and a task item needs
         // text after its checkbox
-        guard open - markerEnd <= 4, open + 3 < end, byte(at: open) == UInt8(ascii: "["),
+        guard open - markerEnd <= Self.indentedCodeColumns, open + 3 < end, byte(at: open) == UInt8(ascii: "["),
             byte(at: open + 2) == UInt8(ascii: "]"), isBlank(at: open + 3), let state = byte(at: open + 1),
             skipBlanks(from: open + 3, before: end) < end
         else {
@@ -297,10 +309,10 @@ extension MarkdownStyler.SpanCollector {
         if first == UInt8(ascii: "-") || first == UInt8(ascii: "+") || first == UInt8(ascii: "*") {
             position += 1
         } else {
-            while let digit = byte(at: position), digit >= UInt8(ascii: "0"), digit <= UInt8(ascii: "9") {
+            while let digit = byte(at: position), CharacterClass.isASCIIDigit(digit) {
                 position += 1
             }
-            guard position > start, position - start <= 9, position < end,
+            guard position > start, position - start <= Self.maxOrderedMarkerDigits, position < end,
                 byte(at: position) == UInt8(ascii: ".") || byte(at: position) == UInt8(ascii: ")")
             else {
                 return nil
