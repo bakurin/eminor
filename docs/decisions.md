@@ -233,3 +233,21 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** the filename is fixed at creation (D6), so it must come from a finished first line, not from the first keystroke. Removing only unchanged session-created notes can never delete user data, and `discardIfEmpty` removes a file only while its bytes still equal what the session wrote
 - **Trade-off:** presenters are told of a merge, not a deletion (`.forDeleting`); acceptable for a note created minutes ago in this app, to be revisited in the sync slice
 - **Rejected:** creating the file at the first keystroke (a filename from one letter); removing any empty note (could delete a note the user emptied on purpose)
+
+## D40. Editor styling runs off the main actor, one parse at a time
+
+- **Decision:** each restyle parses the whole body in a non-main-actor function. One parse is in flight; keystrokes during it coalesce into one pending text, and a result is delivered only when no newer text is pending. A note that is loaded or reloaded is styled synchronously. Attributes are written only for runs whose stored style key changed
+- **Why:** a full parse of a note near the 1 MiB limit (D36) is too slow to run per keystroke on the main actor, and coalescing keeps typing responsive while styling catches up at the next pause. Writing attributes only where they changed avoids re-attributing the whole text on every keystroke
+- **Rejected:** a synchronous restyle per keystroke (typing lag in large notes); a parse per keystroke (unbounded queue of stale work); incremental parsing (complexity without measurements showing a need)
+
+## D41. `⌘`-click opens URLs and relative note links only
+
+- **Decision:** a link with a URL scheme opens in its default app, except `file:`. A relative path ending in `.md` that resolves inside the notes folder opens that note in the panel through the normal leave and save flow; a leading `/` is relative to the notes root. Everything else is ignored, and a missing note beeps
+- **Why:** notes link to each other by relative path, so those links must stay inside the app and never lose unsaved text. Opening other files or `file:` URLs would launch arbitrary local content from text in a note
+- **Rejected:** opening relative paths in other apps; opening `file:` URLs
+
+## D42. The committed `Package.resolved` is the single source of dependency versions
+
+- **Decision:** `swift-markdown` is required `from:` a release, and the committed `Package.resolved` pins exact versions. `make project` copies it into the generated Xcode project so `xcodebuild` builds against the same versions. A drift guard in `make app` catches Xcode re-resolving to different versions; the exact mechanism is recorded here when it is settled
+- **Why:** the app and the CLI must not parse markdown with different library versions, since the styler depends on the parser's source positions
+- **Rejected:** exact version requirements in `Package.swift` (hard to update); letting Xcode resolve on its own (versions can drift from the package build)

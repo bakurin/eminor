@@ -202,10 +202,10 @@ public enum EditorClick: Equatable, Sendable {
 - Modify: `docs/decisions.md`
 - Modify: `docs/architecture.md`
 
-- [ ] `app.md` "Editor": a single plain click toggles a checkbox; `⌘`-click link rules (URL schemes except `file:`, relative `.md` links open in the panel, leading `/` is root-relative, a missing note beeps, everything else does nothing); replace "The whole body is re-parsed after each edit" with: each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight), and synchronously when a note is loaded; tables, HTML, escapes and wiki links unstyled; `link` row says "link colour"
-- [ ] `decisions.md`: D40 (styling off the main actor, one parse at a time with keystrokes during a parse coalescing into one pending text, synchronous on load; attributes written only where a stored style key changes; rejected: synchronous restyle per keystroke, a parse per keystroke, incremental parsing), D41 (link targets; rejected: opening relative paths in other apps, opening `file:` URLs) and D42 (committed `Package.resolved` copied into the generated Xcode project, with the drift guard Task 4 settles on; rejected: exact version requirements in `Package.swift`, letting Xcode resolve on its own)
-- [ ] `architecture.md`: `MarkdownStyler` / `TextOffsets` in `EMinorCore`, `StylingPipeline` / `LinkTarget` / `EditorClick` / `ClickEvent` in `EMinorAppCore`, and the editing data flow through the pipeline
-- [ ] no code, so no tests; `make lint` still passes
+- [x] `app.md` "Editor": a single plain click toggles a checkbox; `⌘`-click link rules (URL schemes except `file:`, relative `.md` links open in the panel, leading `/` is root-relative, a missing note beeps, everything else does nothing); replace "The whole body is re-parsed after each edit" with: each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight), and synchronously when a note is loaded; tables, HTML, escapes and wiki links unstyled; `link` row says "link colour"
+- [x] `decisions.md`: D40 (styling off the main actor, one parse at a time with keystrokes during a parse coalescing into one pending text, synchronous on load; attributes written only where a stored style key changes; rejected: synchronous restyle per keystroke, a parse per keystroke, incremental parsing), D41 (link targets; rejected: opening relative paths in other apps, opening `file:` URLs) and D42 (committed `Package.resolved` copied into the generated Xcode project, with the drift guard Task 4 settles on; rejected: exact version requirements in `Package.swift`, letting Xcode resolve on its own)
+- [x] `architecture.md`: `MarkdownStyler` / `TextOffsets` in `EMinorCore`, `StylingPipeline` / `LinkTarget` / `EditorClick` / `ClickEvent` in `EMinorAppCore`, and the editing data flow through the pipeline
+- [x] no code, so no tests; `make lint` still passes
 
 ### Task 2: `TextOffsets`, the one String ↔ UTF-16 helper
 
