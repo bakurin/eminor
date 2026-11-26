@@ -402,11 +402,11 @@ public enum EditorClick: Equatable, Sendable {
 
 ### Task 16: Verify acceptance criteria
 
-- [ ] every span kind in the `app.md` table is produced by the styler and drawn by the theme
-- [ ] edge cases from Tasks 4–8 covered; no `!`, `try!` or `as!` outside tests; no `Date()`, logging or Darwin-only API in `EMinorCore`
-- [ ] run full test suite: `swift test`
-- [ ] `make lint` and `make app` pass
-- [ ] every new public type and function in `EMinorCore` and internal API in `EMinorAppCore` has a test
+- [x] every span kind in the `app.md` table is produced by the styler and drawn by the theme
+- [x] edge cases from Tasks 4–8 covered; no `!`, `try!` or `as!` outside tests; no `Date()`, logging or Darwin-only API in `EMinorCore`
+- [x] run full test suite: `swift test`
+- [x] `make lint` and `make app` pass
+- [x] every new public type and function in `EMinorCore` and internal API in `EMinorAppCore` has a test
 
 ### Task 17: [Final] Update documentation
 

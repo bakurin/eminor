@@ -7,7 +7,7 @@ final class EditorTheme {
     static let styleKey = NSAttributedString.Key("app.eminor.styleKinds")
 
     private static let headingScales: [(SpanKinds, CGFloat)] = [
-        (.heading1, 1.6), (.heading2, 1.4), (.heading3, 1.25), (.heading4, 1.1), (.heading5, 1.0), (.heading6, 1.0),
+        (.heading1, 1.6), (.heading2, 1.4), (.heading3, 1.25), (.heading4, 1.15), (.heading5, 1.08), (.heading6, 1.0),
     ]
     private static let blockquoteIndent: CGFloat = 16
 
