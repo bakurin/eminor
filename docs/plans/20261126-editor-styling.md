@@ -250,16 +250,16 @@ public enum EditorClick: Equatable, Sendable {
 - Modify: `AGENTS.md`
 - Create: `Tests/EMinorCoreTests/MarkdownParserCharacterizationTests.swift`
 
-- [ ] add `.package(url: "https://github.com/swiftlang/swift-markdown", from: "0.6.0")`; `Markdown` product for `EMinorCore` and `EMinorCoreTests`; ask the maintainer to run `swift package resolve` and the first `make app` (both fetch packages) and confirm the resolved versions
-- [ ] `AGENTS.md`: the invariant "`EMinorCore` is Foundation-only" becomes "Foundation and `swift-markdown` only" (true from this task on)
-- [ ] ⚠️ if resolution fails because the release depends on `swift-cmark` by branch ("unstable-version package"), use `.package(url:revision:)` on that release's tag commit and note it in D42
-- [ ] `make project` runs `mkdir -p EMinor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm` and copies `Package.resolved` there after `xcodegen generate`
-- [ ] drift guard: try `-onlyUsePackageVersionsFromResolvedFile` (and `-disableAutomaticPackageResolution`) in `make app`; if it rejects the copied file, instead compare `jq '.pins'` of both resolved files after the build and fail the target on a difference. Record the choice in D42
-- [ ] characterization tests: UTF-8 columns after multi-byte text, exclusive upper bound, a block ending at a line break, lone CR and NUL behaviour, `ListItem.checkbox`, strikethrough, image inside a link
-- [ ] characterization tests for `[.disableSmartOpts]`: `--` and `"` in plain text and inside a bare URL stay as typed (and, without the option, are rewritten)
-- [ ] characterization tests for autolinks: the source ranges of `<https://…>`, bare `https://…` and `www.…` links, including after multi-byte text on the same line (missing ranges are pinned too, and Task 6 then cannot style them)
-- [ ] characterization tests for shifted positions: emphasis on a lazy continuation line of a quote, a link on the second line of `>`-without-space quote, a list item with uneven continuation indentation, inlines in a table cell (whatever the current behaviour is; the test documents it)
-- [ ] `make app` resolves the same versions as `swift build`; run `swift test` — must pass before next task
+- [x] add `.package(url: "https://github.com/swiftlang/swift-markdown", from: "0.6.0")`; `Markdown` product for `EMinorCore` and `EMinorCoreTests`; ask the maintainer to run `swift package resolve` and the first `make app` (both fetch packages) and confirm the resolved versions (done by the executor with maintainer approval: swift-markdown 0.9.0, swift-cmark 0.9.0)
+- [x] `AGENTS.md`: the invariant "`EMinorCore` is Foundation-only" becomes "Foundation and `swift-markdown` only" (true from this task on)
+- [x] ⚠️ if resolution fails because the release depends on `swift-cmark` by branch ("unstable-version package"), use `.package(url:revision:)` on that release's tag commit and note it in D42 (not needed: resolves by version)
+- [x] `make project` runs `mkdir -p EMinor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm` and copies `Package.resolved` there after `xcodegen generate`
+- [x] drift guard: try `-onlyUsePackageVersionsFromResolvedFile` (and `-disableAutomaticPackageResolution`) in `make app`; if it rejects the copied file, instead compare `jq '.pins'` of both resolved files after the build and fail the target on a difference. Record the choice in D42 (the flags work and reject a tampered copy; recorded in D42)
+- [x] characterization tests: UTF-8 columns after multi-byte text, exclusive upper bound, a block ending at a line break, lone CR and NUL behaviour, `ListItem.checkbox`, strikethrough, image inside a link
+- [x] characterization tests for `[.disableSmartOpts]`: `--` and `"` in plain text and inside a bare URL stay as typed (and, without the option, are rewritten)
+- [x] characterization tests for autolinks: the source ranges of `<https://…>`, bare `https://…` and `www.…` links, including after multi-byte text on the same line (missing ranges are pinned too, and Task 6 then cannot style them)
+- [x] characterization tests for shifted positions: emphasis on a lazy continuation line of a quote, a link on the second line of `>`-without-space quote, a list item with uneven continuation indentation, inlines in a table cell (whatever the current behaviour is; the test documents it)
+- [x] `make app` resolves the same versions as `swift build`; run `swift test` — must pass before next task
 
 ### Task 5: `MarkdownStyler` block structure
 

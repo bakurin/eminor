@@ -32,7 +32,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 ## Invariants that must never be broken
 
-- `EMinorCore` is Foundation-only and must build on Linux. Platform specifics enter through protocols (`FileAccessCoordinating`, clock)
+- `EMinorCore` depends on Foundation and `swift-markdown` only and must build on Linux. Platform specifics enter through protocols (`FileAccessCoordinating`, clock)
 - Never lose text: conflicting versions become sibling conflict notes
 - Never rewrite a file only because it was read
 - Writes are atomic: partially written content never appears under a note's name. Temporary files go outside the notes root where the platform allows; when they must be inside it, they are named `.eminor-<random>.tmp` so scanners skip them (see `docs/decisions.md` D27)

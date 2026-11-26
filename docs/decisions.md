@@ -248,6 +248,6 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 ## D42. The committed `Package.resolved` is the single source of dependency versions
 
-- **Decision:** `swift-markdown` is required `from:` a release, and the committed `Package.resolved` pins exact versions. `make project` copies it into the generated Xcode project so `xcodebuild` builds against the same versions. A drift guard in `make app` catches Xcode re-resolving to different versions; the exact mechanism is recorded here when it is settled
+- **Decision:** `swift-markdown` is required `from:` a release, and the committed `Package.resolved` pins exact versions. `make project` copies it into the generated Xcode project so `xcodebuild` builds against the same versions. `make app` passes `-onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution` to `xcodebuild`, which then fails instead of re-resolving when the copied file does not match the package graph (checked: a tampered copy is rejected). Resolved: `swift-markdown` 0.9.0 and `swift-cmark` 0.9.0, both by version, so no revision pin is needed
 - **Why:** the app and the CLI must not parse markdown with different library versions, since the styler depends on the parser's source positions
 - **Rejected:** exact version requirements in `Package.swift` (hard to update); letting Xcode resolve on its own (versions can drift from the package build)

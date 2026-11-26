@@ -15,11 +15,15 @@ let package = Package(
         .executable(name: "eminor", targets: ["eminor"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0")
+        .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
+        .package(url: "https://github.com/swiftlang/swift-markdown", from: "0.6.0"),
     ],
     targets: [
         .target(
             name: "EMinorCore",
+            dependencies: [
+                .product(name: "Markdown", package: "swift-markdown")
+            ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]
@@ -65,7 +69,11 @@ let package = Package(
         ),
         .testTarget(
             name: "EMinorCoreTests",
-            dependencies: ["EMinorCore", "EMinorTestSupport"],
+            dependencies: [
+                "EMinorCore",
+                "EMinorTestSupport",
+                .product(name: "Markdown", package: "swift-markdown"),
+            ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]

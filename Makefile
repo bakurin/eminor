@@ -20,9 +20,11 @@ help:
 
 project:
 	xcodegen generate --quiet
+	mkdir -p EMinor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+	cp Package.resolved EMinor.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 app: project
-	xcodebuild -scheme EMinor -configuration $(CONFIGURATION) -destination 'platform=macOS,arch=$(shell uname -m)' -derivedDataPath $(BUILD_DIR) -quiet build
+	xcodebuild -scheme EMinor -configuration $(CONFIGURATION) -destination 'platform=macOS,arch=$(shell uname -m)' -derivedDataPath $(BUILD_DIR) -onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution -quiet build
 	@echo "Built $(APP)"
 
 run: app
