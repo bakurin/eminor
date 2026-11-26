@@ -1,6 +1,12 @@
 import Foundation
 import Testing
 
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
+
 // `String ==` treats canonically equivalent strings as equal, which hides normalisation and byte-level differences
 public func expectSameBytes(
     _ actual: String,
@@ -38,6 +44,23 @@ public func withTemporaryRoot<T>(
     defer {
         // A leftover directory in the system temporary folder does not affect other tests
         try? fileManager.removeItem(at: directory)
+    }
+    return try await body(directory.resolvingSymlinksInPath())
+}
+
+// Unix socket paths are limited to about 100 bytes, which the system temporary folder usually exceeds
+public func withShortTemporaryDirectory<T>(
+    isolation: isolated (any Actor)? = #isolation,
+    _ body: (URL) async throws -> T
+) async throws -> T {
+    var template = Array("/tmp/eminor-XXXXXX".utf8CString)
+    guard let created = mkdtemp(&template) else {
+        throw CocoaError(.fileWriteUnknown)
+    }
+    let directory = URL(fileURLWithPath: String(cString: created), isDirectory: true)
+    defer {
+        // A leftover directory under /tmp does not affect other tests
+        try? FileManager.default.removeItem(at: directory)
     }
     return try await body(directory.resolvingSymlinksInPath())
 }
