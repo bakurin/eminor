@@ -356,10 +356,10 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Sources/EMinorAppCore/EditorClick.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorClickTests.swift`
 
-- [ ] `ClickEvent` (click count, `Set<Shortcut.Modifier>`)
-- [ ] `EditorClick.mouseDown`: `⌘` alone with a link → `.openLink`; no modifiers, click count 1, a checkbox → `.trackCheckbox`; otherwise `.passThrough`. `EditorClick.mouseUp(tracking:checkbox:)`: true only for the same checkbox
-- [ ] tests (table-driven): plain single click on a checkbox, shift/option/control/`⌘`-click on a checkbox, double click on a checkbox, `⌘`-click on a link, `⌘`-shift-click on a link, `⌘`-click outside a link, plain click on a link, a click on neither; mouse-up on the same checkbox, another checkbox, nothing
-- [ ] run `swift test` — must pass before next task
+- [x] `ClickEvent` (click count, `Set<Shortcut.Modifier>`)
+- [x] `EditorClick.mouseDown`: `⌘` alone with a link → `.openLink`; no modifiers, click count 1, a checkbox → `.trackCheckbox`; otherwise `.passThrough`. `EditorClick.mouseUp(tracking:checkbox:)`: true only for the same checkbox
+- [x] tests (table-driven): plain single click on a checkbox, shift/option/control/`⌘`-click on a checkbox, double click on a checkbox, `⌘`-click on a link, `⌘`-shift-click on a link, `⌘`-click outside a link, plain click on a link, a click on neither; mouse-up on the same checkbox, another checkbox, nothing
+- [x] run `swift test` — must pass before next task
 
 ### Task 13: `EditorTheme`
 
