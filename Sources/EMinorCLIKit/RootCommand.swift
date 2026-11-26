@@ -7,6 +7,7 @@ struct RootCommand: ParsableCommand {
         version: EMinorVersion.current,
         subcommands: [
             NoteCommand.self,
+            PanelCommand.self,
             SearchCommand.self,
             FolderCommand.self,
             DoctorCommand.self,
