@@ -1,0 +1,104 @@
+#if os(macOS)
+    import EMinorCore
+    import EMinorCoreApple
+    import Observation
+
+    /// What the menu bar menu shows: the newest notes, the hotkey and the warnings.
+    ///
+    /// The recent list is recomputed by ``refresh()``; the view calls it whenever the session's `indexRevision`
+    /// changes.
+    @MainActor
+    @Observable
+    public final class MenuModel {
+        /// Why the hotkey is not active.
+        public enum HotKeyProblem: Equatable, Sendable {
+            case unavailable
+            case optionOnly
+        }
+
+        public static let recentNoteCount = 5
+
+        public private(set) var recentNotes: [NoteSummary] = []
+        public private(set) var hotkey: Shortcut?
+        public private(set) var warnings: [AppWarning] = []
+
+        @ObservationIgnored private let session: EditorSession
+        @ObservationIgnored private var store: FolderStore?
+        @ObservationIgnored private var settingsWarnings: [SettingsWarning] = []
+        @ObservationIgnored private var isConfigInvalid = false
+        @ObservationIgnored private var hotKeyProblem: HotKeyProblem?
+        @ObservationIgnored private var controlServerError: ControlServerError?
+
+        public init(session: EditorSession) {
+            self.session = session
+        }
+
+        // MARK: Public API
+
+        /// The revision of the session's index the model reads; the view re-runs ``refresh()`` when it changes.
+        public var indexRevision: Int {
+            session.indexRevision
+        }
+
+        public func setNotesStore(_ newStore: FolderStore?) {
+            store = newStore
+        }
+
+        /// Recomputes the recent notes from the store's index.
+        public func refresh() async {
+            guard let store else {
+                recentNotes = []
+                return
+            }
+            let newest = await store.summaries().sorted(by: Self.isNewer)
+            recentNotes = Array(newest.prefix(Self.recentNoteCount))
+        }
+
+        /// Applies the settings read at launch; `nil` means the config file could not be read.
+        public func setSettings(_ settings: UserSettings?) {
+            isConfigInvalid = settings == nil
+            settingsWarnings = settings?.warnings ?? []
+            hotkey = settings?.hotkey
+            rebuildWarnings()
+        }
+
+        public func setHotKeyProblem(_ problem: HotKeyProblem?) {
+            hotKeyProblem = problem
+            rebuildWarnings()
+        }
+
+        public func setControlServerError(_ error: ControlServerError?) {
+            controlServerError = error
+            rebuildWarnings()
+        }
+
+        // MARK: Private helpers
+
+        private static func isNewer(_ lhs: NoteSummary, _ rhs: NoteSummary) -> Bool {
+            if lhs.updated != rhs.updated {
+                return lhs.updated > rhs.updated
+            }
+            return lhs.path < rhs.path
+        }
+
+        private func rebuildWarnings() {
+            var result: [AppWarning] = []
+            if isConfigInvalid {
+                result.append(.configInvalid)
+            }
+            result += settingsWarnings.map(AppWarning.settings)
+            if let hotkey, let hotKeyProblem {
+                switch hotKeyProblem {
+                case .unavailable:
+                    result.append(.hotkeyUnavailable(hotkey))
+                case .optionOnly:
+                    result.append(.hotkeyOptionOnly(hotkey))
+                }
+            }
+            if let controlServerError {
+                result.append(.controlServer(controlServerError))
+            }
+            warnings = result
+        }
+    }
+#endif

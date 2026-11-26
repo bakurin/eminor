@@ -1,0 +1,174 @@
+#if os(macOS)
+    import EMinorCore
+    import EMinorCoreApple
+    import EMinorTestSupport
+    import Foundation
+    import Testing
+
+    @testable import EMinorAppCore
+
+    @MainActor
+    struct MenuModelTests {
+        private static let home = URL(filePath: "/Users/someone", directoryHint: .isDirectory)
+
+        private func settings(_ json: String) throws -> UserSettings {
+            UserSettings(file: try ConfigFile(parsing: Data(json.utf8)), homeDirectory: Self.home)
+        }
+
+        private func writeNotes(_ count: Int, in root: URL) throws {
+            for number in 1...count {
+                try writeNoteFile(
+                    "note\(number).md",
+                    "# Note \(number)\n",
+                    in: root,
+                    modified: Date(timeIntervalSince1970: Double(1_000 * number))
+                )
+            }
+        }
+
+        private func paths(_ model: MenuModel) -> [String] {
+            model.recentNotes.map(\.path.description)
+        }
+
+        // MARK: Recent notes
+
+        @Test func recentNotesAreTheFiveNewestByUpdated() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(7, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                let expected = ["note7.md", "note6.md", "note5.md", "note4.md", "note3.md"]
+                #expect(paths(model).filter { expected.contains($0) } == expected)
+                #expect(model.recentNotes.count == 5)
+            }
+        }
+
+        @Test func fewerThanFiveNotesAreAllListed() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(2, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(paths(model).contains("note1.md"))
+                #expect(paths(model).contains("note2.md"))
+            }
+        }
+
+        @Test func noNotesFolderLeavesTheListEmpty() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            let model = MenuModel(session: session)
+            await model.refresh()
+            #expect(model.recentNotes.isEmpty)
+        }
+
+        @Test func theListFollowsSavesCreatesAndTrashes() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(1, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                var revision = model.indexRevision
+                await model.refresh()
+                #expect(!paths(model).contains("fresh.md"))
+
+                try await fixture.session.open(try NotePath("note1.md"))
+                try await fixture.session.newNote()
+                fixture.session.edit("# Fresh\nbody\n", revision: fixture.session.reloadRevision)
+                #expect(await fixture.session.saveNow())
+                #expect(model.indexRevision != revision)
+                await model.refresh()
+                #expect(paths(model).contains("fresh.md"))
+                revision = model.indexRevision
+
+                #expect(await fixture.session.trashCurrent())
+                #expect(model.indexRevision != revision)
+                await model.refresh()
+                #expect(!paths(model).contains("fresh.md"))
+            }
+        }
+
+        @Test func aSaveMovesTheNoteToTheTop() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(3, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+
+                try await fixture.session.open(try NotePath("note1.md"))
+                fixture.session.edit("# Note 1\nedited\n", revision: fixture.session.reloadRevision)
+                #expect(await fixture.session.saveNow())
+                await model.refresh()
+                #expect(paths(model).first == "note1.md")
+            }
+        }
+
+        // MARK: Warnings
+
+        @Test func settingsWithoutProblemsHaveNoWarnings() throws {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setSettings(try settings("{\"hotkey\": \"ctrl+opt+n\"}"))
+            #expect(model.warnings.isEmpty)
+            #expect(model.hotkey == Shortcut(parsing: "ctrl+opt+n"))
+        }
+
+        @Test func settingsWarningsBecomeWarnings() throws {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setSettings(try settings("{\"fontSize\": \"big\", \"version\": \"x\"}"))
+            #expect(model.warnings.contains(.settings(.invalidValue(.fontSize))))
+            #expect(model.warnings.contains(.settings(.invalidVersion)))
+        }
+
+        @Test func anUnreadableConfigIsAWarning() {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setSettings(nil)
+            #expect(model.warnings == [.configInvalid])
+            #expect(model.hotkey == nil)
+        }
+
+        @Test func hotKeyProblemsNameTheShortcut() throws {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            let shortcut = try #require(Shortcut(parsing: "opt+n"))
+            model.setSettings(try settings("{\"hotkey\": \"opt+n\"}"))
+
+            model.setHotKeyProblem(.optionOnly)
+            #expect(model.warnings == [.hotkeyOptionOnly(shortcut)])
+            model.setHotKeyProblem(.unavailable)
+            #expect(model.warnings == [.hotkeyUnavailable(shortcut)])
+            model.setHotKeyProblem(nil)
+            #expect(model.warnings.isEmpty)
+        }
+
+        @Test func aHotKeyProblemWithoutAShortcutShowsNothing() {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setSettings(nil)
+            model.setHotKeyProblem(.unavailable)
+            #expect(model.warnings == [.configInvalid])
+        }
+
+        @Test func aControlServerErrorBecomesAWarning() {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setControlServerError(.socketInUse)
+            #expect(model.warnings == [.controlServer(.socketInUse)])
+            model.setControlServerError(nil)
+            #expect(model.warnings.isEmpty)
+        }
+
+        @Test func warningsAreOrderedConfigSettingsHotKeyControl() throws {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            let shortcut = try #require(Shortcut(parsing: "opt+n"))
+            model.setSettings(try settings("{\"hotkey\": \"opt+n\", \"fontSize\": 1}"))
+            model.setHotKeyProblem(.optionOnly)
+            model.setControlServerError(.pathOccupied)
+            #expect(
+                model.warnings == [
+                    .settings(.invalidValue(.fontSize)),
+                    .hotkeyOptionOnly(shortcut),
+                    .controlServer(.pathOccupied),
+                ]
+            )
+        }
+    }
+#endif
