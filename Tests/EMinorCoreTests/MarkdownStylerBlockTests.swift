@@ -198,6 +198,28 @@ struct MarkdownStylerBlockTests {
         #expect(styling.checkboxes == [TaskCheckbox(range: NSRange(location: 4, length: 3), isChecked: true)])
     }
 
+    @Test(arguments: [
+        "- [ ] a", "1. [ ] a", "-\t[ ] a", "-    [ ] a", "- [ ] a\r\n", "- [ ]  \u{1F600}", "> 1) [ ] a", "* [ ] a",
+        "- a\n  - [ ] b",
+    ])
+    func taskItemsGetOneToggleableCheckbox(_ body: String) throws {
+        let checkboxes = MarkdownStyler().style(body).checkboxes
+        let checkbox = try #require(checkboxes.first)
+        #expect(checkboxes.count == 1)
+        #expect(checkbox.toggle(in: body) != nil)
+    }
+
+    @Test(arguments: [
+        "-     [ ] a", "- [ ]x", "- [x]y", "- \\[ ] a", "- [ ]", "- [ ]\n", "- [ ] ", "- [ ] \n", "- [ ] \t \r\n",
+        "- [ ]\r\n", "- [-] a", "- [] a", "- [  ] a", "```\n- [ ] x\n```", "    - [ ] x", "[ ] a", "para\n[ ] a",
+        "- a\n\n      - [ ] b",
+    ])
+    func nonTaskItemsGetNoCheckbox(_ body: String) {
+        let styling = MarkdownStyler().style(body)
+        #expect(styling.checkboxes.isEmpty)
+        #expect(!styling.runs.contains { $0.kinds.contains(.taskMarker) })
+    }
+
     // MARK: Skipped constructs
 
     @Test(arguments: [
@@ -229,8 +251,11 @@ struct MarkdownStylerBlockTests {
         "- ```\n  x\n  ```\n",
     ])
     func runsNeverContainALineTerminator(_ body: String) {
-        for piece in pieces(body) {
-            #expect(!piece.text.contains("\n"))
+        for variant in [body, body.replacingOccurrences(of: "\n", with: "\r\n")] {
+            for piece in pieces(variant) {
+                #expect(!piece.text.contains("\n"))
+                #expect(!piece.text.contains("\r"))
+            }
         }
     }
 

@@ -213,4 +213,47 @@ struct MarkdownStylerInlineTests {
         #expect(linkTexts("> [a](b)") == ["[a](b) -> b"])
         #expect(linkTexts("- [a](b.md)") == ["[a](b.md) -> b.md"])
     }
+
+    @Test(arguments: [
+        ("[a\nb](x)", ["[a\nb](x) -> x"]),
+        ("[a\r\nb](x)", ["[a\r\nb](x) -> x"]),
+        ("[a](<b c.md>)", ["[a](<b c.md>) -> b c.md"]),
+        ("[a](b.md \"t (x)\")", ["[a](b.md \"t (x)\") -> b.md"]),
+        ("> > [a](b.md)", ["[a](b.md) -> b.md"]),
+        ("[a]()", []),
+    ])
+    func unusualLinkShapes(_ body: String, _ expected: [String]) {
+        #expect(linkTexts(body) == expected)
+    }
+
+    @Test func linkTextSpanningLinesStaysStyledAndSplitsAtTheLineBreak() {
+        #expect(pieces("[a\r\nb](x)") == [Piece(.link, "[a"), Piece(.link, "b](x)")])
+    }
+
+    @Test(arguments: [
+        Case("**a \\* b**", [Piece(strongSyntax, "**"), Piece(.strong, "a \\* b"), Piece(strongSyntax, "**")]),
+        Case("*a &amp; b*", [Piece(emphasisSyntax, "*"), Piece(.emphasis, "a &amp; b"), Piece(emphasisSyntax, "*")]),
+        Case(
+            "` a `",
+            [Piece([.inlineCode, .syntax], "`"), Piece(.inlineCode, " a "), Piece([.inlineCode, .syntax], "`")]
+        ),
+        Case(
+            "`a\nb`",
+            [
+                Piece([.inlineCode, .syntax], "`"), Piece(.inlineCode, "a"), Piece(.inlineCode, "b"),
+                Piece([.inlineCode, .syntax], "`"),
+            ]
+        ),
+        Case(
+            "``` a```",
+            [Piece([.inlineCode, .syntax], "```"), Piece(.inlineCode, " a"), Piece([.inlineCode, .syntax], "```")]
+        ),
+        Case(
+            "[a]()",
+            [Piece(linkSyntax, "["), Piece(.link, "a"), Piece(linkSyntax, "]()")]
+        ),
+    ])
+    func escapesEntitiesAndPaddingInsideInlines(_ example: Case) {
+        #expect(pieces(example.body) == example.expected)
+    }
 }

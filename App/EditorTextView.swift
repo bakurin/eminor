@@ -8,25 +8,27 @@ final class EditorTextView: NSTextView {
     var stylingForClick: (@MainActor () -> MarkdownStyling?)?
     var openLink: (@MainActor (LinkSpan) -> Void)?
 
-    private static let jitterTolerance: CGFloat = 3
-
     override func mouseDown(with event: NSEvent) {
         let click = ClickEvent(clickCount: event.clickCount, modifiers: Self.modifiers(of: event))
-        guard !hasMarkedText(), Self.couldAct(click), let styling = stylingForClick?() else {
+        let point = convert(event.locationInWindow, from: nil)
+        guard !hasMarkedText(), EditorClick.canAct(click), let index = characterIndex(at: point),
+            click.modifiers == [.command] || EditorClick.mayContainCheckbox(line: line(containing: index)),
+            let styling = stylingForClick?()
+        else {
             super.mouseDown(with: event)
             return
         }
-        let point = convert(event.locationInWindow, from: nil)
-        let index = characterIndex(at: point)
         let action = EditorClick.mouseDown(
             click,
-            checkbox: index.flatMap { styling.checkbox(at: $0) },
-            link: index.flatMap { styling.link(at: $0) }
+            checkbox: styling.checkbox(at: index),
+            link: styling.link(at: index)
         )
         switch action {
         case .openLink(let link):
+            window?.makeFirstResponder(self)
             openLink?(link)
         case .trackCheckbox(let checkbox):
+            window?.makeFirstResponder(self)
             track(checkbox, from: event, styling: styling)
         case .passThrough:
             super.mouseDown(with: event)
@@ -51,8 +53,9 @@ final class EditorTextView: NSTextView {
         return result
     }
 
-    private static func couldAct(_ click: ClickEvent) -> Bool {
-        (click.clickCount == 1 && click.modifiers.isEmpty) || click.modifiers == [.command]
+    private func line(containing index: Int) -> String {
+        let text = string as NSString
+        return text.substring(with: text.lineRange(for: NSRange(location: index, length: 0)))
     }
 
     // NSTextView.mouseDown runs its own loop until the button is released, so a checkbox click is decided here
@@ -63,12 +66,14 @@ final class EditorTextView: NSTextView {
             return
         }
         let start = convert(event.locationInWindow, from: nil)
+        // A reload that replaces the text during the click invalidates the checkbox that was hit
+        let textAtMouseDown = string
         let mask: NSEvent.EventTypeMask = [.leftMouseUp, .leftMouseDragged]
         while let next = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: false)
         {
             let point = convert(next.locationInWindow, from: nil)
             if next.type == .leftMouseDragged {
-                guard hypot(point.x - start.x, point.y - start.y) <= Self.jitterTolerance else {
+                guard EditorClick.isJitter(dx: point.x - start.x, dy: point.y - start.y) else {
                     super.mouseDown(with: event)
                     return
                 }
@@ -77,7 +82,7 @@ final class EditorTextView: NSTextView {
             }
             _ = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: true)
             let released = characterIndex(at: point).flatMap { styling.checkbox(at: $0) }
-            if EditorClick.mouseUp(tracking: checkbox, checkbox: released) {
+            if string == textAtMouseDown, EditorClick.mouseUp(tracking: checkbox, checkbox: released) {
                 toggle(checkbox)
             }
             return
@@ -100,15 +105,15 @@ final class EditorTextView: NSTextView {
     // The nearest insertion point `i` is on either side of the character under the pointer, so both neighbours
     // are checked against their own frames
     private func characterIndex(at point: NSPoint) -> Int? {
-        let insertion = characterIndexForInsertion(at: point)
-        let length = (string as NSString).length
-        return [insertion, insertion - 1].first { candidate in
-            candidate >= 0 && candidate < length && frame(ofCharacterAt: candidate)?.contains(point) == true
-        }
+        let candidates = EditorClick.hitCandidates(
+            insertion: characterIndexForInsertion(at: point),
+            textLength: (string as NSString).length
+        )
+        return candidates.first { frame(ofCharacterAt: $0)?.contains(point) == true }
     }
 
     private func frame(ofCharacterAt index: Int) -> NSRect? {
-        guard let layoutManager = textLayoutManager, let contentStorage = textContentStorage,
+        guard let textLayout = textLayoutManager, let contentStorage = textContentStorage,
             let start = contentStorage.location(contentStorage.documentRange.location, offsetBy: index),
             let end = contentStorage.location(start, offsetBy: 1),
             let range = NSTextRange(location: start, end: end)
@@ -116,8 +121,8 @@ final class EditorTextView: NSTextView {
             return nil
         }
         var result: NSRect?
-        layoutManager.enumerateTextSegments(in: range, type: .standard, options: []) { _, frame, _, _ in
-            result = frame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+        textLayout.enumerateTextSegments(in: range, type: .standard, options: []) { _, segmentFrame, _, _ in
+            result = segmentFrame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
             return false
         }
         return result

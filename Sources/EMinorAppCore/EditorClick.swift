@@ -24,6 +24,31 @@
             return .passThrough
         }
 
+        /// Whether a click can act at all: a single click without modifiers, or Command alone.
+        ///
+        /// Callers skip the styling lookup for any other click.
+        public static func canAct(_ click: ClickEvent) -> Bool {
+            (click.clickCount == 1 && click.modifiers.isEmpty) || click.modifiers == [.command]
+        }
+
+        /// Whether a line of text may contain a checkbox, which lets a plain click skip styling the text when it
+        /// cannot hit one.
+        public static func mayContainCheckbox(line: String) -> Bool {
+            ["[ ]", "[x]", "[X]"].contains { line.contains($0) }
+        }
+
+        /// The offsets to test against a character frame for a pointer whose nearest insertion point is
+        /// `insertion`: the character after the insertion point and the one before it, within the text.
+        public static func hitCandidates(insertion: Int, textLength: Int) -> [Int] {
+            [insertion, insertion - 1].filter { $0 >= 0 && $0 < textLength }
+        }
+
+        /// Whether a pointer that moved by (`dx`, `dy`) points since the mouse-down is still a click rather than a
+        /// drag.
+        public static func isJitter(dx: Double, dy: Double, tolerance: Double = 3) -> Bool {
+            (dx * dx + dy * dy).squareRoot() <= tolerance
+        }
+
         /// Whether releasing the button over `checkbox` completes a click that started on `tracking`.
         public static func mouseUp(tracking: TaskCheckbox, checkbox: TaskCheckbox?) -> Bool {
             tracking == checkbox

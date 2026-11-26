@@ -176,18 +176,18 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     // Writes only the runs whose style differs from what the text already carries
     private func applyStyling(_ styling: MarkdownStyling, generation: Int, treatsStoredRunsAsUnknown: Bool = false) {
-        guard generation == textGeneration else {
-            return
+        if generation == textGeneration {
+            latestStyling = (styling, generation)
         }
-        latestStyling = (styling, generation)
-        guard !textView.hasMarkedText(),
-            let contentStorage = textView.textContentStorage, let storage = contentStorage.textStorage
+        guard let contentStorage = textView.textContentStorage, let storage = contentStorage.textStorage,
+            StylingApplication.canApply(
+                generation: generation,
+                current: textGeneration,
+                hasMarkedText: textView.hasMarkedText(),
+                runsEnd: styling.runs.last.map { $0.range.location + $0.range.length } ?? 0,
+                storageLength: storage.length
+            )
         else {
-            return
-        }
-        let end = styling.runs.last.map { $0.range.location + $0.range.length } ?? 0
-        // An attribute call outside the storage raises an Objective-C exception
-        guard end == storage.length else {
             return
         }
         var current: [(range: NSRange, kinds: SpanKinds?)] = []
@@ -209,9 +209,9 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
                 storage.endEditing()
             }
         }
-        let caret = textView.selectedRange().location
-        let precedingRun = caret > 0 ? styling.runs.first { NSLocationInRange(caret - 1, $0.range) } : nil
-        textView.typingAttributes = theme.attributes(for: precedingRun?.kinds ?? [])
+        textView.typingAttributes = theme.attributes(
+            for: StylingApplication.typingKinds(runs: styling.runs, caret: textView.selectedRange().location)
+        )
     }
 
     // A parse that has not landed yet leaves the styling older than the text; styling synchronously makes the

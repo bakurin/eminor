@@ -221,4 +221,16 @@ struct MarkdownParserCharacterizationTests {
         #expect(covered(emphasis.first?.range, in: source) == "*c*")
         #expect(covered(links.first?.range, in: source) == "[l](u)")
     }
+
+    @Test(arguments: [
+        "| 日本 | 😀 |\n|---|---|\n| 😀 *c* | 日 [l](u) |",
+        "| a \\| b | c |\n|---|---|\n| *c* | [l](u) |",
+        "| a | b |\n|---|---|\n| x | *c* | [l](u) |",
+    ])
+    func cellPositionsAreByteAccurateAfterMultiByteTextEscapedPipesAndExtraCells(_ source: String) {
+        let document = parse(source)
+        let emphasis = descendants(of: Emphasis.self, in: document)
+        #expect(emphasis.count == 1)
+        #expect(covered(emphasis.first?.range, in: source) == "*c*")
+    }
 }

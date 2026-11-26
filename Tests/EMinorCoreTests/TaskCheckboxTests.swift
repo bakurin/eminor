@@ -52,6 +52,22 @@ struct TaskCheckboxTests {
         #expect(checkbox.toggle(in: "[ ] a") == nil)
     }
 
+    @Test func staleRangesOfTheWrongShapeYieldNoEdit() {
+        #expect(TaskCheckbox(range: NSRange(location: -1, length: 3), isChecked: false).toggle(in: "- [ ] a") == nil)
+        #expect(TaskCheckbox(range: NSRange(location: 2, length: 2), isChecked: false).toggle(in: "- [x]] a") == nil)
+        #expect(TaskCheckbox(range: NSRange(location: 2, length: 4), isChecked: false).toggle(in: "- [x]] a") == nil)
+        #expect(TaskCheckbox(range: NSRange(location: 2, length: 3), isChecked: false).toggle(in: "- [x]] a") != nil)
+        #expect(TaskCheckbox(range: NSRange(location: 6, length: 3), isChecked: false).toggle(in: "- [ ] a") == nil)
+    }
+
+    @Test func upperCaseCheckboxTogglesThroughABridgedString() throws {
+        let body = String(NSMutableString(string: "\u{1F600} é\n- [X] a"))
+        let checkbox = try #require(MarkdownStyler().style(body).checkboxes.first)
+        let edit = try #require(checkbox.toggle(in: body))
+        #expect(edit.replacement == " ")
+        #expect((body as NSString).substring(with: edit.range) == "X")
+    }
+
     @Test func rangeSplittingScalarYieldsNoEdit() {
         let checkbox = TaskCheckbox(range: NSRange(location: 1, length: 3), isChecked: false)
         #expect(checkbox.toggle(in: "😀[ ] a") == nil)

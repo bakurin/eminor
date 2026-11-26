@@ -24,17 +24,34 @@
         }
 
         @Test(arguments: [
-            "https://example.com/a?b=c#d", "mailto:me@example.com", "HTTPS://example.com", "tel:+123",
-            "  https://example.com  ",
+            "https://example.com/a?b=c#d", "mailto:me@example.com", "HTTPS://example.com", "Http://example.com",
+            "MAILTO:me@example.com", "  https://example.com  ", "http://example.com/%zz",
         ])
-        func schemeDestinationsAreExternal(_ destination: String) throws {
+        func allowlistedSchemesAreExternal(_ destination: String) throws {
             let trimmed = destination.trimmingCharacters(in: .whitespaces)
             let url = try #require(URL(string: trimmed))
             #expect(LinkTarget.resolve(destination: destination, from: nil) == .external(url))
         }
 
-        @Test(arguments: ["file:///etc/hosts", "FILE:///x.md", "#heading", "#", "", "   ", "\n"])
-        func fileAnchorAndEmptyDestinationsAreIgnored(_ destination: String) {
+        @Test(arguments: [
+            "file:///etc/hosts", "FILE:///x.md", "smb://host/share", "afp://host/share", "vnc://host", "ssh://host",
+            "applescript://com.apple.scripteditor", "x-apple.systempreferences:com.apple.preference.security",
+            "javascript:alert(1)", "tel:+123", "facetime:me@example.com", "sms:+123", "data:text/html,x",
+            "custom-app://open", "a+b.c-d://x", "http://[bad",
+        ])
+        func otherSchemesAreIgnored(_ destination: String) {
+            #expect(LinkTarget.resolve(destination: destination, from: nil) == .ignored)
+        }
+
+        @Test(arguments: ["#heading", "#", "", "   ", "\n"])
+        func anchorAndEmptyDestinationsAreIgnored(_ destination: String) {
+            #expect(LinkTarget.resolve(destination: destination, from: nil) == .ignored)
+        }
+
+        // A prefix of two or more scheme characters before a colon is a scheme, so such a note name is not
+        // reachable by a link; a single letter is a drive letter
+        @Test(arguments: ["meeting: notes.md", "note:2.md", "x1:y.md", "Re: plan.md", "ab:c.md"])
+        func pathsWithASchemeLikePrefixAreIgnored(_ destination: String) {
             #expect(LinkTarget.resolve(destination: destination, from: nil) == .ignored)
         }
 
@@ -54,6 +71,13 @@
             Case("other.md", from: nil, "other.md"),
             Case("a//b/./c.md", "a/b/c.md"),
             Case("../x.md", from: "a/b.md", "x.md"),
+            Case("a:b.md", "a:b.md"),
+            Case("%zz.md", "%zz.md"),
+            Case("a%.md", "a%.md"),
+            Case("caf\u{E9}/\u{65E5}\u{672C}.md", "caf\u{E9}/\u{65E5}\u{672C}.md"),
+            Case("caf%C3%A9.md", "caf\u{E9}.md"),
+            Case("a\nb.md", "a\nb.md"),
+            Case("sub/../other.md", from: "x/y.md", "x/other.md"),
         ])
         private func pathDestinationsResolveAgainstTheNoteFolder(_ testCase: Case) throws {
             let expected = try NotePath(#require(testCase.expected))
@@ -62,6 +86,7 @@
 
         @Test(arguments: [
             Case("a%2Fb.md", nil),
+            Case("a%2fb.md", nil),
             Case("../../outside.md", nil),
             Case("../outside.md", nil),
             Case("image.png", nil),

@@ -13,6 +13,7 @@ What exists:
   - The settings file `~/.config/eminor/config.json`: read, validated and written (see [`docs/spec/settings.md`](docs/spec/settings.md))
   - `FolderStore`, which scans a notes folder into an index and loads, saves, creates, moves and trashes notes on disk. Writes are atomic, reading a note never rewrites it, and duplicate IDs from copied files are resolved. Several processes can share one folder: new filenames are claimed exclusively, and a save reports a conflict instead of overwriting a file that changed since it was read
   - The data logic behind the CLI commands: note refs (full ID, ID suffix or path), listing by folder and tags, search over titles and bodies ignoring case and accents, the `doctor` report and its ID fix, appending to a note and updating its tags
+  - `MarkdownStyler`, which turns a note body into style runs, task checkboxes and links (parsed with `swift-markdown`)
 - The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`.
 - The UI commands `panel show/hide/toggle`, `note open` and `note new --open`, which drive the app over the control socket and launch it when it is not running. They exit with code 3 (`app_unreachable`) when the app cannot be started
 
@@ -27,7 +28,7 @@ make format   # format the sources in place
 make check    # lint, test and build the app
 ```
 
-`make` with no target lists every target.
+`make` with no target lists every target. The first build fetches the `swift-markdown` package. `make app` builds against the committed `Package.resolved` (copied into the generated Xcode project by `make project`) and does not re-resolve; run `swift package resolve` first after changing dependencies (D42).
 
 ## Building and running the app
 

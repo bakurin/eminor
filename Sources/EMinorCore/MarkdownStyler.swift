@@ -7,11 +7,19 @@ public struct MarkdownStyler: Sendable {
 
     /// Styles a note body; the result depends only on `body`.
     ///
-    /// Tables, HTML, escapes and wiki links are left unstyled.
+    /// Tables, HTML, escapes and wiki links are left unstyled, and so is a body nested deeper than the parser can
+    /// handle safely.
     public func style(_ body: String) -> MarkdownStyling {
         var text = body
         text.makeContiguousUTF8()
         let bytes = Array(text.utf8)
+        guard !NestingLimit.isExceeded(by: bytes) else {
+            return MarkdownStyling(
+                runs: StyleRuns.flatten(spans: [], length: text.utf16.count),
+                checkboxes: [],
+                links: []
+            )
+        }
         let document = Document(parsing: Self.parseText(bytes), options: [.disableSmartOpts])
         var collector = SpanCollector(bytes: bytes, offsets: TextOffsets(text))
         collector.visit(document)

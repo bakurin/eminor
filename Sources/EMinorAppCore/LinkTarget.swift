@@ -10,8 +10,9 @@
 
         /// Classifies a link destination written in a note.
         ///
-        /// A destination with a URL scheme (two or more characters) is external, except `file:`. Anything else is a
-        /// path to another note, relative to the folder of `notePath` (the root when `nil`); a leading `/` is
+        /// A destination with a URL scheme (two or more characters) is external when the scheme is `http`, `https` or
+        /// `mailto`; every other scheme is ignored, because a hidden destination could launch another app or mount a
+        /// share. Anything else is a path to another note, relative to the folder of `notePath` (the root when `nil`); a leading `/` is
         /// relative to the root. Destinations that are not notes inside the notes folder are ignored.
         static func resolve(destination: String, from notePath: NotePath?) -> LinkTarget {
             let trimmed = destination.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -24,8 +25,12 @@
             return note(trimmed, from: notePath)
         }
 
+        private static let externalSchemes: Set<String> = ["http", "https", "mailto"]
+
         private static func external(_ destination: String, scheme: String) -> LinkTarget {
-            guard scheme != "file", let url = URL(string: destination), url.scheme?.lowercased() == scheme else {
+            guard Self.externalSchemes.contains(scheme), let url = URL(string: destination),
+                url.scheme?.lowercased() == scheme
+            else {
                 return .ignored
             }
             return .external(url)

@@ -107,6 +107,33 @@
             }
         }
 
+        @Test(.enabled(if: !isTemporaryVolumeCaseSensitive))
+        func aLinkInAnotherCaseOpensTheNoteSpelledAsOnDisk() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = try await openFixture("a.md", in: root, extra: ["acme.md"])
+
+                #expect(await fixture.session.openLink("ACME.md") == .opened)
+
+                #expect(fixture.session.content == .note(text: "# acme.md\n", isDirty: false))
+                let stored = try #require(fixture.uiState.lastNote(forFolder: SessionFixture.folderKey))
+                #expect(stored.contains("acme.md"))
+                #expect(!stored.contains("ACME"))
+            }
+        }
+
+        @Test func aLinkSpelledInAnotherNormalizationFormOpensTheNoteSpelledAsOnDisk() async throws {
+            try await withTemporaryRoot { root in
+                try createFile(named: Self.composedName, in: root)
+                let fixture = try await openFixture("a.md", in: root)
+
+                #expect(await fixture.session.openLink(Self.decomposedName) == .opened)
+
+                #expect(fixture.session.content == .note(text: "# Cafe\n", isDirty: false))
+                let stored = try #require(fixture.uiState.lastNote(forFolder: SessionFixture.folderKey))
+                expectSameBytes(stored, "path:" + Self.composedName)
+            }
+        }
+
         @Test func aLinkToAMissingNoteIsUnavailableAndLeavesTheSessionAlone() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await openFixture("a.md", in: root)
@@ -119,6 +146,54 @@
                 #expect(fixture.session.reloadRevision == revision)
                 #expect(fixture.session.indexRevision == index)
                 #expect(fixture.session.banner == nil)
+            }
+        }
+
+        @Test func relativeLinksResolveAgainstTheFolderOfTheOpenNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("sub/a.md", "# sub/a\n", in: root, modified: Self.past)
+                try writeNoteFile("sub/b.md", "# sub/b\n", in: root, modified: Self.past)
+                try writeNoteFile("b.md", "# root b\n", in: root, modified: Self.past)
+                try writeNoteFile("root.md", "# root\n", in: root, modified: Self.past)
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("sub/a.md"))
+
+                #expect(await fixture.session.openLink("b.md") == .opened)
+                #expect(fixture.session.content == .note(text: "# sub/b\n", isDirty: false))
+
+                #expect(await fixture.session.openLink("../root.md") == .opened)
+                #expect(fixture.session.content == .note(text: "# root\n", isDirty: false))
+
+                try await fixture.session.open(try NotePath("sub/a.md"))
+                #expect(await fixture.session.openLink("/b.md") == .opened)
+                #expect(fixture.session.content == .note(text: "# root b\n", isDirty: false))
+            }
+        }
+
+        @Test func aNewUnsavedNoteResolvesLinksAgainstTheRoot() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("sub/b.md", "# sub/b\n", in: root, modified: Self.past)
+                try writeNoteFile("b.md", "# root b\n", in: root, modified: Self.past)
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.newNote()
+
+                #expect(await fixture.session.openLink("b.md") == .opened)
+
+                #expect(fixture.session.content == .note(text: "# root b\n", isDirty: false))
+            }
+        }
+
+        @Test func ignoredAndExternalDestinationsLeaveADirtyNoteUntouched() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = try await openFixture("a.md", in: root)
+                fixture.session.edit("# A\nedited\n", revision: fixture.session.reloadRevision)
+                let before = try readNoteFile("a.md", in: root)
+
+                #expect(await fixture.session.openLink("smb://host/share") == .ignored)
+                #expect(await fixture.session.openLink("file:///etc/hosts") == .ignored)
+
+                #expect(fixture.session.content == .note(text: "# A\nedited\n", isDirty: true))
+                #expect(try readNoteFile("a.md", in: root) == before)
             }
         }
 

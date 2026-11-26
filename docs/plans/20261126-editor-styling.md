@@ -28,7 +28,7 @@
   - `SourceLocation` is 1-based `line` and 1-based `column` counted in UTF-8 bytes; `SourceRange.upperBound` is exclusive; a block ending at a line break can end at column 1 of the next line
   - cmark counts lone CR as a line break and replaces NUL with U+FFFD (3 bytes); `LineIterator` (`Line.swift`) treats only LF and CRLF as breaks. The styler parses a copy in which lone CR and NUL become spaces (same byte length), so cmark's lines and columns match the body's bytes
   - inline source positions on a paragraph's continuation lines are computed from the first line's container offset, so they are shifted inside block quotes (lazy lines, `>` without a space) and list items with uneven indentation. The styler checks that each inline's delimiter bytes are where its range says and drops the inline's spans and link when they are not
-  - table cell positions are unreliable; tables are skipped
+  - table cell positions are accurate (characterized), but tables are skipped by design: a cell's markup is not a styled construct in v1
   - some nodes (soft breaks, some nested inlines) have no range. The styler clamps every span to the body and to scalar boundaries and never traps on a bad range
   - GFM extensions (strikethrough, task lists, autolinks) are on by default; `ListItem.checkbox` gives the state but not the marker's position
   - smart punctuation is on by default (`--` → `–`, straight → curly quotes) and rewrites text nodes, including the text bare autolinks are built from; the styler parses with `[.disableSmartOpts]` and never with `.disableSourcePosOpts`

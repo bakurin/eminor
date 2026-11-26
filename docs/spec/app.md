@@ -92,7 +92,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 - A single plain click on a task checkbox (`- [ ]` / `- [x]`) toggles it as an undoable edit (its own undo step). Modified clicks and double clicks do not start a toggle gesture beyond the first click; a drag selects as usual
 - `⌘`-click on a link opens it (D41):
-  - a destination with a URL scheme (`https:`, `mailto:`, …) opens in its default app, except `file:`, which is ignored
+  - a destination with an `http:`, `https:` or `mailto:` scheme (case-insensitive) opens in its default app; a destination with any other scheme (`file:`, `smb:`, `ssh:`, `tel:`, `javascript:`, …) is ignored
   - a relative path ending in `.md` that resolves inside the notes folder opens that note in the panel, saving the current note first; a leading `/` is relative to the notes root. A missing note beeps
   - anything else (in-note `#anchors`, other files, paths escaping the root) does nothing
   - images are styled like links but are not clickable
@@ -100,6 +100,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
 - Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled
+- Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. A body nested deeper than 64 levels (quotes, list markers and indentation, or open emphasis and brackets) is left entirely unstyled, because the parser would overflow its stack
 - Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
 - Fonts: text in the system monospaced or system proportional font from the `editorFont` setting, code always in system monospaced, base size from the `fontSize` setting
 

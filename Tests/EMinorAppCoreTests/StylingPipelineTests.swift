@@ -103,6 +103,10 @@
             let styler = GatedStyler()
             styler.holdNext()
             var pipeline: StylingPipeline? = StylingPipeline(style: { styler.style($0) })
+            let deliveries = Deliveries()
+            pipeline?.onStyled = { styling, generation in
+                deliveries.all.append(Delivery(styling: styling, generation: generation))
+            }
             weak let weakPipeline = pipeline
 
             pipeline?.request("held", generation: 1)
@@ -112,6 +116,33 @@
             #expect(weakPipeline == nil)
             styler.release()
             await styler.waitUntilReturned()
+            await Task.yield()
+            #expect(deliveries.all.isEmpty)
+        }
+
+        @Test func aRequestAfterTheQueueDrainedIsStyledToo() async {
+            let styler = GatedStyler()
+            let (pipeline, deliveries) = makePipeline(styler)
+
+            pipeline.request("one", generation: 1)
+            await pipeline.waitUntilIdle()
+            pipeline.request("two", generation: 2)
+            await pipeline.waitUntilIdle()
+
+            #expect(styler.styledTexts == ["one", "two"])
+            #expect(deliveries.all.map(\.generation) == [1, 2])
+        }
+
+        @Test func aPipelineWithoutAHandlerStylesWithoutDelivering() async {
+            let styler = GatedStyler()
+            let pipeline = StylingPipeline(style: { styler.style($0) })
+
+            pipeline.request("one", generation: 1)
+            await pipeline.waitUntilIdle()
+            pipeline.request("two", generation: 2)
+            await pipeline.waitUntilIdle()
+
+            #expect(styler.styledTexts == ["one", "two"])
         }
     }
 #endif

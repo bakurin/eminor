@@ -102,6 +102,12 @@ struct StyleRunsTests {
         #expect(result == [run(4, 2, [])])
     }
 
+    @Test func differencesReportsAnUncoveredGapBetweenKnownRuns() {
+        let target = [run(0, 6, [])]
+        let result = StyleRuns.differences(current: current((0, 2, []), (4, 2, [])), target: target)
+        #expect(result == [run(2, 2, [])])
+    }
+
     @Test func differencesMergesAdjacentChangedRunsWithEqualKinds() {
         let target = [run(0, 6, .strong)]
         let result = StyleRuns.differences(current: current((0, 2, []), (2, 2, .strong), (4, 2, [])), target: target)

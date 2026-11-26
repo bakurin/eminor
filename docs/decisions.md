@@ -240,12 +240,12 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** a full parse of a note near the 1 MiB limit (D36) is too slow to run per keystroke on the main actor, and coalescing keeps typing responsive while styling catches up at the next pause. Writing attributes only where they changed avoids re-attributing the whole text on every keystroke
 - **Rejected:** a synchronous restyle per keystroke (typing lag in large notes); a parse per keystroke (unbounded queue of stale work); incremental parsing (complexity without measurements showing a need)
 
-## D41. `⌘`-click opens URLs and relative note links only
+## D41. `⌘`-click opens `http`, `https`, `mailto` and relative note links only
 
-- **Decision:** a link with a URL scheme opens in its default app, except `file:`. A relative path ending in `.md` that resolves inside the notes folder opens that note in the panel through the normal leave and save flow; a leading `/` is relative to the notes root. Everything else is ignored, and a missing note beeps
-- **Why:** notes link to each other by relative path, so those links must stay inside the app and never lose unsaved text. Opening other files or `file:` URLs would launch arbitrary local content from text in a note
+- **Decision:** a link whose URL scheme is `http`, `https` or `mailto` (case-insensitive) opens in its default app. A relative path ending in `.md` that resolves inside the notes folder opens that note in the panel through the normal leave and save flow; a leading `/` is relative to the notes root. Everything else, including every other scheme, is ignored, and a missing note beeps
+- **Why:** notes link to each other by relative path, so those links must stay inside the app and never lose unsaved text. The link text hides its destination, and with synced or shared notes a click on `smb:`, `vnc:`, `ssh:`, `applescript:`, `x-apple.*:`, `tel:` or `file:` could mount a share, launch another app or open local content, so only an allowlist of schemes opens
 - **Bare URLs:** `swift-markdown` does not parse bare `https://…` or `www.…` URLs as links, so they are neither styled nor clickable for now; only `[text](url)` and `<url>` links are. Deferred, see `docs/backlog/bare-url-links.md`
-- **Rejected:** opening relative paths in other apps; opening `file:` URLs
+- **Rejected:** opening relative paths in other apps; a denylist of schemes (`file:` only, then any other scheme)
 
 ## D42. The committed `Package.resolved` is the single source of dependency versions
 

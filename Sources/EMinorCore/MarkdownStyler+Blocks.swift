@@ -272,8 +272,11 @@ extension MarkdownStyler.SpanCollector {
         }
         spans.append(ByteSpan(range: start..<markerEnd, kinds: .listMarker))
         let open = skipBlanks(from: markerEnd, before: end)
-        guard open + 3 < end, byte(at: open) == UInt8(ascii: "["), byte(at: open + 2) == UInt8(ascii: "]"),
-            isBlank(at: open + 3), let state = byte(at: open + 1)
+        // Five or more blanks after the marker make the content an indented code block, and a task item needs
+        // text after its checkbox
+        guard open - markerEnd <= 4, open + 3 < end, byte(at: open) == UInt8(ascii: "["),
+            byte(at: open + 2) == UInt8(ascii: "]"), isBlank(at: open + 3), let state = byte(at: open + 1),
+            skipBlanks(from: open + 3, before: end) < end
         else {
             return
         }
