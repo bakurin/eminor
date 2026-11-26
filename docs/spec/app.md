@@ -96,6 +96,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
   - a relative path ending in `.md` that resolves inside the notes folder opens that note in the panel, saving the current note first; a leading `/` is relative to the notes root. A missing note beeps
   - anything else (in-note `#anchors`, other files, paths escaping the root) does nothing
   - images are styled like links but are not clickable
+  - bare URLs (`https://…`, `www.…`) are not styled or clickable yet; only `[text](url)` links and `<url>` autolinks are
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
 - Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled

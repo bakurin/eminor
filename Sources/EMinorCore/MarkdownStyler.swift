@@ -49,10 +49,16 @@ extension MarkdownStyler {
             var isChecked: Bool
         }
 
+        struct ByteLink {
+            var range: Range<Int>
+            var destination: String
+        }
+
         let bytes: [UInt8]
         let offsets: TextOffsets
         var spans: [ByteSpan] = []
         var checkboxes: [ByteCheckbox] = []
+        var links: [ByteLink] = []
         var quoteDepth = 0
 
         init(bytes: [UInt8], offsets: TextOffsets) {
@@ -65,6 +71,10 @@ extension MarkdownStyler {
             for span in spans {
                 endpoints.insert(span.range.lowerBound)
                 endpoints.insert(span.range.upperBound)
+            }
+            for link in links {
+                endpoints.insert(link.range.lowerBound)
+                endpoints.insert(link.range.upperBound)
             }
             for checkbox in checkboxes {
                 endpoints.insert(checkbox.range.lowerBound)
@@ -88,7 +98,15 @@ extension MarkdownStyler {
                 checkboxes
                 .map { TaskCheckbox(range: utf16Range($0.range), isChecked: $0.isChecked) }
                 .sorted { $0.range.location < $1.range.location }
-            return MarkdownStyling(runs: runs, checkboxes: styledCheckboxes, links: [])
+            var styledLinks: [LinkSpan] = []
+            for link in links.sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
+                let range = utf16Range(link.range)
+                if let last = styledLinks.last, range.location < NSMaxRange(last.range) {
+                    continue
+                }
+                styledLinks.append(LinkSpan(range: range, destination: link.destination))
+            }
+            return MarkdownStyling(runs: runs, checkboxes: styledCheckboxes, links: styledLinks)
         }
     }
 }

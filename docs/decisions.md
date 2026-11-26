@@ -244,6 +244,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 - **Decision:** a link with a URL scheme opens in its default app, except `file:`. A relative path ending in `.md` that resolves inside the notes folder opens that note in the panel through the normal leave and save flow; a leading `/` is relative to the notes root. Everything else is ignored, and a missing note beeps
 - **Why:** notes link to each other by relative path, so those links must stay inside the app and never lose unsaved text. Opening other files or `file:` URLs would launch arbitrary local content from text in a note
+- **Bare URLs:** `swift-markdown` does not parse bare `https://…` or `www.…` URLs as links, so they are neither styled nor clickable for now; only `[text](url)` and `<url>` links are. Deferred, see `docs/backlog/bare-url-links.md`
 - **Rejected:** opening relative paths in other apps; opening `file:` URLs
 
 ## D42. The committed `Package.resolved` is the single source of dependency versions
