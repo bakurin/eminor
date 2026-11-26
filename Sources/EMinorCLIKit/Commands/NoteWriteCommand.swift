@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteWriteCommand: EMinorCommand {
+struct NoteWriteCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "write",
         abstract: "Replace a note's body with standard input.",

@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct ConfigSetCommand: EMinorCommand {
+struct ConfigSetCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "set",
         abstract: "Store a setting in the config file.",

@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteMoveCommand: EMinorCommand {
+struct NoteMoveCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "mv",
         abstract: "Rename a note or move it to another folder, and print its new path.",

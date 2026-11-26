@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct ConfigGetCommand: EMinorCommand {
+struct ConfigGetCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "get",
         abstract: "Print a setting's value.",

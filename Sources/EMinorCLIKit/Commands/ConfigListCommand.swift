@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct ConfigListCommand: EMinorCommand {
+struct ConfigListCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "Print every setting's value and where it comes from.",

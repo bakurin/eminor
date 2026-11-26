@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteCatCommand: EMinorCommand {
+struct NoteCatCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "cat",
         abstract: "Print a note's body.",

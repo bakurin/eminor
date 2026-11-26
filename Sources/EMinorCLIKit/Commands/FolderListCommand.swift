@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct FolderListCommand: EMinorCommand {
+struct FolderListCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List the folders that contain notes, with the number of notes directly in each."

@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct ConfigUnsetCommand: EMinorCommand {
+struct ConfigUnsetCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "unset",
         abstract: "Remove a setting from the config file, so its default applies."

@@ -4,7 +4,7 @@ import Testing
 @testable import EMinorCLIKit
 
 struct GlobalOptionsTests {
-    private struct ProbeCommand: EMinorCommand {
+    private struct ProbeCommand: NotesCommand {
         @OptionGroup var global: GlobalOptions
 
         func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {

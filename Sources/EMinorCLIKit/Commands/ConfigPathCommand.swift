@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct ConfigPathCommand: EMinorCommand {
+struct ConfigPathCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "path",
         abstract: "Print the path of the config file.",

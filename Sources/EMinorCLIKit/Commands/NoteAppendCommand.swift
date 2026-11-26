@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteAppendCommand: EMinorCommand {
+struct NoteAppendCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "append",
         abstract: "Append text to the end of a note's body.",

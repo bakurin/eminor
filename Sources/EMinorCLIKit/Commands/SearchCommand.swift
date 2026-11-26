@@ -2,7 +2,7 @@ import ArgumentParser
 import EMinorCore
 import Foundation
 
-struct SearchCommand: EMinorCommand {
+struct SearchCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "search",
         abstract: "Search notes by words and tags.",

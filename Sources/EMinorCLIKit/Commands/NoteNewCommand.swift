@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteNewCommand: EMinorCommand {
+struct NoteNewCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "new",
         abstract: "Create a note and print its id.",

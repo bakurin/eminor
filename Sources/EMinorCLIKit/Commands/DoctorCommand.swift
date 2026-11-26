@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct DoctorCommand: EMinorCommand {
+struct DoctorCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "doctor",
         abstract: "Check the notes folder for problems.",

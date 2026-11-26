@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteRemoveCommand: EMinorCommand {
+struct NoteRemoveCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "rm",
         abstract: "Move notes to the trash and print where each one went.",

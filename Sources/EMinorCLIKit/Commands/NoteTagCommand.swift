@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteTagCommand: EMinorCommand {
+struct NoteTagCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "tag",
         abstract: "Print, add or remove a note's tags.",

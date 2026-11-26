@@ -1,7 +1,7 @@
 import ArgumentParser
 import EMinorCore
 
-struct NoteListCommand: EMinorCommand {
+struct NoteListCommand: NotesCommand {
     static let configuration = CommandConfiguration(
         commandName: "list",
         abstract: "List notes, most recently updated first."
