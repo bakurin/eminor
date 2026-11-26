@@ -296,10 +296,10 @@ public enum EditorClick: Equatable, Sendable {
 - Modify: `Sources/EMinorCore/TaskCheckbox.swift`
 - Create: `Tests/EMinorCoreTests/TaskCheckboxTests.swift`
 
-- [ ] `TaskCheckbox.toggle(in:)`: on a native UTF-8 copy, through `TextOffsets`, check the text at `range` reads `[ ]`, `[x]` or `[X]`; return a `TextEdit` replacing the inner character (`x` when unchecked, a space when checked), or nil
-- [ ] tests: toggle on and off, `[X]`, CRLF body, multi-byte text before the checkbox, styling of the toggled body reports the new state
-- [ ] tests for stale styling: text changed at the range, range past the end, range splitting a scalar → nil
-- [ ] run `swift test` — must pass before next task
+- [x] `TaskCheckbox.toggle(in:)`: on a native UTF-8 copy, through `TextOffsets`, check the text at `range` reads `[ ]`, `[x]` or `[X]`; return a `TextEdit` replacing the inner character (`x` when unchecked, a space when checked), or nil
+- [x] tests: toggle on and off, `[X]`, CRLF body, multi-byte text before the checkbox, styling of the toggled body reports the new state
+- [x] tests for stale styling: text changed at the range, range past the end, range splitting a scalar → nil
+- [x] run `swift test` — must pass before next task
 
 ### Task 8: Styler robustness
 
