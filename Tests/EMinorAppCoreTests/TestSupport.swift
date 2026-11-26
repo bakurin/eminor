@@ -1,0 +1,192 @@
+#if os(macOS)
+    import Dispatch
+    import EMinorAppCore
+    import EMinorCore
+    import EMinorTestSupport
+    import Foundation
+    import Synchronization
+
+    // A layout given as a character-to-key-code table, standing in for the user's keyboard
+    @MainActor
+    struct FakeKeyboardLayout: KeyboardLayout {
+        let keyCodes: [Character: UInt32]
+
+        func keyCode(typing character: Character) -> UInt32? {
+            keyCodes[character]
+        }
+
+        static let empty = FakeKeyboardLayout(keyCodes: [:])
+    }
+
+    @MainActor
+    final class InMemoryUIState: UIStateStoring {
+        private var values: [String: String] = [:]
+
+        func lastNote(forFolder folderKey: String) -> String? {
+            values[folderKey]
+        }
+
+        func setLastNote(_ value: String?, forFolder folderKey: String) {
+            values[folderKey] = value
+        }
+    }
+
+    // Blocks the next coordinated read or write inside its block until released, so a test can act while a store call
+    // is in flight. Suites that use it are serialized: a blocked store call holds a cooperative thread
+    final class GatedFileAccess: FileAccessCoordinating {
+        enum Gate {
+            case reading
+            case writing
+        }
+
+        private struct State {
+            var holdsNext: Gate?
+        }
+
+        private let state = Mutex(State())
+        private let gate = DispatchSemaphore(value: 0)
+        private let entries: AsyncStream<Void>
+        private let entry: AsyncStream<Void>.Continuation
+
+        init() {
+            (entries, entry) = AsyncStream.makeStream()
+        }
+
+        func holdNext(_ access: Gate) {
+            state.withLock { $0.holdsNext = access }
+        }
+
+        func waitUntilHeld() async {
+            var iterator = entries.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+
+        func release() {
+            gate.signal()
+        }
+
+        func coordinateReading<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+            holdIfGated(.reading)
+            return try body(url)
+        }
+
+        func coordinateWriting<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+            holdIfGated(.writing)
+            return try body(url)
+        }
+
+        func coordinateMoving(
+            from source: URL,
+            to target: URL,
+            _ body: (URL, URL) throws(StoreError) -> Bool
+        ) throws(StoreError) -> Bool {
+            try body(source, target)
+        }
+
+        private func holdIfGated(_ access: Gate) {
+            let isHeld = state.withLock { state in
+                guard state.holdsNext == access else {
+                    return false
+                }
+                state.holdsNext = nil
+                return true
+            }
+            guard isHeld else {
+                return
+            }
+            entry.yield()
+            gate.wait()
+        }
+    }
+
+    // Runs an action inside the nth coordinated write at a path, before its body, as another writer would between the
+    // store's check and its write
+    final class WriteHookFileAccess: FileAccessCoordinating {
+        private struct State {
+            var writes = 0
+            var action: (@Sendable () -> Void)?
+            var occurrence = 0
+            var path = ""
+        }
+
+        private let state = Mutex(State())
+
+        func run(onWrite occurrence: Int, at url: URL, _ action: @escaping @Sendable () -> Void) {
+            state.withLock {
+                $0 = State(action: action, occurrence: occurrence, path: url.path)
+            }
+        }
+
+        func coordinateReading<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+            try body(url)
+        }
+
+        func coordinateWriting<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+            let action = state.withLock { state -> (@Sendable () -> Void)? in
+                guard url.path == state.path else {
+                    return nil
+                }
+                state.writes += 1
+                return state.writes == state.occurrence ? state.action : nil
+            }
+            action?()
+            return try body(url)
+        }
+
+        func coordinateMoving(
+            from source: URL,
+            to target: URL,
+            _ body: (URL, URL) throws(StoreError) -> Bool
+        ) throws(StoreError) -> Bool {
+            try body(source, target)
+        }
+    }
+
+    @MainActor
+    final class FakePanel: PanelControlling {
+        var isVisible = false
+        private(set) var shows = 0
+        private(set) var hides = 0
+
+        func show() {
+            isVisible = true
+            shows += 1
+        }
+
+        func hide() {
+            isVisible = false
+            hides += 1
+        }
+    }
+
+    func makeStore(root: URL, fileAccess: some FileAccessCoordinating = PassThroughFileAccess()) -> FolderStore {
+        FolderStore(
+            root: root,
+            fileAccess: fileAccess,
+            now: { Date(timeIntervalSince1970: 4_102_444_800) },
+            timeZone: { TimeZone(secondsFromGMT: 0) ?? .gmt },
+            random: SeededGenerator(seed: 7)
+        )
+    }
+
+    // A session on `root` that has finished its first scan and shows the folder's last note or a new one
+    @MainActor
+    struct SessionFixture {
+        let session: EditorSession
+        let store: FolderStore
+        let clock: ManualClock
+        let uiState: InMemoryUIState
+        let root: URL
+
+        static let folderKey = "notes"
+
+        init(root: URL, fileAccess: some FileAccessCoordinating = PassThroughFileAccess()) async {
+            self.root = root
+            clock = ManualClock()
+            uiState = InMemoryUIState()
+            store = makeStore(root: root, fileAccess: fileAccess)
+            session = EditorSession(clock: clock, uiState: uiState)
+            await session.setNotesFolder(store, folderKey: Self.folderKey)
+        }
+    }
+#endif

@@ -10,6 +10,8 @@ let package = Package(
     ],
     products: [
         .library(name: "EMinorCore", targets: ["EMinorCore"]),
+        .library(name: "EMinorCoreApple", targets: ["EMinorCoreApple"]),
+        .library(name: "EMinorAppCore", targets: ["EMinorAppCore"]),
         .executable(name: "eminor", targets: ["eminor"]),
     ],
     dependencies: [
@@ -25,6 +27,13 @@ let package = Package(
         .target(
             name: "EMinorCoreApple",
             dependencies: ["EMinorCore"],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .target(
+            name: "EMinorAppCore",
+            dependencies: ["EMinorCore", "EMinorCoreApple"],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]
@@ -64,6 +73,13 @@ let package = Package(
         .testTarget(
             name: "EMinorCoreAppleTests",
             dependencies: ["EMinorCoreApple", "EMinorCore", "EMinorTestSupport"],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "EMinorAppCoreTests",
+            dependencies: ["EMinorAppCore", "EMinorCore", "EMinorCoreApple", "EMinorTestSupport"],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
             ]

@@ -1,0 +1,827 @@
+#if os(macOS)
+    import EMinorCore
+    import Foundation
+    import Observation
+
+    /// The open note, its text and the save pipeline behind the editor.
+    ///
+    /// Every operation that changes which note is open, or writes it, runs on one serial chain, so two of them never
+    /// overlap. Edits update the text at once; the view passes the `reloadRevision` it last applied, and an edit made
+    /// against an older revision is dropped, so a keystroke made against a previous note never reaches the next one.
+    @MainActor
+    @Observable
+    public final class EditorSession {
+        public enum Content: Equatable, Sendable {
+            /// Before the first notes folder is set.
+            case loading
+            case noFolder
+            case note(text: String, isDirty: Bool)
+            case tooLarge(NotePath)
+            case unreadable(NotePath)
+        }
+
+        /// A condition the view shows next to the text.
+        public enum Banner: Equatable, Sendable {
+            /// A write failed; the next edit and leaving the note retry it.
+            case saveFailed
+            /// The file changed elsewhere; its version was kept in the named conflict note.
+            case conflictSaved(NotePath)
+            /// The file is gone and no note with the same `id` exists; the text is kept in the editor.
+            case deletedElsewhere
+            /// The text could not be written, so the editor stayed on the note.
+            case leaveRefused
+        }
+
+        private enum SaveOutcome {
+            case saved
+            // A conflict note was written but the file changed again before the text could be saved
+            case raced
+            case failed
+        }
+
+        private struct OpenNote {
+            // `nil` until the note's file exists
+            var loaded: LoadedNote?
+            let isCreatedInSession: Bool
+            var text: String
+            var editVersion = 0
+            var savedVersion = 0
+            var isDeletedElsewhere = false
+
+            var isDirty: Bool {
+                editVersion != savedVersion
+            }
+
+            static var empty: OpenNote {
+                OpenNote(loaded: nil, isCreatedInSession: true, text: "")
+            }
+        }
+
+        private enum Target {
+            case note(OpenNote)
+            case placeholder(Content)
+        }
+
+        private static let autosaveDelay = Duration.milliseconds(500)
+        private static let maximumRaceRetries = 3
+
+        public private(set) var content = Content.loading
+        public private(set) var reloadRevision = 0
+        public private(set) var indexRevision = 0
+        public private(set) var banner: Banner?
+        /// Called synchronously with the note's text, the new `reloadRevision` and whether the text is a new version of
+        /// the note already shown (so the view can keep the cursor) whenever the view must replace its text: a note
+        /// opened, switched to or reloaded.
+        @ObservationIgnored public var onReload: (@MainActor (String, Int, Bool) -> Void)?
+
+        @ObservationIgnored private let scheduler: AutosaveScheduler
+        @ObservationIgnored private let uiState: any UIStateStoring
+        @ObservationIgnored private let maximumNoteSize: Int
+        @ObservationIgnored private var store: FolderStore?
+        @ObservationIgnored private var folderKey: String?
+        @ObservationIgnored private var note: OpenNote?
+        @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
+        @ObservationIgnored private var autosaveGeneration = 0
+        @ObservationIgnored private var chainTail: Task<Void, Never>?
+        @ObservationIgnored private var chainVersion = 0
+        @ObservationIgnored private var rememberedValue: String?
+
+        public init(
+            clock: any Clock<Duration>,
+            uiState: some UIStateStoring,
+            maximumNoteSize: Int = 1_048_576
+        ) {
+            scheduler = AutosaveScheduler(clock: clock)
+            self.uiState = uiState
+            self.maximumNoteSize = maximumNoteSize
+        }
+
+        // MARK: Public API
+
+        /// Leaves the open note, scans the folder, then opens the folder's last note or a new one. `nil` means no
+        /// usable folder.
+        ///
+        /// - Returns: `.refused` when the open note's text could not be saved and `.unusable` when the folder cannot be
+        ///   scanned; the previous folder, if any, stays in use in both cases.
+        @discardableResult
+        public func setNotesFolder(_ newStore: FolderStore?, folderKey newKey: String) async -> FolderSwitch {
+            await enqueue { await self.setNotesFolderStep(newStore, folderKey: newKey) }.value
+        }
+
+        /// Opens the note at `path`, saving the open note first.
+        ///
+        /// - Throws: `LeaveError.couldNotSave` when the open note's text could not be written; it stays open.
+        public func open(_ path: NotePath) async throws(LeaveError) {
+            let result = await enqueue { await self.openStep(path) }.value
+            if case .failure(.leave(let error)) = result {
+                throw error
+            }
+        }
+
+        /// Opens the note a ref names, saving the open note first. A ref that matches nothing triggers one rescan of the
+        /// folder before it is given up on.
+        ///
+        /// - Throws: `OpenError.store` for an unknown, ambiguous or invalid ref or an unreadable note;
+        ///   `OpenError.noFolder` before a folder is set; `OpenError.leave` when the open note's text could not be
+        ///   written, in which case it stays open.
+        public func open(ref: String) async throws(OpenError) -> OpenedNote {
+            let result = await enqueue { await self.openRefStep(ref) }.value
+            return try result.get()
+        }
+
+        /// Opens the folder's last note, or a new one when it is gone or none is remembered.
+        public func openLastOrNew() async {
+            await enqueue { await self.openLastOrNewStep() }.value
+        }
+
+        /// Shows a new empty note, saving the open note first. The note's file is created once its first line is
+        /// finished or when the note is left.
+        ///
+        /// - Throws: `LeaveError.couldNotSave` when the open note's text could not be written; it stays open.
+        public func newNote() async throws(LeaveError) {
+            let result = await enqueue { await self.newNoteStep() }.value
+            try result.get()
+        }
+
+        /// Records the text the user typed in the note shown at `revision`.
+        public func edit(_ text: String, revision: Int) {
+            guard revision == reloadRevision, var current = note else {
+                return
+            }
+            current.text = text
+            current.editVersion += 1
+            note = current
+            publishNote()
+            guard current.loaded == nil else {
+                if !current.isDeletedElsewhere {
+                    scheduleAutosave()
+                }
+                return
+            }
+            if Self.hasFinishedFirstLine(text) {
+                cancelAutosave()
+                enqueue { await self.saveUntilClean() }
+            }
+        }
+
+        /// Writes the open note now, creating its file when it has none and has text.
+        ///
+        /// - Returns: `false` when the text could not be written; it stays unsaved.
+        @discardableResult
+        public func saveNow() async -> Bool {
+            cancelAutosave()
+            return await enqueue { await self.saveUntilClean() }.value
+        }
+
+        /// Saves the open note, moves its file to the trash and shows a new empty note. A note without a file and
+        /// without text is only replaced; one with text gets its file first, so the text can be recovered from the
+        /// trash.
+        ///
+        /// - Returns: `false` when saving or trashing failed; the note stays open.
+        @discardableResult
+        public func trashCurrent() async -> Bool {
+            cancelAutosave()
+            return await enqueue { await self.trashCurrentStep() }.value
+        }
+
+        /// Checks whether the open note's file changed since it was read. A note without unsaved edits reloads; one
+        /// with them is left for the next save, which keeps the disk version as a conflict note. A file that moved is
+        /// followed by its `id`.
+        public func panelDidShow() async {
+            await enqueue { await self.checkStep() }.value
+        }
+
+        /// Writes the text of a note whose file was deleted elsewhere as a new note in the notes folder, which then
+        /// is the open note.
+        ///
+        /// - Returns: `false` when the note is not deleted elsewhere or the text could not be written.
+        @discardableResult
+        public func saveAsNewNote() async -> Bool {
+            cancelAutosave()
+            return await enqueue { await self.saveAsNewNoteStep() }.value
+        }
+
+        /// Saves the open note so the app can quit.
+        ///
+        /// - Returns: `false` when its text could not be written anywhere; quitting would lose it.
+        public func prepareToQuit() async -> Bool {
+            cancelAutosave()
+            return await enqueue { await self.quitStep() }.value
+        }
+
+        // Resolves when the operation chain is empty and every autosave whose deadline has passed has run
+        func waitUntilIdle() async {
+            while true {
+                let version = chainVersion
+                await chainTail?.value
+                if let pending = pendingAutosave, pending.hasDeadlinePassed() {
+                    await pending.task.value
+                    continue
+                }
+                if version == chainVersion {
+                    return
+                }
+            }
+        }
+
+        // MARK: Chain
+
+        @discardableResult
+        private func enqueue<Output: Sendable>(_ operation: @escaping @MainActor () async -> Output) -> Task<
+            Output, Never
+        > {
+            let previous = chainTail
+            chainVersion += 1
+            let task = Task { @MainActor in
+                await previous?.value
+                return await operation()
+            }
+            chainTail = Task { @MainActor in
+                _ = await task.value
+            }
+            return task
+        }
+
+        // MARK: Autosave
+
+        private func scheduleAutosave() {
+            cancelAutosave()
+            let generation = autosaveGeneration
+            pendingAutosave = scheduler.schedule(Self.autosaveDelay) { [weak self] in
+                self?.autosaveDidFire(generation: generation)
+            }
+        }
+
+        private func cancelAutosave() {
+            pendingAutosave?.task.cancel()
+            pendingAutosave = nil
+            autosaveGeneration += 1
+        }
+
+        private func autosaveDidFire(generation: Int) {
+            guard generation == autosaveGeneration else {
+                return
+            }
+            pendingAutosave = nil
+            enqueue { _ = await self.saveStep(creating: false) }
+        }
+
+        // MARK: Steps
+
+        private func setNotesFolderStep(_ newStore: FolderStore?, folderKey newKey: String) async -> FolderSwitch {
+            let oldStore = store
+            let discardable: LoadedNote?
+            switch await settleCurrentNote() {
+            case .failure:
+                return .refused
+            case .success(let candidate):
+                discardable = candidate
+            }
+            display(.placeholder(.loading))
+            if let oldStore {
+                await discard(discardable, in: oldStore)
+            }
+            guard let newStore else {
+                store = nil
+                folderKey = nil
+                display(.placeholder(.noFolder))
+                return .switched
+            }
+            do {
+                try await newStore.scan()
+            } catch {
+                if let oldStore {
+                    display(await lastTarget(in: oldStore))
+                } else {
+                    display(.placeholder(.noFolder))
+                }
+                return .unusable
+            }
+            store = newStore
+            folderKey = newKey
+            rememberedValue = nil
+            indexRevision += 1
+            display(await lastTarget(in: newStore))
+            return .switched
+        }
+
+        private func openStep(
+            _ path: NotePath,
+            classifyingFailuresAsUnreadable: Bool = true
+        ) async -> Result<Void, OpenError> {
+            guard let store else {
+                return .success(())
+            }
+            if note?.loaded?.path == path {
+                await checkStep()
+                return .success(())
+            }
+            let target: Target
+            switch await loadTarget(path, in: store) {
+            case .success(let loaded):
+                target = loaded
+            case .failure(let error):
+                guard classifyingFailuresAsUnreadable else {
+                    return .failure(.store(error))
+                }
+                target = .placeholder(.unreadable(path))
+            }
+            return await switchNote(to: target, in: store).mapError { .leave($0) }
+        }
+
+        private func openRefStep(_ ref: String) async -> Result<OpenedNote, OpenError> {
+            guard let store else {
+                return .failure(.noFolder)
+            }
+            let path: NotePath
+            do throws(StoreError) {
+                path = try await resolvedPath(of: ref, in: store)
+            } catch {
+                return .failure(.store(error))
+            }
+            if case .failure(let error) = await openStep(path, classifyingFailuresAsUnreadable: false) {
+                return .failure(error)
+            }
+            let loaded = note?.loaded
+            let id: NoteID?
+            if let loadedID = loaded?.document.metadata.id {
+                id = loadedID
+            } else {
+                id = await store.summary(at: path)?.id
+            }
+            return .success(OpenedNote(id: id, path: loaded?.path ?? path))
+        }
+
+        private func resolvedPath(of ref: String, in store: FolderStore) async throws(StoreError) -> NotePath {
+            do throws(StoreError) {
+                return try await store.resolve(ref)
+            } catch .unknownRef {
+                // A note another process wrote after the last scan is found by the rescan; a failed rescan leaves the
+                // reference unknown
+                guard (try? await store.scan()) != nil else {
+                    throw .unknownRef(ref)
+                }
+                indexRevision += 1
+                return try await store.resolve(ref)
+            }
+        }
+
+        private func openLastOrNewStep() async {
+            guard let store else {
+                return
+            }
+            _ = await switchNote(to: await lastTarget(in: store), in: store)
+        }
+
+        private func newNoteStep() async -> Result<Void, LeaveError> {
+            guard let store else {
+                return .success(())
+            }
+            if let current = note, current.loaded == nil, current.text.allSatisfy(\.isWhitespace) {
+                return .success(())
+            }
+            return await switchNote(to: .note(.empty), in: store)
+        }
+
+        private func trashCurrentStep() async -> Bool {
+            guard let store, let current = note else {
+                return false
+            }
+            if current.isDeletedElsewhere {
+                return await trashDeletedNote(in: store)
+            }
+            let hasFile = current.loaded != nil
+            let hasUnsavedText = current.loaded == nil && !current.text.allSatisfy(\.isWhitespace)
+            if hasFile || hasUnsavedText {
+                guard await saveUntilClean() else {
+                    if note?.isDeletedElsewhere == true {
+                        return await trashDeletedNote(in: store)
+                    }
+                    return false
+                }
+                guard let path = note?.loaded?.path else {
+                    return false
+                }
+                do throws(StoreError) {
+                    _ = try await store.trash(path)
+                } catch {
+                    return false
+                }
+                indexRevision += 1
+            }
+            display(.note(.empty))
+            return true
+        }
+
+        // The text of a note whose file is gone exists only in the editor, so it goes to a new file before that file is
+        // trashed; when that fails the note stays open
+        private func trashDeletedNote(in store: FolderStore) async -> Bool {
+            guard let current = note, current.isDeletedElsewhere else {
+                return false
+            }
+            if !current.text.allSatisfy(\.isWhitespace) {
+                do throws(StoreError) {
+                    let created = try await store.create(body: current.text)
+                    _ = try await store.trash(created.path)
+                } catch {
+                    return false
+                }
+                indexRevision += 1
+            }
+            display(.note(.empty))
+            return true
+        }
+
+        // Loads before the open note is left, so the swap itself needs no suspension
+        private func switchNote(to target: Target, in store: FolderStore) async -> Result<Void, LeaveError> {
+            switch await settleCurrentNote() {
+            case .failure(let error):
+                return .failure(error)
+            case .success(let discardable):
+                display(target)
+                await discard(discardable, in: store)
+                return .success(())
+            }
+        }
+
+        // Saves the open note until it is clean; a note created in this session and left empty is returned so it can
+        // be removed after the next note is shown
+        private func settleCurrentNote() async -> Result<LoadedNote?, LeaveError> {
+            guard note != nil else {
+                return .success(nil)
+            }
+            cancelAutosave()
+            guard await saveUntilClean() else {
+                guard await writeDeletedNoteAsNew() else {
+                    banner = .leaveRefused
+                    return .failure(.couldNotSave)
+                }
+                return .success(nil)
+            }
+            guard let current = note, current.isCreatedInSession, let loaded = current.loaded,
+                current.text.allSatisfy(\.isWhitespace)
+            else {
+                return .success(nil)
+            }
+            return .success(loaded)
+        }
+
+        private func quitStep() async -> Bool {
+            switch await settleCurrentNote() {
+            case .failure:
+                return false
+            case .success(let discardable):
+                if let store {
+                    await discard(discardable, in: store)
+                }
+                return true
+            }
+        }
+
+        // Leaving a note whose file is gone must not drop its unsaved text
+        private func writeDeletedNoteAsNew() async -> Bool {
+            guard let store, let current = note, current.isDeletedElsewhere, current.isDirty else {
+                return false
+            }
+            if current.text.allSatisfy(\.isWhitespace) {
+                return true
+            }
+            do throws(StoreError) {
+                _ = try await store.create(body: current.text)
+            } catch {
+                return false
+            }
+            indexRevision += 1
+            return true
+        }
+
+        private func saveAsNewNoteStep() async -> Bool {
+            guard let store, let current = note, current.isDeletedElsewhere else {
+                return false
+            }
+            let version = current.editVersion
+            if current.text.allSatisfy(\.isWhitespace) {
+                display(.note(.empty))
+                return true
+            }
+            let created: LoadedNote
+            do throws(StoreError) {
+                created = try await store.create(body: current.text)
+            } catch {
+                return false
+            }
+            guard let latest = note else {
+                return true
+            }
+            note = OpenNote(
+                loaded: created,
+                isCreatedInSession: false,
+                text: latest.text,
+                editVersion: latest.editVersion,
+                savedVersion: version
+            )
+            banner = nil
+            publishNote()
+            indexRevision += 1
+            remember()
+            if note?.isDirty == true {
+                scheduleAutosave()
+            }
+            return true
+        }
+
+        private func saveUntilClean() async -> Bool {
+            var raceCount = 0
+            while note?.isDirty == true {
+                if note?.isDeletedElsewhere == true {
+                    return false
+                }
+                switch await saveStep(creating: true) {
+                case .saved:
+                    raceCount = 0
+                case .raced:
+                    raceCount += 1
+                    if raceCount >= Self.maximumRaceRetries {
+                        return false
+                    }
+                case .failed:
+                    return false
+                }
+            }
+            return true
+        }
+
+        // Writes the text as of now, leaving the note dirty when edits arrive during the write; a note without a file
+        // is created only when `creating` is set and it has text
+        private func saveStep(creating: Bool) async -> SaveOutcome {
+            guard let store, let current = note, current.isDirty else {
+                return .saved
+            }
+            guard !current.isDeletedElsewhere else {
+                return .failed
+            }
+            let version = current.editVersion
+            let text = current.text
+            var saved: LoadedNote?
+            var conflictNote: NotePath?
+            do throws(StoreError) {
+                if var loaded = current.loaded {
+                    loaded.document.body = text
+                    do throws(StoreError) {
+                        saved = try await store.save(loaded)
+                    } catch .conflict {
+                        // The file on disk differs from the version that was read
+                        let result = try await store.saveKeepingConflict(loaded)
+                        saved = result.saved
+                        conflictNote = result.conflictNote
+                    }
+                } else if text.allSatisfy(\.isWhitespace) {
+                    guard creating else {
+                        return .saved
+                    }
+                } else if creating {
+                    saved = try await store.create(body: text)
+                } else {
+                    return .saved
+                }
+            } catch {
+                guard case .notFound = error else {
+                    banner = .saveFailed
+                    return .failed
+                }
+                if await followMovedNote() {
+                    return .raced
+                }
+                markDeletedElsewhere()
+                return .failed
+            }
+            indexRevision += 1
+            if let conflictNote {
+                banner = .conflictSaved(conflictNote)
+                guard let saved else {
+                    return .raced
+                }
+                finishSave(saved, version: version)
+                return .saved
+            }
+            finishSave(saved, version: version)
+            if banner == .saveFailed || banner == .leaveRefused {
+                banner = nil
+            }
+            return .saved
+        }
+
+        private func finishSave(_ saved: LoadedNote?, version: Int) {
+            guard var updated = note else {
+                return
+            }
+            if let saved {
+                updated.loaded = saved
+            }
+            updated.savedVersion = version
+            note = updated
+            publishNote()
+            remember()
+        }
+
+        // MARK: External changes
+
+        private func checkStep() async {
+            guard let store, let current = note, let loaded = current.loaded, !current.isDeletedElsewhere else {
+                return
+            }
+            do throws(StoreError) {
+                guard let changed = try await store.changedVersion(of: loaded, maximumSize: maximumNoteSize) else {
+                    return
+                }
+                guard let latest = note, !latest.isDirty, latest.loaded?.path == loaded.path else {
+                    return
+                }
+                display(
+                    .note(
+                        OpenNote(
+                            loaded: changed,
+                            isCreatedInSession: latest.isCreatedInSession,
+                            text: changed.document.body
+                        )
+                    )
+                )
+            } catch {
+                switch error {
+                case .notFound:
+                    if !(await followMovedNote()) {
+                        markDeletedElsewhere()
+                    }
+                case .tooLarge:
+                    if note?.isDirty == false {
+                        display(.placeholder(.tooLarge(loaded.path)))
+                    }
+                case .invalidEncoding:
+                    if note?.isDirty == false {
+                        display(.placeholder(.unreadable(loaded.path)))
+                    }
+                default:
+                    break
+                }
+            }
+        }
+
+        // Looks the open note up by `id` after a rescan and reports whether the note now lives at its new path
+        private func followMovedNote() async -> Bool {
+            guard let store, let loaded = note?.loaded, let id = loaded.document.metadata.id else {
+                return false
+            }
+            // A failed rescan or load leaves the note flagged as deleted, which keeps its text safe
+            guard (try? await store.scan()) != nil else {
+                return false
+            }
+            indexRevision += 1
+            guard let path = await store.path(for: id), path != loaded.path,
+                let moved = try? await store.load(path, maximumSize: maximumNoteSize),
+                var latest = note, latest.loaded?.path == loaded.path
+            else {
+                return false
+            }
+            if latest.isDirty {
+                // A moved note that was also changed cannot be saved over without losing the other version
+                guard Data(moved.document.serialized().utf8) == Data(loaded.document.serialized().utf8) else {
+                    return false
+                }
+                latest.loaded = moved
+                note = latest
+            } else if moved.document.body == latest.text {
+                latest.loaded = moved
+                note = latest
+            } else {
+                display(
+                    .note(
+                        OpenNote(
+                            loaded: moved,
+                            isCreatedInSession: latest.isCreatedInSession,
+                            text: moved.document.body
+                        )
+                    )
+                )
+            }
+            remember()
+            return true
+        }
+
+        private func markDeletedElsewhere() {
+            guard var current = note else {
+                return
+            }
+            cancelAutosave()
+            current.isDeletedElsewhere = true
+            note = current
+            banner = .deletedElsewhere
+        }
+
+        private func discard(_ candidate: LoadedNote?, in store: FolderStore) async {
+            guard let candidate else {
+                return
+            }
+            // A note left on disk empty is harmless, so a failed removal is not worth reporting
+            _ = try? await store.discardIfEmpty(candidate)
+            indexRevision += 1
+        }
+
+        // MARK: Loading and display
+
+        private func loadTarget(_ path: NotePath, in store: FolderStore) async -> Result<Target, StoreError> {
+            do throws(StoreError) {
+                let loaded = try await store.load(path, maximumSize: maximumNoteSize)
+                return .success(.note(OpenNote(loaded: loaded, isCreatedInSession: false, text: loaded.document.body)))
+            } catch {
+                switch error {
+                case .tooLarge:
+                    return .success(.placeholder(.tooLarge(path)))
+                case .invalidEncoding:
+                    return .success(.placeholder(.unreadable(path)))
+                default:
+                    return .failure(error)
+                }
+            }
+        }
+
+        private func lastTarget(in store: FolderStore) async -> Target {
+            guard let folderKey,
+                let stored = uiState.lastNote(forFolder: folderKey),
+                let reference = LastNoteReference(storedValue: stored)
+            else {
+                return .note(.empty)
+            }
+            let path: NotePath? =
+                switch reference {
+                case .id(let id):
+                    await store.path(for: id)
+                case .path(let path):
+                    path
+                }
+            guard let path, case .success(let target) = await loadTarget(path, in: store) else {
+                return .note(.empty)
+            }
+            return target
+        }
+
+        // Replaces the shown note and tells the view, with no suspension in between
+        private func display(_ target: Target) {
+            let isSameNote = isShown(target)
+            cancelAutosave()
+            banner = nil
+            let text: String
+            switch target {
+            case .note(let opened):
+                note = opened
+                text = opened.text
+                content = .note(text: text, isDirty: false)
+            case .placeholder(let placeholder):
+                note = nil
+                text = ""
+                content = placeholder
+            }
+            reloadRevision += 1
+            onReload?(text, reloadRevision, isSameNote)
+            remember()
+        }
+
+        private func isShown(_ target: Target) -> Bool {
+            guard case .note(let opened) = target, let shown = note?.loaded, let incoming = opened.loaded else {
+                return false
+            }
+            if shown.path == incoming.path {
+                return true
+            }
+            guard let shownID = shown.document.metadata.id else {
+                return false
+            }
+            return shownID == incoming.document.metadata.id
+        }
+
+        private func publishNote() {
+            if let note {
+                content = .note(text: note.text, isDirty: note.isDirty)
+            }
+        }
+
+        private func remember() {
+            guard let folderKey, let loaded = note?.loaded else {
+                return
+            }
+            let reference: LastNoteReference =
+                if let id = loaded.document.metadata.id { .id(id) } else { .path(loaded.path) }
+            guard reference.storedValue != rememberedValue else {
+                return
+            }
+            rememberedValue = reference.storedValue
+            uiState.setLastNote(reference.storedValue, forFolder: folderKey)
+        }
+
+        private static func hasFinishedFirstLine(_ text: String) -> Bool {
+            guard let lineBreak = text.firstIndex(where: \.isNewline) else {
+                return false
+            }
+            return text[..<lineBreak].contains { !$0.isWhitespace }
+        }
+    }
+#endif
