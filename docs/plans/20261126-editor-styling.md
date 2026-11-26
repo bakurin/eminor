@@ -343,11 +343,11 @@ public enum EditorClick: Equatable, Sendable {
 - Create: `Tests/EMinorAppCoreTests/StylingPipelineTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 
-- [ ] `StylingPipeline`: `request(_:generation:)` keeps one parse in flight (a `@concurrent` function) and one pending text; a finished parse is delivered only when nothing is pending, then the pending text is parsed; `styleNow(_:)` styles synchronously through the same injected closure and clears the pending text; `onStyled` is `@MainActor`; internal `waitUntilIdle()` awaits the in-flight parse and any pending one
-- [ ] `GatedStyler` test helper modelled on `GatedFileAccess`: `Mutex` state, `holdNext()` arms a `DispatchSemaphore` gate for the next call only (unarmed calls, such as `styleNow` on the main actor, run straight through), `AsyncStream` signals when a held call starts and when it returns, and a record of the texts it styled
-- [ ] pipeline tests (`.serialized`): one request delivers its styling and generation; three requests while the first is held → only the first and third texts are styled (record), only the last generation delivered; a request made while the second parse is held replaces the pending text again; `styleNow` matches `MarkdownStyler().style`; `styleNow` while a parse is held and a text is pending → the pending text never appears in the record, and the held parse's late result is delivered with its old generation (the view discards it)
-- [ ] test: release the pipeline while a parse is held → a `weak` reference to it becomes nil before the gate opens, so the in-flight parse does not keep it alive
-- [ ] run `swift test` — must pass before next task
+- [x] `StylingPipeline`: `request(_:generation:)` keeps one parse in flight (a `@concurrent` function) and one pending text; a finished parse is delivered only when nothing is pending, then the pending text is parsed; `styleNow(_:)` styles synchronously through the same injected closure and clears the pending text; `onStyled` is `@MainActor`; internal `waitUntilIdle()` awaits the in-flight parse and any pending one
+- [x] `GatedStyler` test helper modelled on `GatedFileAccess`: `Mutex` state, `holdNext()` arms a `DispatchSemaphore` gate for the next call only (unarmed calls, such as `styleNow` on the main actor, run straight through), `AsyncStream` signals when a held call starts and when it returns, and a record of the texts it styled
+- [x] pipeline tests (`.serialized`): one request delivers its styling and generation; three requests while the first is held → only the first and third texts are styled (record), only the last generation delivered; a request made while the second parse is held replaces the pending text again; `styleNow` matches `MarkdownStyler().style`; `styleNow` while a parse is held and a text is pending → the pending text never appears in the record, and the held parse's late result is delivered with its old generation (the view discards it)
+- [x] test: release the pipeline while a parse is held → a `weak` reference to it becomes nil before the gate opens, so the in-flight parse does not keep it alive
+- [x] run `swift test` — must pass before next task
 
 ### Task 12: `EditorClick` and `ClickEvent`
 

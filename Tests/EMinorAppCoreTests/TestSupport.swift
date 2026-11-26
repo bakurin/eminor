@@ -99,6 +99,68 @@
         }
     }
 
+    // Stands in for the styler: the next call armed with `holdNext()` blocks until released, so a test can act while a
+    // parse is in flight. Unarmed calls run straight through. Suites that use it are serialized: a held call blocks a
+    // cooperative thread
+    final class GatedStyler: Sendable {
+        private struct State {
+            var holdsNext = false
+            var styledTexts: [String] = []
+        }
+
+        private let state = Mutex(State())
+        private let gate = DispatchSemaphore(value: 0)
+        private let starts: AsyncStream<Void>
+        private let start: AsyncStream<Void>.Continuation
+        private let returns: AsyncStream<Void>
+        private let returned: AsyncStream<Void>.Continuation
+
+        init() {
+            (starts, start) = AsyncStream.makeStream()
+            (returns, returned) = AsyncStream.makeStream()
+        }
+
+        var styledTexts: [String] {
+            state.withLock { $0.styledTexts }
+        }
+
+        func holdNext() {
+            state.withLock { $0.holdsNext = true }
+        }
+
+        func waitUntilHeld() async {
+            var iterator = starts.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+
+        func waitUntilReturned() async {
+            var iterator = returns.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+
+        func release() {
+            gate.signal()
+        }
+
+        func style(_ text: String) -> MarkdownStyling {
+            let isHeld = state.withLock { state in
+                state.styledTexts.append(text)
+                let isHeld = state.holdsNext
+                state.holdsNext = false
+                return isHeld
+            }
+            if isHeld {
+                start.yield()
+                gate.wait()
+            }
+            let styling = MarkdownStyler().style(text)
+            if isHeld {
+                returned.yield()
+            }
+            return styling
+        }
+    }
+
     // Runs an action inside the nth coordinated write at a path, before its body, as another writer would between the
     // store's check and its write
     final class WriteHookFileAccess: FileAccessCoordinating {
