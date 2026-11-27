@@ -59,6 +59,10 @@ struct SettingReport: Equatable {
             value = .bool(settings.hidesOnDeactivate)
         case .editorFont:
             value = .string(settings.editorFont.rawValue)
+        case .alwaysOnTop:
+            value = .bool(settings.isAlwaysOnTop)
+        case .inactiveOpacity:
+            value = .integer(Int64(settings.inactiveOpacity))
         }
         let source: Source =
             switch settings.source(of: key) {

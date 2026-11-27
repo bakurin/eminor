@@ -71,6 +71,8 @@ struct CLIErrorTests {
         (.fontSize, "fontSize must be a whole number from 10 to 32"),
         (.hideOnDeactivate, "hideOnDeactivate must be true or false"),
         (.editorFont, "editorFont must be monospaced or proportional"),
+        (.alwaysOnTop, "alwaysOnTop must be true or false"),
+        (.inactiveOpacity, "inactiveOpacity must be a whole number from 20 to 100"),
     ])
     func settingValueErrorStatesTheKeysRules(key: SettingKey, message: String) {
         let error = SettingValueError.invalidValue(key)

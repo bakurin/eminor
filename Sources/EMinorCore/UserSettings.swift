@@ -34,6 +34,9 @@ public struct UserSettings: Equatable, Sendable {
     /// The font sizes a settings file may hold.
     public static let fontSizeRange = 10...32
 
+    /// The inactive opacities, in percent, a settings file may hold.
+    public static let inactiveOpacityRange = 20...100
+
     /// The notes folder, or `nil` when none is configured.
     public let notesDirectory: URL?
     /// The global shortcut that toggles the panel, or `nil` when it is disabled.
@@ -44,6 +47,10 @@ public struct UserSettings: Equatable, Sendable {
     /// Whether the panel hides when another app becomes active.
     public let hidesOnDeactivate: Bool
     public let editorFont: EditorFont
+    /// Whether the panel floats above other windows.
+    public let isAlwaysOnTop: Bool
+    /// The panel's opacity in percent while it is not the key window, within ``inactiveOpacityRange``.
+    public let inactiveOpacity: Int
     /// Problems found in the file: a version warning first, then invalid values in `SettingKey.allCases` order.
     public let warnings: [SettingsWarning]
 
@@ -89,6 +96,12 @@ public struct UserSettings: Equatable, Sendable {
             Self.hidesOnDeactivate(from: file[.hideOnDeactivate])
         )
         editorFont = resolve(.editorFont, default: .monospaced, Self.editorFont(from: file[.editorFont]))
+        isAlwaysOnTop = resolve(.alwaysOnTop, default: true, Self.alwaysOnTop(from: file[.alwaysOnTop]))
+        inactiveOpacity = resolve(
+            .inactiveOpacity,
+            default: Self.defaultInactiveOpacity,
+            Self.inactiveOpacity(from: file[.inactiveOpacity])
+        )
 
         var warnings: [SettingsWarning] = []
         switch file.version {
@@ -117,6 +130,8 @@ public struct UserSettings: Equatable, Sendable {
     }()
     /// The editor font size in points when the config sets none.
     public static let defaultFontSize = 14
+    /// The inactive opacity in percent when the config sets none.
+    public static let defaultInactiveOpacity = 100
 }
 
 // The per-key rules, shared with editing a document so reading and writing cannot disagree
@@ -173,6 +188,10 @@ extension UserSettings {
             hidesOnDeactivate(from: value).isValid
         case .editorFont:
             editorFont(from: value).isValid
+        case .alwaysOnTop:
+            alwaysOnTop(from: value).isValid
+        case .inactiveOpacity:
+            inactiveOpacity(from: value).isValid
         }
     }
 
@@ -213,6 +232,15 @@ extension UserSettings {
 
     static func hidesOnDeactivate(from value: JSONValue?) -> Resolution<Bool> {
         boolean(from: value)
+    }
+
+    static func alwaysOnTop(from value: JSONValue?) -> Resolution<Bool> {
+        boolean(from: value)
+    }
+
+    /// A number with an integral value within ``inactiveOpacityRange``.
+    static func inactiveOpacity(from value: JSONValue?) -> Resolution<Int> {
+        integer(from: value, in: inactiveOpacityRange)
     }
 
     static func boolean(from value: JSONValue?) -> Resolution<Bool> {

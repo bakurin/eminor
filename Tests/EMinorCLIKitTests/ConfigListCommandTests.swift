@@ -22,6 +22,8 @@ struct ConfigListCommandTests {
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
                 editorFont  monospaced  (default)
+                alwaysOnTop  true  (default)
+                inactiveOpacity  100  (default)
 
                 """
             )
@@ -47,6 +49,8 @@ struct ConfigListCommandTests {
                 fontSize  20  (file)
                 hideOnDeactivate  true  (file)
                 editorFont  proportional  (file)
+                alwaysOnTop  false  (file)
+                inactiveOpacity  60  (file)
 
                 """
             )
@@ -71,6 +75,8 @@ struct ConfigListCommandTests {
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
                 editorFont  monospaced  (default)
+                alwaysOnTop  true  (default)
+                inactiveOpacity  100  (default)
 
                 """
             )
@@ -96,6 +102,8 @@ struct ConfigListCommandTests {
                 fontSize  12  (file)
                 hideOnDeactivate  false  (default)
                 editorFont  monospaced  (default)
+                alwaysOnTop  true  (default)
+                inactiveOpacity  100  (default)
 
                 """
             )
@@ -126,6 +134,8 @@ struct ConfigListCommandTests {
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
                 editorFont  monospaced  (default)
+                alwaysOnTop  true  (default)
+                inactiveOpacity  100  (default)
 
                 """
             )
@@ -167,6 +177,8 @@ struct ConfigListCommandTests {
             #expect(object["fontSize"]?["value"] as? Int == 20)
             #expect(object["hideOnDeactivate"]?["value"] as? Bool == false)
             #expect(object["editorFont"]?["value"] as? String == "monospaced")
+            #expect(object["alwaysOnTop"]?["value"] as? Bool == true)
+            #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
             #expect(object.values.allSatisfy { $0.count == 2 })
         }
     }
@@ -182,6 +194,10 @@ struct ConfigListCommandTests {
                 result.standardOutput,
                 """
                 {
+                  "alwaysOnTop" : {
+                    "source" : "default",
+                    "value" : true
+                  },
                   "appearance" : {
                     "source" : "default",
                     "value" : "system"
@@ -201,6 +217,10 @@ struct ConfigListCommandTests {
                   "hotkey" : {
                     "source" : "default",
                     "value" : "ctrl+opt+n"
+                  },
+                  "inactiveOpacity" : {
+                    "source" : "default",
+                    "value" : 100
                   },
                   "notesDir" : {
                     "source" : "env",

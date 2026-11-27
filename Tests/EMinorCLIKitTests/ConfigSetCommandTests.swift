@@ -18,6 +18,9 @@ struct ConfigSetCommandTests {
         ("hideOnDeactivate", "true", .bool(true)),
         ("hideOnDeactivate", "false", .bool(false)),
         ("editorFont", "proportional", .string("proportional")),
+        ("alwaysOnTop", "false", .bool(false)),
+        ("inactiveOpacity", "20", .integer(20)),
+        ("inactiveOpacity", "100", .integer(100)),
     ])
     func setStoresAValidValue(key: String, value: String, stored: JSONValue) async throws {
         try await withTemporaryRoot { root in
@@ -75,6 +78,11 @@ struct ConfigSetCommandTests {
         ("appearance", "Dark", "appearance must be system, light or dark"),
         ("hideOnDeactivate", "yes", "hideOnDeactivate must be true or false"),
         ("editorFont", "serif", "editorFont must be monospaced or proportional"),
+        ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
+        ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),
+        ("inactiveOpacity", "abc", "inactiveOpacity must be a whole number from 20 to 100"),
+        ("inactiveOpacity", "80.5", "inactiveOpacity must be a whole number from 20 to 100"),
+        ("inactiveOpacity", "101", "inactiveOpacity must be a whole number from 20 to 100"),
         ("hotkey", "shift+n", Settings.rules(of: .hotkey)),
     ])
     func setRejectsAnInvalidValueAndLeavesTheFileUnchanged(key: String, value: String, rules: String) async throws {

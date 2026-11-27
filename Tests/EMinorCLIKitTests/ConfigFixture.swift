@@ -12,6 +12,8 @@ struct ConfigFixture {
           "fontSize": 20,
           "hideOnDeactivate": true,
           "editorFont": "proportional",
+          "alwaysOnTop": false,
+          "inactiveOpacity": 60,
           "custom": "kept"
         }
         """

@@ -15,7 +15,9 @@ struct UserSettingsTests {
           "appearance": "system",
           "fontSize": 14,
           "editorFont": "monospaced",
-          "hideOnDeactivate": false
+          "hideOnDeactivate": false,
+          "alwaysOnTop": true,
+          "inactiveOpacity": 100
         }
         """
 
@@ -27,6 +29,8 @@ struct UserSettingsTests {
         "fontSize": .integer(20),
         "hideOnDeactivate": .bool(true),
         "editorFont": .string("proportional"),
+        "alwaysOnTop": .bool(false),
+        "inactiveOpacity": .integer(55),
     ]
 
     // MARK: - Defaults
@@ -40,6 +44,8 @@ struct UserSettingsTests {
         #expect(settings.fontSize == 14)
         #expect(!settings.hidesOnDeactivate)
         #expect(settings.editorFont == .monospaced)
+        #expect(settings.isAlwaysOnTop)
+        #expect(settings.inactiveOpacity == 100)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -83,6 +89,8 @@ struct UserSettingsTests {
         #expect(settings.fontSize == 20)
         #expect(settings.hidesOnDeactivate)
         #expect(settings.editorFont == .proportional)
+        #expect(!settings.isAlwaysOnTop)
+        #expect(settings.inactiveOpacity == 55)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -109,6 +117,20 @@ struct UserSettingsTests {
         let settings = try settings(text)
         #expect(settings.fontSize == expected)
         #expect(settings.source(of: .fontSize) == .file)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("{\"alwaysOnTop\": false}", false, 100),
+        ("{\"alwaysOnTop\": true}", true, 100),
+        ("{\"inactiveOpacity\": 20}", true, 20),
+        ("{\"inactiveOpacity\": 100}", true, 100),
+        ("{\"inactiveOpacity\": 55.0}", true, 55),
+    ])
+    func windowOptionsInRangeAreValid(text: String, isAlwaysOnTop: Bool, opacity: Int) throws {
+        let settings = try settings(text)
+        #expect(settings.isAlwaysOnTop == isAlwaysOnTop)
+        #expect(settings.inactiveOpacity == opacity)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -160,6 +182,17 @@ struct UserSettingsTests {
         (.editorFont, .string("Monospaced")),
         (.editorFont, .string("serif")),
         (.editorFont, .bool(true)),
+        (.alwaysOnTop, .string("true")),
+        (.alwaysOnTop, .integer(1)),
+        (.inactiveOpacity, .integer(19)),
+        (.inactiveOpacity, .integer(101)),
+        (.inactiveOpacity, .integer(1)),
+        (.inactiveOpacity, .integer(-60)),
+        (.inactiveOpacity, .integer(Int64.max)),
+        (.inactiveOpacity, .double(55.5)),
+        (.inactiveOpacity, .double(1e20)),
+        (.inactiveOpacity, .string("55")),
+        (.inactiveOpacity, .bool(true)),
     ])
     func invalidValueFallsBackToDefault(key: SettingKey, value: JSONValue) throws {
         var members = Self.nonDefaultMembers
@@ -333,6 +366,8 @@ struct UserSettingsTests {
         #expect(actual.fontSize == expected.fontSize, sourceLocation: sourceLocation)
         #expect(actual.hidesOnDeactivate == expected.hidesOnDeactivate, sourceLocation: sourceLocation)
         #expect(actual.editorFont == expected.editorFont, sourceLocation: sourceLocation)
+        #expect(actual.isAlwaysOnTop == expected.isAlwaysOnTop, sourceLocation: sourceLocation)
+        #expect(actual.inactiveOpacity == expected.inactiveOpacity, sourceLocation: sourceLocation)
         for key in SettingKey.allCases {
             #expect(actual.source(of: key) == expected.source(of: key), sourceLocation: sourceLocation)
         }

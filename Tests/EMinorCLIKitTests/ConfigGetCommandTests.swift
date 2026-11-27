@@ -34,6 +34,8 @@ struct ConfigGetCommandTests {
         ("fontSize", "20"),
         ("hideOnDeactivate", "true"),
         ("editorFont", "proportional"),
+        ("alwaysOnTop", "false"),
+        ("inactiveOpacity", "60"),
     ])
     func getPrintsEachKeysTextForm(key: String, expected: String) async throws {
         try await withTemporaryRoot { root in

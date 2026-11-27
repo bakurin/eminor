@@ -81,7 +81,8 @@ public struct ConfigFile: Equatable, Sendable {
     ///
     /// The text is validated with the same rules ``UserSettings`` applies when reading. Only the key's value
     /// changes: other keys, including unknown keys and invalid values, stay as they are. A shortcut is stored in
-    /// its canonical form, `fontSize` as an integer, `hideOnDeactivate` as a boolean and `notesDir` as typed.
+    /// its canonical form, `fontSize` and `inactiveOpacity` as integers,
+    /// `hideOnDeactivate` and `alwaysOnTop` as booleans and `notesDir` as typed.
     ///
     /// - Throws: ``SettingValueError/invalidValue(_:)`` when the text is not a valid value for the key; the
     ///   document is then unchanged.
@@ -131,14 +132,14 @@ public struct ConfigFile: Equatable, Sendable {
                 return .string(text)
             }
             return Shortcut(parsing: text).map { .string($0.description) }
-        case .fontSize:
+        case .fontSize, .inactiveOpacity:
             // `Int64(_:)` alone would also accept a sign
             let isDigitsOnly = !text.isEmpty && text.unicodeScalars.allSatisfy(CharacterClass.isASCIIDigit)
             guard isDigitsOnly else {
                 return nil
             }
             return Int64(text).map { .integer($0) }
-        case .hideOnDeactivate:
+        case .hideOnDeactivate, .alwaysOnTop:
             switch text {
             case "true":
                 return .bool(true)

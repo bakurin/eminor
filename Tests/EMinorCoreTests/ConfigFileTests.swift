@@ -333,6 +333,11 @@ struct ConfigFileTests {
         (.hideOnDeactivate, "false", .bool(false)),
         (.editorFont, "monospaced", .string("monospaced")),
         (.editorFont, "proportional", .string("proportional")),
+        (.alwaysOnTop, "true", .bool(true)),
+        (.alwaysOnTop, "false", .bool(false)),
+        (.inactiveOpacity, "20", .integer(20)),
+        (.inactiveOpacity, "080", .integer(80)),
+        (.inactiveOpacity, "100", .integer(100)),
     ])
     func setStoresValidValue(key: SettingKey, text: String, stored: JSONValue) throws {
         var file = try parse("{\"version\": 1}")
@@ -351,6 +356,8 @@ struct ConfigFileTests {
         try file.set(.fontSize, to: "020")
         try file.set(.hideOnDeactivate, to: "true")
         try file.set(.editorFont, to: "proportional")
+        try file.set(.alwaysOnTop, to: "false")
+        try file.set(.inactiveOpacity, to: "080")
         let settings = UserSettings(file: file, homeDirectory: Self.home)
         #expect(settings.notesDirectory == Self.home.appending(path: "Notes", directoryHint: .isDirectory))
         #expect(settings.hotkey?.description == "shift+cmd+space")
@@ -358,6 +365,8 @@ struct ConfigFileTests {
         #expect(settings.fontSize == 20)
         #expect(settings.hidesOnDeactivate)
         #expect(settings.editorFont == .proportional)
+        #expect(!settings.isAlwaysOnTop)
+        #expect(settings.inactiveOpacity == 80)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -405,6 +414,14 @@ struct ConfigFileTests {
         (.editorFont, "Monospaced"),
         (.editorFont, "serif"),
         (.editorFont, ""),
+        (.alwaysOnTop, "yes"),
+        (.alwaysOnTop, "TRUE"),
+        (.alwaysOnTop, ""),
+        (.inactiveOpacity, "+80"),
+        (.inactiveOpacity, "80.5"),
+        (.inactiveOpacity, "19"),
+        (.inactiveOpacity, "101"),
+        (.inactiveOpacity, ""),
     ])
     func setRejectsInvalidValue(key: SettingKey, text: String) throws {
         let original = try parse(Self.editedDocument)

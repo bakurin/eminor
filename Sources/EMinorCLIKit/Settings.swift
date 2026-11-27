@@ -33,6 +33,11 @@ enum Settings {
             "hideOnDeactivate must be true or false"
         case .editorFont:
             "editorFont must be monospaced or proportional"
+        case .alwaysOnTop:
+            "alwaysOnTop must be true or false"
+        case .inactiveOpacity:
+            "inactiveOpacity must be a whole number from \(UserSettings.inactiveOpacityRange.lowerBound) to "
+                + "\(UserSettings.inactiveOpacityRange.upperBound)"
         }
     }
 
