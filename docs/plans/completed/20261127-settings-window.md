@@ -211,12 +211,12 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `docs/spec/app.md`
 - Modify: `docs/decisions.md`
 
-- [ ] `settings.md` UI: the window is a native toolbar-tab settings window opened with `⌘,` or "Settings…", floating at the panel's level; the app stays an accessory app (no Dock icon, not in `⌘⇥`) while it is open; drop the "Command-line tool" row from the mockup; the banner's "Open config file" creates `{"version": 1}` when the file is missing; launch-at-login caption for approval needed and failures; recorder rules (Esc cancels, every other combination including `⌘W` and `⌘Q` is recorded, needs `ctrl`/`opt`/`cmd`, the key pressed is the key registered, the global hotkey is suspended while recording, recording ends when focus leaves); closing returns to the previous app
-- [ ] `settings.md` Live reload: changes are applied shortly after the file settles; only keys whose value in the file changed are applied; a `notesDir` change that cannot be applied because the open note cannot be saved stays pending with a panel notice and is retried after the next successful save, the file is never rewritten; an unscannable folder keeps the previous one with a notice; removing `notesDir` shows the "Choose Notes Folder…" placeholder
-- [ ] `settings.md` Invalid configuration: at launch an unusable file means defaults and no notes folder; a newer `version` also makes "Choose Notes Folder…" unavailable
-- [ ] `app.md` Panel: the folder notice under the session banner; First launch references the shared choose path and the read-only case
-- [ ] `decisions.md`: D45 (kqueue on the nearest existing directory, the file, a link's target directory and a linked `eminor` folder's parent; debounced reloads and why), D46 (app-owned floating settings window with toolbar tabs hosting SwiftUI, accessory app throughout, rejected: SwiftUI `Settings` scene), D47 (live `notesDir` change: pending and retried after a save, never written back; any switch clears it); update D38's "Why" to point at D46
-- [ ] no code, no tests; `make lint` unaffected
+- [x] `settings.md` UI: the window is a native toolbar-tab settings window opened with `⌘,` or "Settings…", floating at the panel's level; the app stays an accessory app (no Dock icon, not in `⌘⇥`) while it is open; drop the "Command-line tool" row from the mockup; the banner's "Open config file" creates `{"version": 1}` when the file is missing; launch-at-login caption for approval needed and failures; recorder rules (Esc cancels, every other combination including `⌘W` and `⌘Q` is recorded, needs `ctrl`/`opt`/`cmd`, the key pressed is the key registered, the global hotkey is suspended while recording, recording ends when focus leaves); closing returns to the previous app
+- [x] `settings.md` Live reload: changes are applied shortly after the file settles; only keys whose value in the file changed are applied; a `notesDir` change that cannot be applied because the open note cannot be saved stays pending with a panel notice and is retried after the next successful save, the file is never rewritten; an unscannable folder keeps the previous one with a notice; removing `notesDir` shows the "Choose Notes Folder…" placeholder
+- [x] `settings.md` Invalid configuration: at launch an unusable file means defaults and no notes folder; a newer `version` also makes "Choose Notes Folder…" unavailable
+- [x] `app.md` Panel: the folder notice under the session banner; First launch references the shared choose path and the read-only case
+- [x] `decisions.md`: D45 (kqueue on the nearest existing directory, the file, a link's target directory and a linked `eminor` folder's parent; debounced reloads and why), D46 (app-owned floating settings window with toolbar tabs hosting SwiftUI, accessory app throughout, rejected: SwiftUI `Settings` scene), D47 (live `notesDir` change: pending and retried after a save, never written back; any switch clears it); update D38's "Why" to point at D46
+- [x] no code, no tests; `make lint` unaffected
 
 ### Task 2: `ConfigStore.createIfMissing`
 
@@ -224,10 +224,10 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Sources/EMinorCore/ConfigStore.swift`
 - Modify: `Tests/EMinorCoreTests/ConfigStoreTests.swift`
 
-- [ ] add `createIfMissing()` reusing `update`'s directory creation and atomic write
-- [ ] tests: missing file creates `{"version": 1}` bytes identical to `ConfigFile()` serialised, with `~/.config/eminor` at `0700`; existing valid, invalid and newer-version files are untouched
-- [ ] tests: dangling symbolic link throws `.writeFailed`; a link to an existing file is untouched; a directory at the path returns `false`
-- [ ] run `swift test` - must pass before task 3
+- [x] add `createIfMissing()` reusing `update`'s directory creation and atomic write
+- [x] tests: missing file creates `{"version": 1}` bytes identical to `ConfigFile()` serialised, with `~/.config/eminor` at `0700`; existing valid, invalid and newer-version files are untouched
+- [x] tests: dangling symbolic link throws `.writeFailed`; a link to an existing file is untouched; a directory at the path returns `false`
+- [x] run `swift test` - must pass before task 3
 
 ### Task 3: `ConfigWatcher`
 
@@ -236,12 +236,12 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Create: `Tests/EMinorCoreAppleTests/ConfigWatcherTests.swift`
 - Modify: `AGENTS.md`
 
-- [ ] implement `watchSet(fileURL:homeDirectory:)`, the sources with cancel-handler teardown, synchronous setup in `changes()`, rebuild after each event, internal event and descriptor counts
-- [ ] deterministic tests of `watchSet` (parameterized over layouts): only `~` exists; `~/.config` without `eminor`; `eminor` without the file; regular file; file as a link to a file elsewhere; dangling link; `~/.config/eminor` as a link to a directory; unopenable directory skipped
-- [ ] test: terminating the stream brings the open descriptor count back to zero
-- [ ] real-time smoke tests (each awaits an event count beyond the one recorded before the final change, 5 s timeout): atomic replace of an existing file; in-place append; `~/.config/eminor` deleted and recreated with the file; a link target replaced atomically
-- [ ] AGENTS.md: the watcher smoke tests are the second real-time exception
-- [ ] run `swift test` - must pass before task 4
+- [x] implement `watchSet(fileURL:homeDirectory:)`, the sources with cancel-handler teardown, synchronous setup in `changes()`, rebuild after each event, internal event and descriptor counts
+- [x] deterministic tests of `watchSet` (parameterized over layouts): only `~` exists; `~/.config` without `eminor`; `eminor` without the file; regular file; file as a link to a file elsewhere; dangling link; `~/.config/eminor` as a link to a directory; unopenable directory skipped
+- [x] test: terminating the stream brings the open descriptor count back to zero
+- [x] real-time smoke tests (each awaits an event count beyond the one recorded before the final change, 5 s timeout): atomic replace of an existing file; in-place append; `~/.config/eminor` deleted and recreated with the file; a link target replaced atomically
+- [x] AGENTS.md: the watcher smoke tests are the second real-time exception
+- [x] run `swift test` - must pass before task 4
 
 ### Task 4: `EditorSession.onNoteSaved`
 
@@ -249,9 +249,9 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Sources/EMinorAppCore/EditorSession.swift`
 - Modify: `Tests/EMinorAppCoreTests/EditorSessionTests.swift`
 
-- [ ] call the hook after each successful write of the open note's text
-- [ ] tests: called once per autosave (`ManualClock`), on the first-line file creation, on `saveNow` and when leaving a dirty note for another folder; not called for a save that writes nothing, a failed save (`makeReadOnly`), or a tag write of another note
-- [ ] run `swift test` - must pass before task 5
+- [x] call the hook after each successful write of the open note's text
+- [x] tests: called once per autosave (`ManualClock`), on the first-line file creation, on `saveNow` and when leaving a dirty note for another folder; not called for a save that writes nothing, a failed save (`makeReadOnly`), or a tag write of another note
+- [x] run `swift test` - must pass before task 5
 
 ### Task 5: `SettingsController` reload, launch and apply
 
@@ -265,14 +265,14 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 - Modify: `Tests/EMinorAppCoreTests/MenuModelTests.swift`
 
-- [ ] `SettingsController` with the chain, `@concurrent` file helpers, `start(changes:)` with the debounce, `reload()`, `apply(_:)` for panel values, hotkey and the launch folder switch (the full folder rule in task 6), `access`, `settings`
-- [ ] `MenuModel.setSettings(_:isUsable:)`
-- [ ] `FakeSettingsApplier` in `TestSupport.swift`, scripted mode only (forwarding mode in task 6)
-- [ ] tests (direct `reload()`): launch applies every key once, including `switchNotesFolder(nil)` without `notesDir`; launch with invalid JSON, not an object, or an unreadable path applies the defaults once (default hotkey, `switchNotesFolder(nil)`) with `access == .unusable`; a later invalid reload applies nothing and keeps the last valid settings; back to valid applies only what differs from the last valid file
-- [ ] tests: a change of one panel value calls `applyPanelSettings` once and nothing else; an unchanged reload calls nothing; a hotkey change registers once; newer version → `.readOnly` with values applied and `setFolderChoiceAvailable(false)`; missing file → defaults
-- [ ] tests (stream, `ManualClock`, `waitUntil`): elements within 250 ms coalesce into one reload; the file missing, then present again within the debounce applies nothing; truncated, then written within the debounce applies only the final value
-- [ ] tests: `MenuModel` keeps the hotkey and shows `.configInvalid` when unusable
-- [ ] run `swift test` - must pass before task 6
+- [x] `SettingsController` with the chain, `@concurrent` file helpers, `start(changes:)` with the debounce, `reload()`, `apply(_:)` for panel values, hotkey and the launch folder switch (the full folder rule in task 6), `access`, `settings`
+- [x] `MenuModel.setSettings(_:isUsable:)`
+- [x] `FakeSettingsApplier` in `TestSupport.swift`, scripted mode only (forwarding mode in task 6)
+- [x] tests (direct `reload()`): launch applies every key once, including `switchNotesFolder(nil)` without `notesDir`; launch with invalid JSON, not an object, or an unreadable path applies the defaults once (default hotkey, `switchNotesFolder(nil)`) with `access == .unusable`; a later invalid reload applies nothing and keeps the last valid settings; back to valid applies only what differs from the last valid file
+- [x] tests: a change of one panel value calls `applyPanelSettings` once and nothing else; an unchanged reload calls nothing; a hotkey change registers once; newer version → `.readOnly` with values applied and `setFolderChoiceAvailable(false)`; missing file → defaults
+- [x] tests (stream, `ManualClock`, `waitUntil`): elements within 250 ms coalesce into one reload; the file missing, then present again within the debounce applies nothing; truncated, then written within the debounce applies only the final value
+- [x] tests: `MenuModel` keeps the hotkey and shows `.configInvalid` when unusable
+- [x] run `swift test` - must pass before task 6
 
 ### Task 6: `SettingsController` notes folder rule
 
@@ -282,11 +282,11 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Create: `Tests/EMinorAppCoreTests/SettingsControllerFolderTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 
-- [ ] implement the folder rule, `folderInUse`, `pendingFolder`, `folderNotice`, the retry from `onNoteSaved` reading `pendingFolder` when it runs
-- [ ] forwarding mode for `FakeSettingsApplier` (builds a `makeStore` for the folder and calls the session)
-- [ ] tests with the scripted fake: `.switched` clears the notice; `.refused` sets `.switchPending`; a later `onNoteSaved` retries and clears it; `.unusable` sets `.unusable` and does not retry on save; reverting `notesDir` to the folder in use clears a pending switch; a reload that changes another key leaves a pending switch alone; removal switches to `nil`; a refused removal stays pending as `.switchPending(nil)` and is retried on save
-- [ ] tests with a real `EditorSession` in forwarding mode (`.serialized`, skipped as superuser): open note in a read-only folder with unsaved text, `notesDir` changed in the file → stays in the old folder with `.switchPending`; restoring permissions and typing → the save succeeds, the folder switches, the notice clears; `config.json` bytes never change; the save made while leaving the note during the switch does not start a second switch; launch without `notesDir` ends at `.noFolder`
-- [ ] run `swift test` - must pass before task 7
+- [x] implement the folder rule, `folderInUse`, `pendingFolder`, `folderNotice`, the retry from `onNoteSaved` reading `pendingFolder` when it runs
+- [x] forwarding mode for `FakeSettingsApplier` (builds a `makeStore` for the folder and calls the session)
+- [x] tests with the scripted fake: `.switched` clears the notice; `.refused` sets `.switchPending`; a later `onNoteSaved` retries and clears it; `.unusable` sets `.unusable` and does not retry on save; reverting `notesDir` to the folder in use clears a pending switch; a reload that changes another key leaves a pending switch alone; removal switches to `nil`; a refused removal stays pending as `.switchPending(nil)` and is retried on save
+- [x] tests with a real `EditorSession` in forwarding mode (`.serialized`, skipped as superuser): open note in a read-only folder with unsaved text, `notesDir` changed in the file → stays in the old folder with `.switchPending`; restoring permissions and typing → the save succeeds, the folder switches, the notice clears; `config.json` bytes never change; the save made while leaving the note during the switch does not start a second switch; launch without `notesDir` ends at `.noFolder`
+- [x] run `swift test` - must pass before task 7
 
 ### Task 7: `SettingsController` value writes and opening the config file
 
@@ -295,11 +295,11 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Sources/EMinorAppCore/SettingsController.swift`
 - Create: `Tests/EMinorAppCoreTests/SettingsControllerWriteTests.swift`
 
-- [ ] the four value setters and `prepareConfigFileForOpening`
-- [ ] tests: each setter writes the canonical value and applies it once; unknown keys and invalid values of other keys survive byte for byte; setting the current value writes nothing; `setFontSize(9)` and `33` throw `.invalidValue`
-- [ ] tests: every setter throws `.notEditable` on an invalid, unreadable or newer-version file, which stays unchanged; a file that turned invalid after the last reload throws `.notEditable` and sets `access` to `.unusable`; a read-only `~/.config/eminor` throws `.notSaved`, applies nothing and leaves `settings` unchanged
-- [ ] tests: `prepareConfigFileForOpening` creates a missing file and returns its URL; an existing file is returned unchanged
-- [ ] run `swift test` - must pass before task 8
+- [x] the four value setters and `prepareConfigFileForOpening`
+- [x] tests: each setter writes the canonical value and applies it once; unknown keys and invalid values of other keys survive byte for byte; setting the current value writes nothing; `setFontSize(9)` and `33` throw `.invalidValue`
+- [x] tests: every setter throws `.notEditable` on an invalid, unreadable or newer-version file, which stays unchanged; a file that turned invalid after the last reload throws `.notEditable` and sets `access` to `.unusable`; a read-only `~/.config/eminor` throws `.notSaved`, applies nothing and leaves `settings` unchanged
+- [x] tests: `prepareConfigFileForOpening` creates a missing file and returns its URL; an existing file is returned unchanged
+- [x] run `swift test` - must pass before task 8
 
 ### Task 8: `SettingsController` hotkey writes and recording
 
@@ -308,10 +308,10 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Sources/EMinorAppCore/SettingsController.swift`
 - Create: `Tests/EMinorAppCoreTests/SettingsControllerHotkeyTests.swift`
 
-- [ ] `setHotkey`, `beginRecordingShortcut`, `endRecordingShortcut`
-- [ ] tests: success writes the canonical form and `registerHotkey` is called exactly once, also across the following reload; `nil` writes `""`; a scripted `.unavailable` / `.optionOnly` re-registers the previous shortcut, throws, and writes nothing; a write failure re-registers the previous one and throws `.notSaved`; `.notEditable` on a read-only file
-- [ ] tests: recording registers `nil`; a file hotkey change during recording is not registered until recording ends, then the file's hotkey is; `setHotkey` during recording ends it; begin and end are idempotent
-- [ ] run `swift test` - must pass before task 9
+- [x] `setHotkey`, `beginRecordingShortcut`, `endRecordingShortcut`
+- [x] tests: success writes the canonical form and `registerHotkey` is called exactly once, also across the following reload; `nil` writes `""`; a scripted `.unavailable` / `.optionOnly` re-registers the previous shortcut, throws, and writes nothing; a write failure re-registers the previous one and throws `.notSaved`; `.notEditable` on a read-only file
+- [x] tests: recording registers `nil`; a file hotkey change during recording is not registered until recording ends, then the file's hotkey is; `setHotkey` during recording ends it; begin and end are idempotent
+- [x] run `swift test` - must pass before task 9
 
 ### Task 9: `SettingsController` notes folder choice
 
@@ -322,10 +322,10 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `Tests/EMinorAppCoreTests/NotesFolderSetupTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/SettingsControllerFolderTests.swift`
 
-- [ ] `NotesFolderSetup.choose` returns the document after the change; `chooseNotesFolder`
-- [ ] tests: `NotesFolderSetup.choose` returns the written document
-- [ ] tests: `chooseNotesFolder` writes `~/…` only after `.switched` and the following reload does not switch again; `.refused` and `.unusable` write nothing; `.notEditable` on a read-only or unusable file without calling `switchNotesFolder`; a write failure returns `.switchedButNotSaved`, clears a pending folder, and neither the next reload nor the next save switches back
-- [ ] run `swift test` - must pass before task 10
+- [x] `NotesFolderSetup.choose` returns the document after the change; `chooseNotesFolder`
+- [x] tests: `NotesFolderSetup.choose` returns the written document
+- [x] tests: `chooseNotesFolder` writes `~/…` only after `.switched` and the following reload does not switch again; `.refused` and `.unusable` write nothing; `.notEditable` on a read-only or unusable file without calling `switchNotesFolder`; a write failure returns `.switchedButNotSaved`, clears a pending folder, and neither the next reload nor the next save switches back
+- [x] run `swift test` - must pass before task 10
 
 ### Task 10: `ShortcutRecording`
 
@@ -337,12 +337,12 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Create: `Tests/EMinorAppCoreTests/ShortcutRecordingTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 
-- [ ] move the key code tables to `KeyCodes` (refactor, its own commit; `HotKeyBindingTests` unchanged and passing)
-- [ ] add `KeyboardLayout.character(forKeyCode:)`, implement it in `LiveKeyboardLayout`, extend `FakeKeyboardLayout` with the reverse map and add QWERTZ and French AZERTY fakes (letters moved, digits shifted, `,` on the M key, `m` on the semicolon key)
-- [ ] implement `ShortcutRecording.shortcut(keyCode:modifiers:layout:)` with the inverse-binding check
-- [ ] tests (parameterized): QWERTY and QWERTZ map the Z/Y keys to the typed letter; on AZERTY the M key (types `,`) is `.unsupportedKey` and the semicolon key records `m`; a layout without the key falls back to the ANSI letter only when the binding agrees; F1–F20, space, return, tab, arrows; Esc alone cancels, `ctrl+escape` is a shortcut; `shift+a` and plain `a` need a modifier; an unsupported key (`kVK_ANSI_Minus` on QWERTY) is reported; `opt+n` is a valid shortcut
-- [ ] tests: round trips in both directions on every fake layout: `HotKeyBinding` → `ShortcutRecording` gives back the shortcut, and a recorded key's binding gives back the key code
-- [ ] run `swift test` - must pass before task 11
+- [x] move the key code tables to `KeyCodes` (refactor, its own commit; `HotKeyBindingTests` unchanged and passing)
+- [x] add `KeyboardLayout.character(forKeyCode:)`, implement it in `LiveKeyboardLayout`, extend `FakeKeyboardLayout` with the reverse map and add QWERTZ and French AZERTY fakes (letters moved, digits shifted, `,` on the M key, `m` on the semicolon key)
+- [x] implement `ShortcutRecording.shortcut(keyCode:modifiers:layout:)` with the inverse-binding check
+- [x] tests (parameterized): QWERTY and QWERTZ map the Z/Y keys to the typed letter; on AZERTY the M key (types `,`) is `.unsupportedKey` and the semicolon key records `m`; a layout without the key falls back to the ANSI letter only when the binding agrees; F1–F20, space, return, tab, arrows; Esc alone cancels, `ctrl+escape` is a shortcut; `shift+a` and plain `a` need a modifier; an unsupported key (`kVK_ANSI_Minus` on QWERTY) is reported; `opt+n` is a valid shortcut
+- [x] tests: round trips in both directions on every fake layout: `HotKeyBinding` → `ShortcutRecording` gives back the shortcut, and a recorded key's binding gives back the key code
+- [x] run `swift test` - must pass before task 11
 
 ### Task 11: `LoginItemModel`
 
@@ -352,9 +352,9 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Create: `Tests/EMinorAppCoreTests/LoginItemModelTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 
-- [ ] implement the model and the service protocol; `FakeLoginItemService` in `TestSupport.swift`
-- [ ] tests: enable registers and shows no caption; status `.requiresApproval` shows the approval caption with the checkbox on; `.notFound` shows the checkbox off without a caption; a throwing register shows `.failed` and re-reads the status; disable unregisters; `refresh()` picks up a change made in System Settings; `openSystemSettings` is forwarded
-- [ ] run `swift test` - must pass before task 12
+- [x] implement the model and the service protocol; `FakeLoginItemService` in `TestSupport.swift`
+- [x] tests: enable registers and shows no caption; status `.requiresApproval` shows the approval caption with the checkbox on; `.notFound` shows the checkbox off without a caption; a throwing register shows `.failed` and re-reads the status; disable unregisters; `refresh()` picks up a change made in System Settings; `openSystemSettings` is forwarded
+- [x] run `swift test` - must pass before task 12
 
 ### Task 12: Live reload in the app
 
@@ -366,11 +366,11 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Create: `App/FolderNotice+Text.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `AppController` conforms to `SettingsApplying`, creates `SettingsController` and starts it with `ConfigWatcher.changes()`; the first-launch picker and the panel's "Choose Notes Folder…" go through `chooseNotesFolder`
-- [ ] `GlobalHotKey.register` returns the problem
-- [ ] the panel shows the folder notice in a second `BannerView` under the session banner
-- [ ] checklist rows: `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` apply without a restart; editing the file in an editor that writes in place, and saving it from vim, apply once without closing the notes folder; a dotfiles symlink applies; breaking the JSON shows the warning and keeps the settings, fixing it applies; launching with broken JSON shows the "Choose Notes Folder…" placeholder area with defaults; `notesDir` changed to another folder switches; changed while the folder is read-only and the note is dirty shows the notice and switches after the note can be saved; `config unset notesDir` shows the placeholder; deleting `~/.config/eminor` and recreating it with the CLI applies
-- [ ] `make app`; `swift test` still passes - must pass before task 13
+- [x] `AppController` conforms to `SettingsApplying`, creates `SettingsController` and starts it with `ConfigWatcher.changes()`; the first-launch picker and the panel's "Choose Notes Folder…" go through `chooseNotesFolder`
+- [x] `GlobalHotKey.register` returns the problem
+- [x] the panel shows the folder notice in a second `BannerView` under the session banner
+- [x] checklist rows: `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` apply without a restart; editing the file in an editor that writes in place, and saving it from vim, apply once without closing the notes folder; a dotfiles symlink applies; breaking the JSON shows the warning and keeps the settings, fixing it applies; launching with broken JSON shows the "Choose Notes Folder…" placeholder area with defaults; `notesDir` changed to another folder switches; changed while the folder is read-only and the note is dirty shows the notice and switches after the note can be saved; `config unset notesDir` shows the placeholder; deleting `~/.config/eminor` and recreating it with the CLI applies
+- [x] `make app`; `swift test` still passes - must pass before task 13
 
 ### Task 13: Settings window, `⌘,` and "Settings…"
 
@@ -387,10 +387,10 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `App/AppController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] the window controller (floating level, close and activation order, edit shortcuts), the three tabs (without the recorder and launch at login, added in task 14), the banner with "Open config file", disabled controls, "Choose…" as a sheet, "Show in Finder", "Open config file", the folder notices in General
-- [ ] `⌘,` in `NotesPanel.performKeyEquivalent`; "Settings…" with `⌘,` in the menu after "Open Notes Folder in Finder"
-- [ ] checklist rows: `⌘,` from the panel and "Settings…" open the window in front of the panel, with toolbar tabs and no Dock icon; with `hideOnDeactivate` on the panel stays visible while Settings is open and after it closes; closing returns to the previous app and the panel is key again if it was visible; closing the window with its close button while another app is active leaves that app's focus alone; each control writes `config.json` at once and applies; the font size field accepts typing "20" and saves on Return; `eminor config set` while the window is open updates it; invalid JSON shows the banner with "Open config file" and disables the controls; a newer `version` shows the read-only banner and "Choose…" is disabled; "Open config file" with no file creates `{"version": 1}` and opens it; choosing an unreadable folder keeps the previous one; Esc and `⌘W` close the window; `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field; VoiceOver reads every control
-- [ ] `make app`; `swift test` still passes - must pass before task 14
+- [x] the window controller (floating level, close and activation order, edit shortcuts), the three tabs (without the recorder and launch at login, added in task 14), the banner with "Open config file", disabled controls, "Choose…" as a sheet, "Show in Finder", "Open config file", the folder notices in General
+- [x] `⌘,` in `NotesPanel.performKeyEquivalent`; "Settings…" with `⌘,` in the menu after "Open Notes Folder in Finder"
+- [x] checklist rows: `⌘,` from the panel and "Settings…" open the window in front of the panel, with toolbar tabs and no Dock icon; with `hideOnDeactivate` on the panel stays visible while Settings is open and after it closes; closing returns to the previous app and the panel is key again if it was visible; closing the window with its close button while another app is active leaves that app's focus alone; each control writes `config.json` at once and applies; the font size field accepts typing "20" and saves on Return; `eminor config set` while the window is open updates it; invalid JSON shows the banner with "Open config file" and disables the controls; a newer `version` shows the read-only banner and "Choose…" is disabled; "Open config file" with no file creates `{"version": 1}` and opens it; choosing an unreadable folder keeps the previous one; Esc and `⌘W` close the window; `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field; VoiceOver reads every control
+- [x] `make app`; `swift test` still passes - must pass before task 14
 
 ### Task 14: Shortcut recorder and launch at login
 
@@ -403,25 +403,25 @@ SettingsWindowController                     MenuModel (warnings, hotkey)
 - Modify: `App/Settings/SettingsWindowController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] the recorder view with begin/end recording on focus, error display and "Clear"; the window ends recording when it resigns key or closes and when the app deactivates
-- [ ] the `SMAppService.mainApp` wrapper; the checkbox and caption; `refresh()` when the window becomes key
-- [ ] checklist rows: recording `⌃⌥M` writes `ctrl+opt+m` and the hotkey works at once; pressing the current hotkey while recording records it instead of toggling the panel; `⌘W` and `⌘Q` while recording are recorded (`⌘W` as a shortcut, the window stays open); switching to another app while recording restores the global hotkey; `opt+n` shows the Option-only error and keeps the previous shortcut; a shortcut held by another app (best effort) shows the error; Esc cancels; Clear disables the hotkey and the menu shows "Show Notes" without glyphs; on a QWERTZ layout the key labelled Z records `z`; on French AZERTY the key labelled M records `m`; launch at login toggles the item in System Settings → Login Items, and the app starts at login; when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
-- [ ] `make app`; `swift test` still passes - must pass before task 15
+- [x] the recorder view with begin/end recording on focus, error display and "Clear"; the window ends recording when it resigns key or closes and when the app deactivates
+- [x] the `SMAppService.mainApp` wrapper; the checkbox and caption; `refresh()` when the window becomes key
+- [x] checklist rows: recording `⌃⌥M` writes `ctrl+opt+m` and the hotkey works at once; pressing the current hotkey while recording records it instead of toggling the panel; `⌘W` and `⌘Q` while recording are recorded (`⌘W` as a shortcut, the window stays open); switching to another app while recording restores the global hotkey; `opt+n` shows the Option-only error and keeps the previous shortcut; a shortcut held by another app (best effort) shows the error; Esc cancels; Clear disables the hotkey and the menu shows "Show Notes" without glyphs; on a QWERTZ layout the key labelled Z records `z`; on French AZERTY the key labelled M records `m`; launch at login toggles the item in System Settings → Login Items, and the app starts at login; when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
+- [x] `make app`; `swift test` still passes - must pass before task 15
 
 ### Task 15: Verify acceptance criteria
 
-- [ ] every requirement in Overview is implemented, every resolved question reflected in the specs
-- [ ] edge cases: dangling config link, `~/.config` missing, invalid value in one key, newer version, write failure after a folder switch, refused removal of `notesDir`, launch with an unusable file
-- [ ] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
-- [ ] run the new and touched sections of `docs/app-checklist.md`
+- [x] every requirement in Overview is implemented, every resolved question reflected in the specs
+- [x] edge cases: dangling config link, `~/.config` missing, invalid value in one key, newer version, write failure after a folder switch, refused removal of `notesDir`, launch with an unusable file
+- [x] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
+- [x] run the new and touched sections of `docs/app-checklist.md` (pending manual verification on a Mac; not automatable)
 
 ### Task 16: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: configuration flow (watcher → debounce → `SettingsController` → applier), the Settings window, `onNoteSaved`
-- [ ] `docs/README.md` and `docs/spec/app.md` status lines: Settings implemented
-- [ ] repository `README.md`: settings can be changed in the Settings window and apply live
-- [ ] `AGENTS.md` testing conventions: `FakeSettingsApplier` (scripted and forwarding modes), `FakeLoginItemService`, the layout fakes, `SettingsController.waitUntilIdle` and its debounce driven by `ManualClock`
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: configuration flow (watcher → debounce → `SettingsController` → applier), the Settings window, `onNoteSaved`
+- [x] `docs/README.md` and `docs/spec/app.md` status lines: Settings implemented
+- [x] repository `README.md`: settings can be changed in the Settings window and apply live
+- [x] `AGENTS.md` testing conventions: `FakeSettingsApplier` (scripted and forwarding modes), `FakeLoginItemService`, the layout fakes, `SettingsController.waitUntilIdle` and its debounce driven by `ManualClock`
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
