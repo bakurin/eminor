@@ -42,7 +42,7 @@
         private struct OpenNote {
             // `nil` until the note's file exists
             var loaded: LoadedNote?
-            let isCreatedInSession: Bool
+            var isCreatedInSession: Bool
             var text: String
             var editVersion = 0
             var savedVersion = 0
@@ -180,6 +180,17 @@
         ///   new file is moved to the trash; `.noFolder` before a folder is set.
         public func createNote(title: String, tags: [Tag]) async throws(CreateNoteError) {
             let result = await enqueue { await self.createNoteStep(title: title, tags: tags) }.value
+            try result.get()
+        }
+
+        /// Replaces the tags of the note at `path`, which is the open note or any other note in the folder. The open
+        /// note's unsaved text is saved first, so the file has both.
+        ///
+        /// - Throws: `TagEditError.couldNotSave` when the tags could not be written, or when `path` is the open note
+        ///   and its text could not be written; `.notFound`, `.conflict`, `.unreadable` and `.frontmatterInvalid` for
+        ///   the note being tagged. Nothing is changed then. Without a folder every note is `.notFound`.
+        public func setTags(_ tags: [Tag], of path: NotePath) async throws(TagEditError) {
+            let result = await enqueue { await self.setTagsStep(tags, of: path) }.value
             try result.get()
         }
 
@@ -489,6 +500,107 @@
                 return .failure(.leave(error))
             }
             return .success(())
+        }
+
+        private func setTagsStep(_ tags: [Tag], of path: NotePath) async -> Result<Void, TagEditError> {
+            guard let store else {
+                return .failure(.notFound)
+            }
+            var didSaveOpenNote = true
+            if note?.loaded != nil, note?.isDeletedElsewhere == false {
+                await checkStep()
+                if note?.isDeletedElsewhere == false {
+                    didSaveOpenNote = await saveUntilClean()
+                }
+            }
+            guard let current = note, let loaded = current.loaded, loaded.path == path else {
+                return await setTagsOfOtherNote(tags, at: path, in: store)
+            }
+            guard !current.isDeletedElsewhere else {
+                return .failure(.notFound)
+            }
+            guard didSaveOpenNote else {
+                return .failure(.couldNotSave)
+            }
+            let saved: LoadedNote?
+            switch await applyTags(tags, to: loaded, body: current.text, in: store) {
+            case .success(let result):
+                saved = result
+            case .failure(let error):
+                return .failure(error)
+            }
+            guard let saved else {
+                return .success(())
+            }
+            // The text typed during the write stays dirty; the next save writes it over the saved document
+            if var latest = note {
+                latest.loaded = saved
+                latest.isCreatedInSession = false
+                note = latest
+            }
+            remember()
+            return .success(())
+        }
+
+        private func setTagsOfOtherNote(
+            _ tags: [Tag],
+            at path: NotePath,
+            in store: FolderStore
+        ) async -> Result<Void, TagEditError> {
+            let loaded: LoadedNote
+            do throws(StoreError) {
+                // No size limit: a tag edit does not need the editor's
+                loaded = try await store.load(path)
+            } catch {
+                return .failure(Self.tagEditError(for: error))
+            }
+            return await applyTags(tags, to: loaded, body: nil, in: store).map { _ in () }
+        }
+
+        /// Writes `tags` into `loaded`, with `body` as its text when given.
+        ///
+        /// - Returns: the saved note, or `nil` when the serialised file would not change, in which case nothing is
+        ///   written. The index revision is bumped after a write.
+        private func applyTags(
+            _ tags: [Tag],
+            to loaded: LoadedNote,
+            body: String?,
+            in store: FolderStore
+        ) async -> Result<LoadedNote?, TagEditError> {
+            var changed = loaded
+            do throws(NoteEditError) {
+                try changed.document.setTags(tags)
+            } catch {
+                return .failure(.frontmatterInvalid)
+            }
+            if let body {
+                changed.document.body = body
+            }
+            guard changed.document.serialized() != loaded.document.serialized() else {
+                return .success(nil)
+            }
+            do throws(StoreError) {
+                let saved = try await store.save(changed)
+                indexRevision += 1
+                return .success(saved)
+            } catch {
+                return .failure(Self.tagEditError(for: error))
+            }
+        }
+
+        private static func tagEditError(for error: StoreError) -> TagEditError {
+            switch error {
+            case .notFound:
+                .notFound
+            case .conflict:
+                .conflict
+            case .invalidEncoding:
+                .unreadable
+            case .frontmatterInvalid:
+                .frontmatterInvalid
+            default:
+                .couldNotSave
+            }
         }
 
         private func trashCurrentStep() async -> Bool {
