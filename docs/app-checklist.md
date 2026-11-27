@@ -76,6 +76,31 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] pasting a note with 300,000 `> ` in a row does not crash the app; the note stays unstyled
 - [ ] a note with a fenced code block of `int *p;` lines, or a list of `~/path` lines, keeps its styling
 
+## Switcher
+
+- [ ] the panel opens at its remembered size with the switcher closed, never collapsed to its title bar
+- [ ] `⌘P` opens the switcher over the editor with the search field focused while another app stays frontmost; a second `⌘P` closes it
+- [ ] rows show title, folder (not for the root), tags, relative update time and a "Conflict" badge for a conflict note
+- [ ] a note made with `eminor note new` appears once the switcher opens
+- [ ] `↑`, `↓` and `↵` open notes; a click on a row opens it; a row whose file was deleted beeps and the switcher stays open
+- [ ] typing then `↵` at once opens the top result of the typed query
+- [ ] `Esc` closes the switcher; a second `Esc` hides the panel
+- [ ] the hotkey and `eminor panel show` with the switcher open and the panel not key focus the search field, not the editor
+- [ ] `⌘Z` in the search field never changes the note; `⌘Z` in the editor still undoes typing
+- [ ] with the search field or the tag field focused, `↑`/`↓` move the selection (ignored while the tag field is open), `↵` opens, `Esc` closes the tag field, then the switcher, and only a third `Esc` hides the panel; `↑`/`↓` in the editor with the switcher closed still move the cursor; `Esc` while an input method is composing cancels the composition only
+- [ ] the switcher is readable in dark appearance and shows no animation with Reduce Motion
+- [ ] VoiceOver reads each row (title, folder, tags, time) and the conflict badge
+- [ ] a 5,000-note folder (generated with the CLI) filters without visible lag, and typing in the editor there shows no hitch at autosave
+- [ ] on that folder, `⌘P`, typing and `↵` at once opens the note without a visible wait for the rescan (if it fails, record it here with ⚠️ and plan the changed-files-only rescan named in D44)
+- [ ] `⌘↵` with a query creates a note `# query` with its `#tags` in the root and puts the cursor below the heading; with only tags it beeps and creates nothing
+- [ ] `⌘T` turns the selected row's tags into a field; `↵` saves them, invalid words are named under the field and nothing is saved; `Esc` cancels the field, a second `Esc` closes the switcher, a third hides the panel
+- [ ] `⌘N` (also with an already empty new note) and `eminor note open` close the switcher; hiding the panel closes it
+- [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field edits the field and trashes nothing
+- [ ] while the tag field is open, a click on the field or on another row changes nothing and does not beep
+- [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
+- [ ] the create hint stays below the list whenever the query has text words; a failed create shows its message under the search field even with results listed
+- [ ] switching the notes folder in the menu while the switcher is open closes it
+
 ## Saving
 
 - [ ] autosave happens after a pause in typing

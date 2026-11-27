@@ -13,6 +13,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let placeholderStack = NSStackView()
     private var placeholderAction: (@MainActor () -> Void)?
     private let pipeline = StylingPipeline()
+    // Separate from the window's, which the switcher's fields use, so undo in a field never reaches the hidden note
+    private let editorUndoManager = UndoManager()
     private var theme = EditorTheme(font: .monospaced, size: UserSettings.defaultFontSize)
     private var textGeneration = 0
     private var latestStyling: (styling: MarkdownStyling, generation: Int)?
@@ -103,6 +105,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         let text = textView.string
         session.edit(text, revision: appliedRevision)
         pipeline.request(text, generation: textGeneration)
+    }
+
+    func undoManager(for view: NSTextView) -> UndoManager? {
+        editorUndoManager
     }
 
     func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {

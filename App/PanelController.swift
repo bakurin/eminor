@@ -7,15 +7,23 @@ final class PanelController: PanelControlling {
     private let session: EditorSession
     private let panel = NotesPanel()
     private let editor: EditorViewController
+    private let content: PanelContentViewController
+    private let switcher: SwitcherModel
     private var hidesOnDeactivate = false
     private var observers: [any NSObjectProtocol] = []
 
-    init(session: EditorSession) {
+    init(session: EditorSession, switcher: SwitcherModel) {
         self.session = session
+        self.switcher = switcher
         editor = EditorViewController(session: session)
-        panel.contentViewController = editor
+        content = PanelContentViewController(session: session, switcher: switcher, editor: editor)
+        panel.contentViewController = content
+        panel.onToggleSwitcher = { [weak self] in self?.toggleSwitcher() }
+        panel.onEditTags = { [weak self] in self?.editTags() ?? false }
+        panel.onCreateFromQuery = { [weak self] in self?.createNoteFromQuery() ?? false }
         panel.onNewNote = { [weak self] in self?.createNote() }
         panel.onClose = { [weak self] in self?.hide() }
+        panel.onSwitcherKey = { [weak self] key in self?.handleSwitcherKey(key) ?? false }
         editor.requestHide = { [weak self] in self?.hide() }
         let center = NotificationCenter.default
         // Both notifications are posted on the main queue, so the main actor isolation assumed below holds
@@ -72,19 +80,78 @@ final class PanelController: PanelControlling {
         } else {
             panel.makeKeyAndOrderFront(nil)
         }
-        if let target = editor.focusTarget {
-            panel.makeFirstResponder(target)
+        if switcher.isPresented, content.isSwitcherFocused {
+            return
         }
+        content.focus()
     }
 
     func hide() {
+        switcher.dismiss()
         panel.orderOut(nil)
         Task { await session.saveNow() }
     }
 
     // MARK: Private helpers
 
+    private func toggleSwitcher() {
+        Task { [switcher] in
+            await switcher.toggle()
+        }
+    }
+
+    private func handleSwitcherKey(_ key: NotesPanel.SwitcherKey) -> Bool {
+        guard switcher.isPresented else {
+            return false
+        }
+        switch key {
+        case .up:
+            switcher.moveSelection(by: -1)
+        case .down:
+            switcher.moveSelection(by: 1)
+        case .enter:
+            if switcher.tagField == nil {
+                openSelectedNote()
+            } else {
+                Task { [switcher] in await switcher.commitTagEdit() }
+            }
+        case .escape:
+            _ = switcher.handleEscape()
+        }
+        return true
+    }
+
+    private func openSelectedNote() {
+        Task { [switcher] in
+            if !(await switcher.openSelected()) {
+                NSSound.beep()
+            }
+        }
+    }
+
+    private func editTags() -> Bool {
+        guard switcher.isPresented else {
+            return false
+        }
+        switcher.beginTagEdit()
+        return true
+    }
+
+    private func createNoteFromQuery() -> Bool {
+        guard switcher.isPresented else {
+            return false
+        }
+        Task { [switcher] in
+            if !(await switcher.createFromQuery()) {
+                NSSound.beep()
+            }
+        }
+        return true
+    }
+
     private func createNote() {
+        // A new note that is already shown does not change the shown note, so the switcher is closed here
+        switcher.dismiss()
         Task { [session] in
             do {
                 try await session.newNote()

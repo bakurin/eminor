@@ -29,9 +29,26 @@ final class NotesPanel: NSPanel {
     }
 
     var onNewNote: (@MainActor () -> Void)?
+    var onToggleSwitcher: (@MainActor () -> Void)?
+    // The switcher's shortcuts return whether the switcher consumed them; a closed switcher leaves them to the editor
+    var onEditTags: (@MainActor () -> Bool)?
+    var onCreateFromQuery: (@MainActor () -> Bool)?
     var onClose: (@MainActor () -> Void)?
+    // Returns whether the switcher consumed the key; a closed switcher leaves it to the focused view
+    var onSwitcherKey: (@MainActor (SwitcherKey) -> Bool)?
+
+    enum SwitcherKey {
+        case up
+        case down
+        case enter
+        case escape
+    }
 
     // A menu-bar app is not active while the panel takes typing, so the main menu never sees these shortcuts
+    private static let returnKey = "\r"
+    // The keypad Enter key reports ETX
+    private static let keypadEnterKey = "\u{3}"
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
         guard modifiers == .command || modifiers == [.command, .shift],
@@ -40,9 +57,17 @@ final class NotesPanel: NSPanel {
             return super.performKeyEquivalent(with: event)
         }
         let hasShift = modifiers.contains(.shift)
+        if key == "t", !hasShift, let onEditTags, onEditTags() {
+            return true
+        }
+        if key == Self.returnKey || key == Self.keypadEnterKey, !hasShift, let onCreateFromQuery, onCreateFromQuery() {
+            return true
+        }
         switch (key, hasShift) {
         case ("n", false):
             onNewNote?()
+        case ("p", false):
+            onToggleSwitcher?()
         case ("w", false):
             onClose?()
         case ("c", false):
@@ -63,6 +88,15 @@ final class NotesPanel: NSPanel {
         return true
     }
 
+    // A text field's field editor consumes the arrows and Return and sends Esc up as cancelOperation, so the switcher
+    // sees these keys before any view does
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown, let key = switcherKey(for: event), onSwitcherKey?(key) == true {
+            return
+        }
+        super.sendEvent(event)
+    }
+
     override func cancelOperation(_ sender: Any?) {
         onClose?()
     }
@@ -74,6 +108,29 @@ final class NotesPanel: NSPanel {
             return
         }
         onClose()
+    }
+
+    private func switcherKey(for event: NSEvent) -> SwitcherKey? {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([
+            .numericPad, .function,
+        ])
+        guard modifiers.isEmpty else {
+            return nil
+        }
+        // Esc while an input method is composing belongs to the input method
+        if let textView = firstResponder as? NSTextView, textView.hasMarkedText() {
+            return nil
+        }
+        switch event.specialKey {
+        case .upArrow:
+            return .up
+        case .downArrow:
+            return .down
+        case .carriageReturn, .enter:
+            return .enter
+        default:
+            return event.charactersIgnoringModifiers == "\u{1b}" ? .escape : nil
+        }
     }
 
     override var canBecomeKey: Bool {

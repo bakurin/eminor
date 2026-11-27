@@ -13,6 +13,7 @@ final class AppController {
     private(set) var hasNotesFolder = false
 
     let menuModel: MenuModel
+    let switcherModel: SwitcherModel
 
     @ObservationIgnored private let session: EditorSession
     @ObservationIgnored private let panel: PanelController
@@ -31,9 +32,11 @@ final class AppController {
     init() {
         homeDirectory = FileManager.default.homeDirectoryForCurrentUser
         let session = EditorSession(clock: ContinuousClock(), uiState: UserDefaultsUIState())
-        let panel = PanelController(session: session)
+        let switcherModel = SwitcherModel(session: session)
+        let panel = PanelController(session: session, switcher: switcherModel)
         self.session = session
         self.panel = panel
+        self.switcherModel = switcherModel
         menuModel = MenuModel(session: session)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         handler = AppControlHandler(session: session, panel: panel, version: version)
@@ -75,6 +78,7 @@ final class AppController {
     }
 
     func newNote() {
+        switcherModel.dismiss()
         Task {
             do {
                 try await session.newNote()
@@ -248,6 +252,7 @@ final class AppController {
                 notesDirectory = nil
                 hasNotesFolder = false
                 menuModel.setNotesStore(nil)
+                switcherModel.setNotesStore(nil)
             }
             return false
         case .switched:
@@ -255,6 +260,7 @@ final class AppController {
             notesDirectory = directory
             hasNotesFolder = isUsable
             menuModel.setNotesStore(store)
+            switcherModel.setNotesStore(store)
             if isUsable {
                 await menuModel.refresh()
             }
