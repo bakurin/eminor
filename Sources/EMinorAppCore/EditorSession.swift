@@ -75,6 +75,10 @@
         /// Called synchronously, with the new `reloadRevision`, whenever the view must replace its text: a note opened,
         /// switched to or reloaded.
         @ObservationIgnored public var onReload: (@MainActor (NoteReload) -> Void)?
+        /// Called synchronously after every successful write of the open note's text: a save, the creation of a new
+        /// note's file, or a deleted note written as a new file. Also called when the write is part of leaving the
+        /// note. Not called for tag writes of other notes or when only a conflict copy was written.
+        @ObservationIgnored public var onNoteSaved: (@MainActor () -> Void)?
 
         @ObservationIgnored private let scheduler: AutosaveScheduler
         @ObservationIgnored private let uiState: any UIStateStoring
@@ -716,6 +720,7 @@
                 return false
             }
             indexRevision += 1
+            onNoteSaved?()
             return true
         }
 
@@ -748,6 +753,7 @@
             publishNote()
             indexRevision += 1
             remember()
+            onNoteSaved?()
             if note?.isDirty == true {
                 scheduleAutosave()
             }
@@ -826,11 +832,15 @@
                     return .raced
                 }
                 finishSave(saved, version: version)
+                onNoteSaved?()
                 return .saved
             }
             finishSave(saved, version: version)
             if banner == .saveFailed || banner == .leaveRefused {
                 banner = nil
+            }
+            if saved != nil {
+                onNoteSaved?()
             }
             return .saved
         }
