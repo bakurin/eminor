@@ -17,12 +17,14 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 ## Panel
 
 - An `NSPanel` that:
-  - floats above normal windows (`.floating` level)
-  - appears on every Space and over full-screen apps
+  - floats above normal windows (`.floating` level) when `alwaysOnTop` is on; with it off it is a normal window that other apps' windows can cover, and showing it still brings it to the front
+  - appears on every Space and over full-screen apps: its collection behaviour includes `fullScreenAuxiliary`, which allows it into a full-screen space at any window level. With `alwaysOnTop` off, other windows in that space can still cover it. Verified from documented AppKit behaviour only; manual verification is pending
   - accepts typing without activating the app, so the app you were in stays frontmost
   - stays visible when you click into another app
 - Default size 480 × 600 pt, resizable, minimum 320 × 240. Position and size are remembered across launches (UI state, not a setting)
 - Appearance follows the `appearance` setting
+- Whenever the panel is not the key window, including while the Settings window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
+- Scroll bars are never shown in the editor or the switcher list; scrolling by trackpad, wheel and keyboard still works
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings) does not hide it
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
