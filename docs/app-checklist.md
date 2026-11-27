@@ -155,6 +155,18 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field
 - [ ] VoiceOver reads every control
 
+## Command-line tool
+
+Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app ignores `$HOME`.
+
+- [ ] "Tools ▸ Install Command-Line Tool…" creates `~/.local/bin/eminor` pointing into the running app, and `eminor --version` works in a new terminal
+- [ ] installing again says the tool is already installed
+- [ ] the copied release binary from the README asks before replacing, and Cancel leaves it untouched
+- [ ] a link from a moved or older build is replaced without asking
+- [ ] a directory at `~/.local/bin/eminor` shows an error and is left alone
+- [ ] the success message shows the `PATH` lines for zsh and fish
+- [ ] with a Debug build in `build/` and another copy in `/Applications`, `eminor panel show` through the link starts the build the link points into
+
 ## Shortcut recorder and launch at login
 
 - [ ] recording `⌃⌥M` writes `ctrl+opt+m` and the hotkey works at once

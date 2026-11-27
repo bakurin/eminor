@@ -129,6 +129,23 @@ final class AppController {
         settingsWindow?.show()
     }
 
+    func installCommandLineTool() {
+        NSApp.activate()
+        let installation = CommandLineToolInstallation(bundleURL: Bundle.main.bundleURL, homeDirectory: homeDirectory)
+        Task {
+            do throws(CommandLineToolInstallError) {
+                let result = try await installation.run { @MainActor occupant in
+                    Self.confirmReplacing(occupant)
+                }
+                if let result {
+                    Self.showInstallResult(result)
+                }
+            } catch {
+                Self.showInstallFailure(error)
+            }
+        }
+    }
+
     func revealNote(_ path: NotePath) {
         guard let notesDirectory else {
             return
@@ -167,6 +184,50 @@ final class AppController {
     }
 
     // MARK: Private helpers
+
+    private static func confirmReplacing(_ occupant: CommandLineToolOccupant) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(
+            localized: "Replace the existing eminor at \(CommandLineToolInstallation.displayLinkFolder)?"
+        )
+        alert.informativeText = occupant.replacementText
+        alert.addButton(withTitle: String(localized: "Replace"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private static func showInstallResult(_ result: CommandLineToolInstallResult) {
+        let alert = NSAlert()
+        switch result {
+        case .linked:
+            alert.messageText = String(localized: "The command-line tool is installed")
+            alert.informativeText = String(
+                localized: """
+                    eminor is linked at \(CommandLineToolInstallation.displayLinkPath). If the command is not found, add the folder to PATH:
+
+                    zsh: echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+                    fish: fish_add_path \(CommandLineToolInstallation.displayLinkFolder)
+                    """
+            )
+        case .alreadyInstalled:
+            alert.messageText = String(localized: "The command-line tool is already installed")
+            alert.informativeText = String(
+                localized: "\(CommandLineToolInstallation.displayLinkPath) already points to this copy of E Minor."
+            )
+        }
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.runModal()
+    }
+
+    private static func showInstallFailure(_ error: CommandLineToolInstallError) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "The command-line tool was not installed")
+        alert.informativeText = error.text
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.runModal()
+    }
 
     private func startControlServer() async -> Bool {
         let socketURL = homeDirectory.appending(

@@ -30,6 +30,11 @@ struct MenuBarContent: View {
             controller.showSettings()
         }
         .keyboardShortcut(",")
+        Menu(String(localized: "Tools")) {
+            Button(String(localized: "Install Command-Line Tool…")) {
+                controller.installCommandLineTool()
+            }
+        }
         if !model.warnings.isEmpty {
             Divider()
             ForEach(Array(model.warnings.enumerated()), id: \.offset) { _, warning in
