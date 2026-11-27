@@ -164,7 +164,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             object: textView
         )
         scrollView.documentView = textView
-        scrollView.hasVerticalScroller = true
+        scrollView.hasVerticalScroller = false
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
     }

@@ -95,6 +95,7 @@ struct SwitcherView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
             .onChange(of: model.selectedPath) { _, path in
                 if let path {
                     proxy.scrollTo(path)

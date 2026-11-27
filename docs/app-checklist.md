@@ -200,3 +200,8 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 - [ ] launch at login toggles the item in System Settings → Login Items, and the app starts at login
 - [ ] when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
 - [ ] the recorder is reachable and activated with the keyboard (Space or Return) and VoiceOver reads its label and value
+
+## Hidden scroll bars
+
+- [ ] with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
+- [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection still scroll
