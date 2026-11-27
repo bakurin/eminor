@@ -32,7 +32,7 @@
                 let fixture = try await openAcme(in: root)
                 let revision = fixture.session.reloadRevision
                 let reloaded = Mutex(String?.none)
-                fixture.session.onReload = { text, _, _ in reloaded.withLock { $0 = text } }
+                fixture.session.onReload = { reload in reloaded.withLock { $0 = reload.text } }
 
                 try writeNoteFile("acme.md", Self.other, in: root, modified: Self.past)
                 await fixture.session.panelDidShow()
@@ -428,15 +428,6 @@
                 }
                 #expect(await fixture.session.prepareToQuit() == false)
             }
-        }
-
-        private func makeReadOnly(_ root: URL) throws {
-            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
-        }
-
-        private func restorePermissions(_ root: URL) {
-            // Cleanup of the temporary root needs write access again; a failure here only leaves a temp folder
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
         }
     }
 #endif

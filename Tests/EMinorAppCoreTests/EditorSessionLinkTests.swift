@@ -40,15 +40,6 @@
             }
         }
 
-        private func makeReadOnly(_ root: URL) throws {
-            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: root.path)
-        }
-
-        private func restorePermissions(_ root: URL) {
-            // Cleanup of the temporary root needs write access again; a failure here only leaves a temp folder
-            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: root.path)
-        }
-
         @Test func aLinkToAnExistingNoteSavesTheCurrentEditsAndOpensIt() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await openFixture("a.md", in: root, extra: ["b.md"])

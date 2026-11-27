@@ -68,8 +68,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         }
         textView.stylingForClick = { [weak self] in self?.stylingMatchingText() }
         textView.openLink = { [weak self] link in self?.open(link) }
-        session.onReload = { [weak self] text, revision, keepsSelection in
-            self?.apply(text: text, revision: revision, keepsSelection: keepsSelection)
+        session.onReload = { [weak self] reload in
+            self?.apply(reload)
         }
         render()
         observationTask = Task { [weak self, session] in
@@ -161,8 +161,17 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     // The text is replaced in the same main-actor turn as the session's swap, so no keystroke lands in between
-    private func apply(text: String, revision: Int, keepsSelection: Bool) {
-        let selection = keepsSelection ? textView.selectedRange() : NSRange(location: 0, length: 0)
+    private func apply(_ reload: NoteReload) {
+        let text = reload.text
+        let selection: NSRange
+        switch reload.selection {
+        case .keep:
+            selection = textView.selectedRange()
+        case .start:
+            selection = NSRange(location: 0, length: 0)
+        case .end:
+            selection = NSRange(location: (text as NSString).length, length: 0)
+        }
         textGeneration += 1
         resetTypingAttributes()
         textView.string = text
@@ -170,7 +179,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         let location = min(selection.location, length)
         textView.setSelectedRange(NSRange(location: location, length: min(selection.length, length - location)))
         textView.undoManager?.removeAllActions()
-        appliedRevision = revision
+        appliedRevision = reload.revision
         applyStyling(pipeline.styleNow(text), generation: textGeneration)
     }
 

@@ -5,6 +5,7 @@
     import EMinorTestSupport
     import Foundation
     import Synchronization
+    import Testing
 
     // A layout given as a character-to-key-code table, standing in for the user's keyboard
     @MainActor
@@ -41,6 +42,7 @@
 
         private struct State {
             var holdsNext: Gate?
+            var readCount = 0
         }
 
         private let state = Mutex(State())
@@ -65,7 +67,12 @@
             gate.signal()
         }
 
+        var readCount: Int {
+            state.withLock { $0.readCount }
+        }
+
         func coordinateReading<T>(at url: URL, _ body: (URL) throws(StoreError) -> T) throws(StoreError) -> T {
+            state.withLock { $0.readCount += 1 }
             holdIfGated(.reading)
             return try body(url)
         }
@@ -219,6 +226,30 @@
             isVisible = false
             hides += 1
         }
+    }
+
+    @MainActor
+    final class Flag {
+        var isSet = false
+    }
+
+    // Yields the main actor until `condition` holds, so a test waits for an observable state instead of guessing how
+    // many yields a task needs
+    @MainActor
+    func waitUntil(_ condition: @MainActor () -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async {
+        for _ in 0..<100_000 where !condition() {
+            await Task.yield()
+        }
+        #expect(condition(), "the awaited condition never became true", sourceLocation: sourceLocation)
+    }
+
+    func makeReadOnly(_ directory: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: directory.path)
+    }
+
+    func restorePermissions(_ directory: URL) {
+        // Cleanup of the temporary root needs write access again; a failure here only leaves a temp folder
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
     }
 
     func makeStore(root: URL, fileAccess: some FileAccessCoordinating = PassThroughFileAccess()) -> FolderStore {

@@ -68,16 +68,19 @@
         public private(set) var content = Content.loading
         public private(set) var reloadRevision = 0
         public private(set) var indexRevision = 0
+        /// Bumped whenever a note other than the one already shown is displayed, so an overlay can tell that the
+        /// user's context changed.
+        public private(set) var shownNoteRevision = 0
         public private(set) var banner: Banner?
-        /// Called synchronously with the note's text, the new `reloadRevision` and whether the text is a new version of
-        /// the note already shown (so the view can keep the cursor) whenever the view must replace its text: a note
-        /// opened, switched to or reloaded.
-        @ObservationIgnored public var onReload: (@MainActor (String, Int, Bool) -> Void)?
+        /// Called synchronously, with the new `reloadRevision`, whenever the view must replace its text: a note opened,
+        /// switched to or reloaded.
+        @ObservationIgnored public var onReload: (@MainActor (NoteReload) -> Void)?
 
         @ObservationIgnored private let scheduler: AutosaveScheduler
         @ObservationIgnored private let uiState: any UIStateStoring
         @ObservationIgnored private let maximumNoteSize: Int
         @ObservationIgnored private var store: FolderStore?
+        @ObservationIgnored private var rescan: (store: FolderStore, task: Task<Void, Never>)?
         @ObservationIgnored private var folderKey: String?
         @ObservationIgnored private var note: OpenNote?
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
@@ -133,8 +136,19 @@
             }
         }
 
-        /// Opens the note a ref names, saving the open note first. A ref that matches nothing triggers one rescan of the
-        /// folder before it is given up on.
+        /// Opens the note at `path`, saving the open note first. Unlike ``open(_:)-(NotePath)``, a file that cannot be
+        /// loaded fails instead of showing an unreadable placeholder; a too-large or undecodable note still shows its
+        /// placeholder.
+        ///
+        /// - Throws: `OpenError.store` when the file is gone or cannot be read; `OpenError.leave` when the open
+        ///   note's text could not be written, in which case it stays open.
+        public func openExisting(_ path: NotePath) async throws(OpenError) {
+            let result = await enqueue { await self.openStep(path, classifyingFailuresAsUnreadable: false) }.value
+            try result.get()
+        }
+
+        /// Opens the note a ref names, saving the open note first. A ref that matches nothing triggers one rescan of
+        /// the folder before it is given up on.
         ///
         /// - Throws: `OpenError.store` for an unknown, ambiguous or invalid ref or an unreadable note;
         ///   `OpenError.noFolder` before a folder is set; `OpenError.leave` when the open note's text could not be
@@ -156,6 +170,41 @@
         public func newNote() async throws(LeaveError) {
             let result = await enqueue { await self.newNoteStep() }.value
             try result.get()
+        }
+
+        /// Creates a note in the notes root whose body is `# title`, with `tags`, and shows it with the cursor on the
+        /// line below the heading. The open note is saved first.
+        ///
+        /// - Throws: `CreateNoteError.store` when the file could not be created, in which case the open note is
+        ///   unchanged; `.leave` when the open note's text could not be written, in which case it stays open and the
+        ///   new file is moved to the trash; `.noFolder` before a folder is set.
+        public func createNote(title: String, tags: [Tag]) async throws(CreateNoteError) {
+            let result = await enqueue { await self.createNoteStep(title: title, tags: tags) }.value
+            try result.get()
+        }
+
+        /// Reads the folder again so notes written by other apps or the CLI are listed. At most one scan of a folder
+        /// runs at a time; a call while one is in flight waits for it. Nothing changes when the scan fails.
+        public func rescanIndex() async {
+            guard let store else {
+                return
+            }
+            if let current = rescan, current.store === store {
+                await current.task.value
+                return
+            }
+            let task = Task {
+                // A failed or cancelled scan leaves the index as it was, so there is nothing to show or retry
+                let didScan = (try? await store.scan()) != nil
+                if didScan, self.store === store {
+                    self.indexRevision += 1
+                }
+                if self.rescan?.store === store {
+                    self.rescan = nil
+                }
+            }
+            rescan = (store, task)
+            await task.value
         }
 
         /// Records the text the user typed in the note shown at `revision`.
@@ -417,6 +466,31 @@
             return await switchNote(to: .note(.empty), in: store)
         }
 
+        private func createNoteStep(title: String, tags: [Tag]) async -> Result<Void, CreateNoteError> {
+            guard let store else {
+                return .failure(.noFolder)
+            }
+            let created: LoadedNote
+            do throws(StoreError) {
+                created = try await store.create(body: NoteBody.withTitle(title, body: ""), tags: tags)
+            } catch {
+                return .failure(.store(error))
+            }
+            let target = Target.note(
+                OpenNote(loaded: created, isCreatedInSession: true, text: created.document.body)
+            )
+            let outcome = await switchNote(to: target, in: store, selection: .end)
+            if case .failure = outcome {
+                // The file holds only the heading and tags, so a failed removal leaves an ordinary note behind
+                _ = try? await store.trash(created.path)
+            }
+            indexRevision += 1
+            if case .failure(let error) = outcome {
+                return .failure(.leave(error))
+            }
+            return .success(())
+        }
+
         private func trashCurrentStep() async -> Bool {
             guard let store, let current = note else {
                 return false
@@ -467,12 +541,16 @@
         }
 
         // Loads before the open note is left, so the swap itself needs no suspension
-        private func switchNote(to target: Target, in store: FolderStore) async -> Result<Void, LeaveError> {
+        private func switchNote(
+            to target: Target,
+            in store: FolderStore,
+            selection: NoteReload.Selection = .start
+        ) async -> Result<Void, LeaveError> {
             switch await settleCurrentNote() {
             case .failure(let error):
                 return .failure(error)
             case .success(let discardable):
-                display(target)
+                display(target, selection: selection)
                 await discard(discardable, in: store)
                 return .success(())
             }
@@ -799,8 +877,11 @@
         }
 
         // Replaces the shown note and tells the view, with no suspension in between
-        private func display(_ target: Target) {
+        private func display(_ target: Target, selection: NoteReload.Selection = .start) {
             let isSameNote = isShown(target)
+            if !isSameNote {
+                shownNoteRevision += 1
+            }
             cancelAutosave()
             banner = nil
             let text: String
@@ -815,7 +896,7 @@
                 content = placeholder
             }
             reloadRevision += 1
-            onReload?(text, reloadRevision, isSameNote)
+            onReload?(NoteReload(text: text, revision: reloadRevision, selection: isSameNote ? .keep : selection))
             remember()
         }
 
