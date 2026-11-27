@@ -208,24 +208,14 @@ extension UserSettings {
 
     /// A number with an integral value within ``fontSizeRange``.
     static func fontSize(from value: JSONValue?) -> Resolution<Int> {
-        let size: Int?
-        switch value {
-        case nil, .null:
-            return .unset
-        case .integer(let number):
-            size = Int(exactly: number)
-        case .double(let number):
-            size = Int(exactly: number)
-        case .bool, .string, .array, .object:
-            return .invalid
-        }
-        guard let size, fontSizeRange.contains(size) else {
-            return .invalid
-        }
-        return .valid(size)
+        integer(from: value, in: fontSizeRange)
     }
 
     static func hidesOnDeactivate(from value: JSONValue?) -> Resolution<Bool> {
+        boolean(from: value)
+    }
+
+    static func boolean(from value: JSONValue?) -> Resolution<Bool> {
         switch value {
         case nil, .null:
             return .unset
@@ -234,6 +224,24 @@ extension UserSettings {
         case .integer, .double, .string, .array, .object:
             return .invalid
         }
+    }
+
+    static func integer(from value: JSONValue?, in range: ClosedRange<Int>) -> Resolution<Int> {
+        let number: Int?
+        switch value {
+        case nil, .null:
+            return .unset
+        case .integer(let integral):
+            number = Int(exactly: integral)
+        case .double(let fractional):
+            number = Int(exactly: fractional)
+        case .bool, .string, .array, .object:
+            return .invalid
+        }
+        guard let number, range.contains(number) else {
+            return .invalid
+        }
+        return .valid(number)
     }
 
     static func editorFont(from value: JSONValue?) -> Resolution<EditorFont> {
