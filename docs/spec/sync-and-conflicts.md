@@ -42,7 +42,7 @@ Before each save, whenever a change notification arrives, when the panel is show
 
 Order of a conflict save: the disk version is written as a conflict note first, then the editor text is saved over the version just copied. If the file changed again in between, the copy stays, the text stays unsaved and is saved on the next edit or when leaving, with another conflict note.
 
-Until watching exists (the sync slice), the app compares only at those moments, a file that is gone is looked up by `id` after a rescan (a move or rename elsewhere is followed silently), and a note deleted elsewhere offers "Save as new note" instead of Restore / Discard. It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
+Until watching exists (the sync slice), the app compares only at those moments, the switcher rescans the folder when it opens, a file that is gone is looked up by `id` after a rescan (a move or rename elsewhere is followed silently), and a note deleted elsewhere offers "Save as new note" instead of Restore / Discard. It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
 
 ## iCloud conflict versions
 

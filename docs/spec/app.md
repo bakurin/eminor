@@ -46,7 +46,9 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 | `⌘P` | Open the switcher |
 | `⌘N` | New note |
 | `⌘⌫` | Move the current note to trash |
-| `Esc` | Close the switcher if open, otherwise hide the panel |
+| `Esc` | Cancel the tag field if open, otherwise close the switcher if open, otherwise hide the panel |
+| `⌘T` | Edit the selected note's tags (in the switcher) |
+| `⌘↵` | Create a note from the query (in the switcher) |
 | `⌘W` | Hide the panel |
 | `⌘,` | Open Settings |
 | `⌘Z` / `⇧⌘Z` | Undo / redo (per note, lost when switching notes and on reload) |
@@ -54,6 +56,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌘⌫` replaces the text view's delete-to-line-start: it trashes the note and shows a new empty note
+- In the switcher's fields `⌘⌫` and `⌘Z` edit the field, never the note
 
 ## Menu bar
 
@@ -67,12 +70,19 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 
 ## Switcher
 
-- An overlay inside the panel, not a separate window
-- A search field with a result list below it, sorted by effective `updated` when the query is empty
-- Fuzzy match over title and folder path. Query words starting with `#` filter by tag (all must match); a tag also matches its nested tags, as in `cli.md` (D29)
-- Each row shows the title, folder, tags and relative update time
-- `↑`/`↓` move, `↵` opens, `⌘↵` creates a new note titled with the query (excluding `#tag` words, which become its tags)
-- Tags of the selected note can be edited from the switcher (`⌘T`)
+- An overlay inside the panel, not a separate window. `⌘P` opens it; `⌘P` while it is open closes it. Each opening starts with an empty query
+- A search field with a result list below it, sorted by effective `updated` (then by path) when the query is empty
+- Matching (D43): each text word must match the note's title or its folder path as a subsequence (`mtng` finds `Meeting`). Case and accents are ignored, as in `eminor search`. Results are ranked by a score that rewards consecutive characters, characters at word starts and title matches over folder matches; ties go to the newest effective `updated`, then to the path
+- Query words starting with `#` filter by tag (all must match); a tag also matches its nested tags, as in `cli.md` (D29)
+- Each row shows the title, folder, tags and relative update time. A conflict note shows a "Conflict" badge (`sync-and-conflicts.md`)
+- Opening the switcher shows the last list at once and rescans the folder in the background, so notes written by the CLI or other apps appear when the scan finishes (D44)
+- `↑`/`↓` move, `↵` opens the selected note and closes the switcher. A single click on a row opens it. A row whose file is gone beeps, the folder is rescanned and the switcher stays open
+- `⌘↵` creates a note from the query: the body is `# <title>` and a line break, where the title is the query's text words as typed, joined with single spaces; the query's `#tag` words become its tags. The file is created in the notes root and saved at once, then opened with the cursor on the line below the heading. A query without text words has no title and `⌘↵` beeps
+- `⌘T` turns the selected row's tags into an inline text field holding the tags separated by spaces (a leading `#` is optional)
+  - `↵` saves, `Esc` cancels a field that has not been committed. Any invalid word is named under the field and nothing is saved
+  - A failed save of the open note's tags leaves them unchanged
+  - While the field is open, `↑`/`↓`, `↵` (open) and `⌘↵` do nothing
+- The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note keeps it open
 
 ## Editor
 

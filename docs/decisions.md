@@ -254,3 +254,16 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** `swift-markdown` is required `from:` a release, and the committed `Package.resolved` pins exact versions. `make project` copies it into the generated Xcode project so `xcodebuild` builds against the same versions. `make app` passes `-onlyUsePackageVersionsFromResolvedFile -disableAutomaticPackageResolution` to `xcodebuild`, which then fails instead of re-resolving when the copied file does not match the package graph (checked: a tampered copy is rejected). Resolved: `swift-markdown` 0.9.0 and `swift-cmark` 0.9.0, both by version, so no revision pin is needed
 - **Why:** the app and the CLI must not parse markdown with different library versions, since the styler depends on the parser's source positions
 - **Rejected:** exact version requirements in `Package.swift` (hard to update); letting Xcode resolve on its own (versions can drift from the package build)
+
+## D43. The switcher matches subsequences and ranks by score, then `updated`, then path
+
+- **Decision:** each text word of the query must match the note's title or its folder path as a subsequence. A score rewards consecutive characters and characters at word starts, and a title match beats an equal folder match. Ties go to the newest effective `updated`, then to the path. Candidates are folded once per index refresh and ranking runs synchronously on the main actor
+- **Why:** subsequence matching finds notes from abbreviations (`mtng`), which is what a quick switcher is for. Ranking over pre-folded candidates is fast enough for thousands of notes, and a synchronous result means `↵` always acts on the results of the query on screen
+- **Rejected:** word substrings (no abbreviations); matching body text (`eminor search` covers it); a fuzzy-matching package (dependencies are limited); ranking off the main actor without a measured need, since `↵` could act on stale results
+
+## D44. The switcher rescans the folder when it opens, one scan at a time
+
+- **Decision:** until FSEvents arrive in the sync slice, opening the switcher shows the last list at once and starts a rescan; the list updates when it finishes. At most one rescan runs at a time
+- **Why:** without watching, the index would miss notes written by the CLI or other apps
+- **Cost:** every note is read once per opening, and opening or saving a note waits while a scan holds the store, as in D30. Fallback if measured slow: re-read only files whose size or modification time changed
+- **Rejected:** a list that misses notes written by the CLI or other apps
