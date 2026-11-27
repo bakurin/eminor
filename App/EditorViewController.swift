@@ -8,6 +8,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let textView = EditorTextView(usingTextLayoutManager: true)
     private let scrollView = NSScrollView()
     private let bannerView = BannerView()
+    private let folderNoticeView = BannerView()
+    private let bannerStack = NSStackView()
     private let placeholderLabel = NSTextField(wrappingLabelWithString: "")
     private let placeholderButton = NSButton()
     private let placeholderStack = NSStackView()
@@ -45,18 +47,23 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         view = NSView(frame: NSRect(origin: .zero, size: NotesPanel.defaultSize))
         configureTextView()
         configurePlaceholder()
-        bannerView.translatesAutoresizingMaskIntoConstraints = false
+        bannerStack.orientation = .vertical
+        bannerStack.alignment = .width
+        bannerStack.spacing = 0
+        bannerStack.setViews([bannerView, folderNoticeView], in: .top)
+        folderNoticeView.hide()
+        bannerStack.translatesAutoresizingMaskIntoConstraints = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         placeholderStack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
-        view.addSubview(bannerView)
+        view.addSubview(bannerStack)
         view.addSubview(placeholderStack)
         let guide = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            bannerView.topAnchor.constraint(equalTo: guide.topAnchor),
-            bannerView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bannerView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.topAnchor.constraint(equalTo: bannerView.bottomAnchor),
+            bannerStack.topAnchor.constraint(equalTo: guide.topAnchor),
+            bannerStack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            bannerStack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: bannerStack.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -82,6 +89,14 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
                 self.render()
             }
         }
+    }
+
+    func showFolderNotice(_ message: String?) {
+        guard let message else {
+            folderNoticeView.hide()
+            return
+        }
+        folderNoticeView.show(message: message)
     }
 
     func configure(font: EditorFont, size: Int) {
@@ -312,16 +327,13 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     private func renderBanner(_ banner: EditorSession.Banner?) {
         guard let banner else {
-            bannerView.isHidden = true
+            bannerView.hide()
             return
         }
-        bannerView.isHidden = false
         switch banner {
         case .saveFailed:
             bannerView.show(
-                message: String(localized: "The note could not be saved. It will be tried again on the next edit."),
-                buttonTitle: nil,
-                action: nil
+                message: String(localized: "The note could not be saved. It will be tried again on the next edit.")
             )
         case .conflictSaved(let path):
             bannerView.show(
@@ -342,9 +354,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             )
         case .leaveRefused:
             bannerView.show(
-                message: String(localized: "The note could not be saved, so it stays open."),
-                buttonTitle: nil,
-                action: nil
+                message: String(localized: "The note could not be saved, so it stays open.")
             )
         }
     }

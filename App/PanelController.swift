@@ -53,6 +53,10 @@ final class PanelController: PanelControlling {
         editor.canChooseNotesFolder = isAvailable
     }
 
+    func showFolderNotice(_ message: String?) {
+        editor.showFolderNotice(message)
+    }
+
     var isVisible: Bool {
         panel.isVisible
     }
@@ -61,10 +65,10 @@ final class PanelController: PanelControlling {
         panel.isKeyWindow
     }
 
-    func configure(hidesOnDeactivate: Bool, appearance: Appearance, editorFont: EditorFont, fontSize: Int) {
-        editor.configure(font: editorFont, size: fontSize)
-        self.hidesOnDeactivate = hidesOnDeactivate
-        switch appearance {
+    func configure(_ settings: PanelSettings) {
+        editor.configure(font: settings.editorFont, size: settings.fontSize)
+        hidesOnDeactivate = settings.hidesOnDeactivate
+        switch settings.appearance {
         case .system:
             panel.appearance = nil
         case .light:

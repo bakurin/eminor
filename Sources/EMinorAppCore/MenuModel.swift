@@ -54,11 +54,14 @@
             recentNotes = Array(newest.prefix(Self.recentNoteCount))
         }
 
-        /// Applies the settings read at launch; `nil` means the config file could not be read.
-        public func setSettings(_ settings: UserSettings?) {
-            isConfigInvalid = settings == nil
-            settingsWarnings = settings?.warnings ?? []
-            hotkey = settings?.hotkey
+        /// Applies the settings in effect.
+        ///
+        /// While the config file is not usable, `settings` are the last valid ones: their hotkey stays shown and
+        /// their warnings are replaced by ``AppWarning/configInvalid``.
+        public func setSettings(_ settings: UserSettings, isUsable: Bool) {
+            isConfigInvalid = !isUsable
+            settingsWarnings = isUsable ? settings.warnings : []
+            hotkey = settings.hotkey
             rebuildWarnings()
         }
 

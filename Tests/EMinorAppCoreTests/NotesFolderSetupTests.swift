@@ -85,6 +85,19 @@
             }
         }
 
+        @Test func choosingReturnsTheWrittenDocument() async throws {
+            try await withTemporaryRoot { home in
+                let store = ConfigStore(homeDirectory: home)
+                let written = try NotesFolderSetup.choose(
+                    home.appending(path: "Notes", directoryHint: .isDirectory),
+                    configStore: store,
+                    homeDirectory: home
+                )
+                #expect(written.serialized() == (try store.load())?.serialized())
+                #expect(written.values["notesDir"] == .string("~/Notes"))
+            }
+        }
+
         @Test func choosingOutsideHomeWritesAnAbsolutePath() async throws {
             try await withTemporaryRoot { home in
                 let store = ConfigStore(homeDirectory: home)

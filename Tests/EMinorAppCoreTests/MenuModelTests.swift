@@ -109,29 +109,36 @@
 
         @Test func settingsWithoutProblemsHaveNoWarnings() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
-            model.setSettings(try settings("{\"hotkey\": \"ctrl+opt+n\"}"))
+            model.setSettings(try settings("{\"hotkey\": \"ctrl+opt+n\"}"), isUsable: true)
             #expect(model.warnings.isEmpty)
             #expect(model.hotkey == Shortcut(parsing: "ctrl+opt+n"))
         }
 
         @Test func settingsWarningsBecomeWarnings() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
-            model.setSettings(try settings("{\"fontSize\": \"big\", \"version\": \"x\"}"))
+            model.setSettings(try settings("{\"fontSize\": \"big\", \"version\": \"x\"}"), isUsable: true)
             #expect(model.warnings.contains(.settings(.invalidValue(.fontSize))))
             #expect(model.warnings.contains(.settings(.invalidVersion)))
         }
 
-        @Test func anUnreadableConfigIsAWarning() {
+        @Test func anUnusableConfigIsAWarningAndKeepsTheHotkey() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
-            model.setSettings(nil)
+            model.setSettings(try settings("{\"hotkey\": \"cmd+opt+k\", \"fontSize\": 1}"), isUsable: false)
             #expect(model.warnings == [.configInvalid])
-            #expect(model.hotkey == nil)
+            #expect(model.hotkey == Shortcut(parsing: "cmd+opt+k"))
+        }
+
+        @Test func aUsableConfigAfterAnUnusableOneClearsTheWarning() throws {
+            let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
+            model.setSettings(try settings("{}"), isUsable: false)
+            model.setSettings(try settings("{}"), isUsable: true)
+            #expect(model.warnings.isEmpty)
         }
 
         @Test func hotKeyProblemsNameTheShortcut() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
             let shortcut = try #require(Shortcut(parsing: "opt+n"))
-            model.setSettings(try settings("{\"hotkey\": \"opt+n\"}"))
+            model.setSettings(try settings("{\"hotkey\": \"opt+n\"}"), isUsable: true)
 
             model.setHotKeyProblem(.optionOnly)
             #expect(model.warnings == [.hotkeyOptionOnly(shortcut)])
@@ -141,9 +148,9 @@
             #expect(model.warnings.isEmpty)
         }
 
-        @Test func aHotKeyProblemWithoutAShortcutShowsNothing() {
+        @Test func aHotKeyProblemWithoutAShortcutShowsNothing() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
-            model.setSettings(nil)
+            model.setSettings(try settings("{\"hotkey\": \"\"}"), isUsable: false)
             model.setHotKeyProblem(.unavailable)
             #expect(model.warnings == [.configInvalid])
         }
@@ -159,7 +166,7 @@
         @Test func warningsAreOrderedConfigSettingsHotKeyControl() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
             let shortcut = try #require(Shortcut(parsing: "opt+n"))
-            model.setSettings(try settings("{\"hotkey\": \"opt+n\", \"fontSize\": 1}"))
+            model.setSettings(try settings("{\"hotkey\": \"opt+n\", \"fontSize\": 1}"), isUsable: true)
             model.setHotKeyProblem(.optionOnly)
             model.setControlServerError(.pathOccupied)
             #expect(

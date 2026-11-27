@@ -244,6 +244,50 @@
         }
     }
 
+    // Records every call of the settings controller and answers from a script
+    @MainActor
+    final class FakeSettingsApplier: SettingsApplying {
+        enum Call: Equatable {
+            case panel(PanelSettings)
+            case hotkey(Shortcut?)
+            case folder(URL?)
+            case folderChoice(Bool)
+        }
+
+        private(set) var calls: [Call] = []
+        var folderResults: [FolderSwitch] = []
+        var hotkeyProblems: [MenuModel.HotKeyProblem?] = []
+        // When set, folder switches run against this session with real stores instead of the scripted results
+        var forwardingSession: EditorSession?
+
+        func applyPanelSettings(_ settings: PanelSettings) {
+            calls.append(.panel(settings))
+        }
+
+        func registerHotKey(_ shortcut: Shortcut?) -> MenuModel.HotKeyProblem? {
+            calls.append(.hotkey(shortcut))
+            return hotkeyProblems.isEmpty ? nil : hotkeyProblems.removeFirst()
+        }
+
+        func switchNotesFolder(to directory: URL?) async -> FolderSwitch {
+            calls.append(.folder(directory))
+            if let forwardingSession {
+                let store = directory.map { makeStore(root: $0) }
+                return await forwardingSession.setNotesFolder(store, folderKey: directory?.path ?? "")
+            }
+            return folderResults.isEmpty ? .switched : folderResults.removeFirst()
+        }
+
+        func setFolderChoiceAvailable(_ isAvailable: Bool) {
+            calls.append(.folderChoice(isAvailable))
+        }
+
+        func takeCalls() -> [Call] {
+            defer { calls = [] }
+            return calls
+        }
+    }
+
     @MainActor
     final class Flag {
         var isSet = false

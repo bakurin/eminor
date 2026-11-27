@@ -24,19 +24,20 @@ final class GlobalHotKey {
         observeInputSourceChanges()
     }
 
-    func register(_ newShortcut: Shortcut?) {
+    @discardableResult
+    func register(_ newShortcut: Shortcut?) -> MenuModel.HotKeyProblem? {
         shortcut = newShortcut
         unregister()
         guard let newShortcut else {
             onProblem(nil)
-            return
+            return nil
         }
         let binding: HotKeyBinding
         do {
             binding = try HotKeyBinding(shortcut: newShortcut, layout: LiveKeyboardLayout())
         } catch {
             onProblem(.optionOnly)
-            return
+            return .optionOnly
         }
         let hotKeyID = EventHotKeyID(signature: Self.signature, id: Self.identifier)
         let status = RegisterEventHotKey(
@@ -47,7 +48,9 @@ final class GlobalHotKey {
             0,
             &hotKeyRef
         )
-        onProblem(status == noErr ? nil : .unavailable)
+        let problem: MenuModel.HotKeyProblem? = status == noErr ? nil : .unavailable
+        onProblem(problem)
+        return problem
     }
 
     // MARK: Private helpers

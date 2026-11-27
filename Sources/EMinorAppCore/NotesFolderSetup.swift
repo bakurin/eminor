@@ -37,10 +37,12 @@
 
         /// Stores `folder` as `notesDir`, home-relative (`~/…`) when it lies inside the home directory.
         ///
+        /// - Returns: The document as written.
         /// - Throws: The errors of ``ConfigStore/update(_:)``; an invalid or newer-version config file is not written.
-        public static func choose(_ folder: URL, configStore: ConfigStore, homeDirectory: URL) throws {
+        @discardableResult
+        public static func choose(_ folder: URL, configStore: ConfigStore, homeDirectory: URL) throws -> ConfigFile {
             let value = storedPath(for: folder, homeDirectory: homeDirectory)
-            try configStore.update { file in
+            return try configStore.update { file in
                 try file.set(.notesDirectory, to: value)
             }
         }

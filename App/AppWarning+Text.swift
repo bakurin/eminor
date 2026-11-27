@@ -34,7 +34,7 @@ extension SettingsWarning {
         case .invalidVersion:
             String(localized: "The config file has an invalid version; defaults may apply.")
         case .newerVersion:
-            String(localized: "The config file is from a newer version of E Minor and is read-only.")
+            ConfigFileMessages.newerVersionReadOnly
         }
     }
 }

@@ -20,13 +20,14 @@ final class AppController {
     @ObservationIgnored private let handler: AppControlHandler
     @ObservationIgnored private let homeDirectory: URL
     @ObservationIgnored private var notesDirectory: URL?
-    @ObservationIgnored private var isConfigUsable = false
+    @ObservationIgnored private var settingsController: SettingsController?
+    @ObservationIgnored private var configWatcher: ConfigWatcher?
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var server: ControlServer?
     @ObservationIgnored private var hotKey: GlobalHotKey?
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     private static let controlLogger = Logger(subsystem: "app.eminor.EMinor", category: "control")
-    private static let configLogger = Logger(subsystem: "app.eminor.EMinor", category: "config")
     private static let storeLogger = Logger(subsystem: "app.eminor.EMinor", category: "store")
 
     init() {
@@ -47,6 +48,14 @@ final class AppController {
         hotKey = GlobalHotKey(
             onPress: { [weak self] in self?.togglePanel() },
             onProblem: { [menuModel] problem in menuModel.setHotKeyProblem(problem) }
+        )
+        settingsController = SettingsController(
+            configStore: ConfigStore(homeDirectory: homeDirectory),
+            homeDirectory: homeDirectory,
+            clock: ContinuousClock(),
+            applier: self,
+            menuModel: menuModel,
+            session: session
         )
     }
 
@@ -120,6 +129,8 @@ final class AppController {
 
     func prepareToTerminate() async -> Bool {
         refreshTask?.cancel()
+        noticeTask?.cancel()
+        settingsController?.stop()
         if await session.prepareToQuit() {
             await stopControlServer()
             return true
@@ -177,32 +188,30 @@ final class AppController {
     }
 
     private func applySettings() async {
-        let configStore = ConfigStore(homeDirectory: homeDirectory)
-        let settings: UserSettings?
-        do {
-            settings = UserSettings(file: try configStore.load() ?? ConfigFile(), homeDirectory: homeDirectory)
-        } catch {
-            Self.configLogger.error("config file not usable: \(String(describing: error), privacy: .private)")
-            settings = nil
+        guard let settingsController else {
+            return
         }
-        menuModel.setSettings(settings)
-        isConfigUsable = settings != nil
-        panel.setFolderChoiceAvailable(isConfigUsable)
-        panel.configure(
-            hidesOnDeactivate: settings?.hidesOnDeactivate ?? false,
-            appearance: settings?.appearance ?? .system,
-            editorFont: settings?.editorFont ?? .monospaced,
-            fontSize: (settings ?? UserSettings(file: ConfigFile(), homeDirectory: homeDirectory)).fontSize
-        )
-        hotKey?.register(settings?.hotkey)
-        _ = await setNotesDirectory(settings?.notesDirectory)
-        if let settings, settings.notesDirectory == nil {
+        startFolderNoticeObservation(settingsController)
+        let configStore = ConfigStore(homeDirectory: homeDirectory)
+        let watcher = ConfigWatcher(fileURL: configStore.fileURL, homeDirectory: homeDirectory)
+        configWatcher = watcher
+        await settingsController.start(changes: watcher.changes())
+        if settingsController.access == .editable, settingsController.settings.notesDirectory == nil {
             await chooseNotesFolder(createSuggestion: true)
         }
     }
 
+    private func startFolderNoticeObservation(_ controller: SettingsController) {
+        noticeTask?.cancel()
+        noticeTask = Task { [panel] in
+            for await notice in Observations({ controller.folderNotice }) {
+                panel.showFolderNotice(notice?.text)
+            }
+        }
+    }
+
     private func chooseNotesFolder(createSuggestion: Bool) async {
-        guard isConfigUsable else {
+        guard let settingsController, settingsController.access == .editable else {
             return
         }
         NSApp.activate()
@@ -217,22 +226,18 @@ final class AppController {
         } else {
             suggestion = NotesFolderSetup.suggestedFolder(homeDirectory: homeDirectory)
         }
-        if let folder = NotesFolderPicker.pick(startingAt: suggestion), await setNotesDirectory(folder) {
-            do {
-                try NotesFolderSetup.choose(
-                    folder,
-                    configStore: ConfigStore(homeDirectory: homeDirectory),
-                    homeDirectory: homeDirectory
-                )
-            } catch {
+        if let folder = NotesFolderPicker.pick(startingAt: suggestion) {
+            switch await settingsController.chooseNotesFolder(folder) {
+            case .switchedButNotSaved(let error):
                 Self.storeLogger.error("notes folder was not saved: \(String(describing: error), privacy: .private)")
+            case .switched, .notEditable, .refused, .unusable:
+                break
             }
         }
         panel.show()
     }
 
-    // Returns false when the folder was not switched: the open note could not be saved or the folder cannot be scanned
-    private func setNotesDirectory(_ directory: URL?) async -> Bool {
+    private func setNotesDirectory(_ directory: URL?) async -> FolderSwitch {
         let store = directory.map {
             FolderStore(
                 root: $0,
@@ -243,9 +248,10 @@ final class AppController {
             )
         }
         let folderKey = directory?.path(percentEncoded: false) ?? ""
-        switch await session.setNotesFolder(store, folderKey: folderKey) {
+        let result = await session.setNotesFolder(store, folderKey: folderKey)
+        switch result {
         case .refused:
-            return false
+            break
         case .unusable:
             // Without a previous folder the session shows the placeholder; with one it keeps working in it
             if session.content == .noFolder {
@@ -254,7 +260,6 @@ final class AppController {
                 menuModel.setNotesStore(nil)
                 switcherModel.setNotesStore(nil)
             }
-            return false
         case .switched:
             let isUsable = store != nil
             notesDirectory = directory
@@ -264,7 +269,25 @@ final class AppController {
             if isUsable {
                 await menuModel.refresh()
             }
-            return true
         }
+        return result
+    }
+}
+
+extension AppController: SettingsApplying {
+    func applyPanelSettings(_ settings: PanelSettings) {
+        panel.configure(settings)
+    }
+
+    func registerHotKey(_ shortcut: Shortcut?) -> MenuModel.HotKeyProblem? {
+        hotKey?.register(shortcut)
+    }
+
+    func switchNotesFolder(to directory: URL?) async -> FolderSwitch {
+        await setNotesDirectory(directory)
+    }
+
+    func setFolderChoiceAvailable(_ isAvailable: Bool) {
+        panel.setFolderChoiceAvailable(isAvailable)
     }
 }

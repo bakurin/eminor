@@ -44,12 +44,17 @@ final class BannerView: NSView {
         true
     }
 
-    func show(message: String, buttonTitle: String?, action: (@MainActor () -> Void)?) {
+    func show(message: String, buttonTitle: String? = nil, action: (@MainActor () -> Void)? = nil) {
+        isHidden = false
         label.stringValue = message
         button.title = buttonTitle ?? ""
         button.isHidden = buttonTitle == nil
         self.action = action
         setAccessibilityLabel(message)
+    }
+
+    func hide() {
+        isHidden = true
     }
 
     @objc private func buttonPressed() {
