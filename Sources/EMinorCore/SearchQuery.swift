@@ -2,7 +2,13 @@
 public struct SearchQuery: Sendable {
     // Folded, so they compare directly with folded note text
     let words: [String]
-    let tags: [Tag]
+
+    /// The tags a matching note must have.
+    public let tags: [Tag]
+
+    /// The text words as typed, joined with single spaces, or `nil` when the query has none. Accents-only words
+    /// count, though they do not take part in matching.
+    public let title: String?
 
     /// Parses `text`, split on whitespace.
     ///
@@ -13,12 +19,14 @@ public struct SearchQuery: Sendable {
     public init(_ text: String) {
         var words: [String] = []
         var tags: [Tag] = []
+        var titleWords: [Substring] = []
         for word in text.split(whereSeparator: \.isWhitespace) {
             // A word that is not a valid tag is searched as text, so the reason it is invalid does not matter
             if word.hasPrefix("#"), let tag = try? Tag(String(word)) {
                 tags.append(tag)
                 continue
             }
+            titleWords.append(word)
             let folded = SearchText.folded(word)
             if !folded.isEmpty {
                 words.append(folded)
@@ -26,6 +34,7 @@ public struct SearchQuery: Sendable {
         }
         self.words = words
         self.tags = tags
+        title = titleWords.isEmpty ? nil : titleWords.joined(separator: " ")
     }
 
     /// Whether the query has neither text words nor tags, such as a blank query or one made only of accents. It

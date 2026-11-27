@@ -40,4 +40,28 @@ struct SearchQueryTests {
         #expect(query.tags.count == 1)
         expectSameBytes(query.tags.first?.name ?? "", "Caf\u{E9}")
     }
+
+    @Test(arguments: [
+        ("Plan the week", "Plan the week"),
+        ("  Plan \t the\nweek ", "Plan the week"),
+        ("Plan #work the #urgent week", "Plan the week"),
+        ("#", "#"),
+        ("#a.b plan", "#a.b plan"),
+        ("Cafe\u{301} Cafe\u{301}", "Cafe\u{301} Cafe\u{301}"),
+    ])
+    func titleJoinsTextWordsAsTyped(text: String, title: String) {
+        expectSameBytes(SearchQuery(text).title ?? "<nil>", title)
+    }
+
+    @Test(arguments: ["", "   ", "#work", "#work #urgent"])
+    func titleIsNilWithoutTextWords(text: String) {
+        #expect(SearchQuery(text).title == nil)
+    }
+
+    @Test func accentsOnlyWordIsInTheTitleButNotInWords() {
+        let query = SearchQuery("\u{301}\u{302} acme")
+
+        #expect(query.words == ["acme"])
+        expectSameBytes(query.title ?? "<nil>", "\u{301}\u{302} acme")
+    }
 }
