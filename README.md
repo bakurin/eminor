@@ -4,7 +4,7 @@ A native macOS menu-bar app for quick markdown notes in a floating panel, script
 
 ## Status
 
-Early development. The `eminor` CLI works on a notes folder without the app. The app is a skeleton: menu-bar item, floating panel with a global hotkey, an editor with markdown styling (markers dimmed, not hidden), clickable task checkboxes and `⌘`-click links, autosave and external-change handling, the notes folder picker and the control server. Bare URLs are not styled or clickable yet. The switcher (`⌘P`: fuzzy search, open, create and tag editing) is built. Settings (`⌘,` or "Settings…" in the menu bar menu: General, Appearance, Panel, launch at login, shortcut recorder) can be changed in the Settings window, and changes to `config.json` made by the CLI or an editor apply live without a restart.
+Early development. The `eminor` CLI works on a notes folder without the app. The app is a skeleton: menu-bar item, floating panel with a global hotkey, an editor with markdown styling (markers dimmed, not hidden), clickable task checkboxes and `⌘`-click links, autosave and external-change handling, the notes folder picker and the control server. Bare URLs are not styled or clickable yet. The switcher (`⌘P`: fuzzy search, open, create and tag editing) is built. Settings (`⌘,` or "Settings…" in the menu bar menu: General, Appearance, Panel, launch at login, shortcut recorder) can be changed in the Settings window, and changes to `config.json` made by the CLI or an editor apply live without a restart. The app bundles the `eminor` CLI, which "Tools ▸ Install Command-Line Tool…" links into `~/.local/bin`.
 
 What exists:
 
@@ -15,6 +15,7 @@ What exists:
   - The data logic behind the CLI commands: note refs (full ID, ID suffix or path), listing by folder and tags, search over titles and bodies ignoring case and accents, the `doctor` report and its ID fix, appending to a note and updating its tags
   - `MarkdownStyler`, which turns a note body into style runs, task checkboxes and links (parsed with `swift-markdown`)
 - The `eminor` CLI with the data and settings commands: `note list/new/cat/append/write/tag/mv/rm`, `search`, `folder list`, `doctor [--fix]` and `config path/list/get/set/unset`, with text or `--json` output. On macOS every access to a note file is coordinated with iCloud and other apps through `NSFileCoordinator`.
+- The `eminor` CLI is bundled in `EMinor.app` (`Contents/Helpers/eminor`); "Tools ▸ Install Command-Line Tool…" in the menu bar menu links it into `~/.local/bin` (needs an app build, see below)
 - The UI commands `panel show/hide/toggle`, `note open` and `note new --open`, which drive the app over the control socket and launch it when it is not running. They exit with code 3 (`app_unreachable`) when the app cannot be started
 
 ## Build and test
@@ -51,14 +52,13 @@ swift run eminor --help
 swift run eminor note list --dir ~/Notes
 ```
 
-Or build a release binary and put it on your `PATH`:
+To use `eminor` from any terminal, choose "Tools ▸ Install Command-Line Tool…" in the menu bar menu. It links the CLI inside `EMinor.app` at `~/.local/bin/eminor`; add `~/.local/bin` to your `PATH` if it is not there yet. A file or a link at that path that does not point into an app bundle is replaced only after you confirm. Because the link points into the app, `eminor panel show` and the other UI commands start the very app the link belongs to. To uninstall, remove the link:
 
 ```sh
-make cli
-cp .build/release/eminor ~/.local/bin/
+rm ~/.local/bin/eminor
 ```
 
-This copy is a stop-gap: the app's "Install Command-Line Tool…" will put a link at the same path, so remove the copied binary once the app installs the CLI.
+`make cli` builds a standalone release binary at `.build/release/eminor` for development.
 
 Tell the CLI where your notes are with `--dir PATH` on each command, the `EMINOR_DIR` environment variable, or once in the settings file:
 

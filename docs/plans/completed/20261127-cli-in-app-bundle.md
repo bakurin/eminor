@@ -3,7 +3,7 @@
 ## Overview
 
 - Plan B of the Settings slice: `EMinor.app` ships the `eminor` binary, and a menu bar item "Tools ▸ Install Command-Line Tool…" links it into `~/.local/bin`, replacing the README's stop-gap of copying a release build there (`docs/spec/cli.md` "Installation")
-- Independent of plan A (`docs/plans/20261127-settings-window.md`); both edit `App/MenuBarContent.swift` and `docs/spec/app.md`, so whichever lands second rebases. Next slice: `sync-and-conflicts.md`
+- Plan A (settings window) has landed; this plan builds on it. Next slice: `sync-and-conflicts.md`
 - Resolved with the maintainer:
   - the install item lives in a "Tools" submenu of the menu bar menu, after "Settings…", not in the Settings window
   - an existing file at `~/.local/bin/eminor` that is not a link into an app bundle's `Contents/Helpers/eminor` (the README's copied binary, a link elsewhere, dangling or not) is replaced only after the user confirms; a link into an app bundle's helper (this app, an older build, a moved or duplicated app, dangling or not) is replaced without asking
@@ -13,7 +13,7 @@
   - the binary is built by an Xcode command-line tool target `EMinorCLITool` in `project.yml` (`PRODUCT_NAME: eminor`, `PRODUCT_MODULE_NAME: EMinorCLITool`) that compiles `Sources/eminor/main.swift` against a new `EMinorCLIKit` library product of the package. The app target copies it into `Contents/Helpers` with code signing on copy. The target and module are not named `eminor`, because Xcode keeps a project target's intermediates in `<Target>.build/` and its module in `Build/Products/<Config>/<Module>.swiftmodule`, which would be the same paths as the app target `EMinor`'s on a case-insensitive volume. Xcode cannot embed a SwiftPM executable product, and a script phase running `swift build` would build the dependencies a second time outside Xcode's dependency graph and fight user script sandboxing (rejected in D48)
   - shared build settings (Swift version, strict concurrency, warnings as errors, actor isolation, deployment target, ad-hoc signing) move to project-level `settings.base`, so the two targets cannot drift; app-only keys (Info.plist keys, `MARKETING_VERSION`, bundle ID) stay on `EMinor`. The tool gets `PRODUCT_BUNDLE_IDENTIFIER: app.eminor.EMinor.cli` with `GENERATE_INFOPLIST_FILE: YES` and `CREATE_INFOPLIST_SECTION_IN_BINARY: YES`, so its code signature carries a stable identifier instead of `eminor-<hash>` (a bare tool is signed with its bundle ID only when an Info.plist is embedded in the binary), and `ENABLE_DEBUG_DYLIB: NO`, so a Debug helper does not load a `eminor.debug.dylib` nothing copies
   - a CLI that runs from inside an app bundle (`realpath` of its executable ends in `<bundle>.app/Contents/Helpers/eminor`) launches that bundle (`open <bundle>`) instead of whatever copy Launch Services prefers (`open -b app.eminor.EMinor`), so the linked CLI and the app it starts are the same build. A CLI outside a bundle (`swift run`, `make cli`) keeps `open -b` (D48, `cli.md`)
-  - the link at `~/.local/bin/eminor` is inspected without following it (lstat semantics), its destination resolved against the link's directory and compared to the helper by standardised path, without resolving symbolic links on either side
+  - the link at `~/.local/bin/eminor` is inspected without following it (lstat semantics), its destination resolved against the link's directory and compared to the helper after resolving symbolic links on both sides (the app can be reached through a linked folder such as `/tmp`); the bundle-suffix check for a replaceable link uses the standardised path without resolving
   - the link is created atomically: a temporary link `.eminor-<random>.tmp` in the link's directory, then POSIX `rename(2)` over the target (`FileManager.moveItem` fails on an existing destination), so a failure never leaves `~/.local/bin/eminor` missing when something was there
   - confirmation names what was confirmed: `install(confirmedReplacing:)` takes the occupant the user agreed to replace and proceeds only when the path still holds that occupant
   - the install logic is `CommandLineToolInstaller` in `EMinorAppCore`, tested on temporary directories; `install` reports `.linked` or `.alreadyInstalled`, so the App never inspects or branches on states: it calls `install`, asks when told confirmation is needed, and shows the result or the error
@@ -34,7 +34,7 @@
 - `Sources/EMinorCLIKit/EMinorVersion.swift`: `internal` `current = "0.1.0"`, separate from `MARKETING_VERSION: "0.1.0"` in `project.yml`
 - `App/MenuBarContent.swift`: the menu; `App/AppController.swift`: menu actions, home from `homeDirectoryForCurrentUser` (ignores `$HOME`)
 - README "Using the CLI": `make cli` + `cp .build/release/eminor ~/.local/bin/` as a stop-gap
-- Decision log: plan A adds D45–D47; this plan adds D48 (renumber if plan A lands later)
+- Decision log: plan A added D45–D47; this plan adds D48
 
 ## Development Approach
 
@@ -135,7 +135,7 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 
 ### Menu
 
-- "Tools" submenu after "Settings…" (or after "Open Notes Folder in Finder" while plan A has not landed) holding "Install Command-Line Tool…"
+- "Tools" submenu after "Settings…" holding "Install Command-Line Tool…"
 - `AppController.installCommandLineTool()`: activates the app and calls `install(confirmedReplacing: nil)`. On `.needsConfirmation(occupant)` it asks ("Replace the existing eminor at ~/.local/bin?" naming a file or the link's destination; "Replace" / "Cancel") and calls `install(confirmedReplacing: occupant)`, repeating if another occupant is reported. It then shows the result: `.linked` (with the line to add `~/.local/bin` to `PATH` for zsh and fish), `.alreadyInstalled`, or the error. It never calls `inspect()`
 
 ## What Goes Where
@@ -152,19 +152,19 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 - Modify: `docs/spec/app.md`
 - Modify: `docs/decisions.md`
 
-- [ ] `cli.md` Installation: the binary is at `EMinor.app/Contents/Helpers/eminor`; "Tools ▸ Install Command-Line Tool…" links it at `~/.local/bin/eminor`; links into an app bundle's helper are replaced, other files only after confirmation, directories never; `PATH` is the user's to set; uninstall by removing the link
-- [ ] `cli.md` UI commands: a CLI running from inside an app bundle launches that bundle; otherwise `open -b app.eminor.EMinor`
-- [ ] `app.md` Menu bar: add the Tools submenu after "Settings…"
-- [ ] `decisions.md` D48: helper location and the case-insensitive collisions (binary, target, module), Xcode tool target with an `EMinorCLIKit` product (rejected: SwiftPM build script phase, `Contents/MacOS/eminor`), launching the containing bundle, atomic link replacement, confirmation rule
-- [ ] no code, no tests; `make lint` unaffected
+- [x] `cli.md` Installation: the binary is at `EMinor.app/Contents/Helpers/eminor`; "Tools ▸ Install Command-Line Tool…" links it at `~/.local/bin/eminor`; links into an app bundle's helper are replaced, other files only after confirmation, directories never; `PATH` is the user's to set; uninstall by removing the link
+- [x] `cli.md` UI commands: a CLI running from inside an app bundle launches that bundle; otherwise `open -b app.eminor.EMinor`
+- [x] `app.md` Menu bar: add the Tools submenu after "Settings…"
+- [x] `decisions.md` D48: helper location and the case-insensitive collisions (binary, target, module), Xcode tool target with an `EMinorCLIKit` product (rejected: SwiftPM build script phase, `Contents/MacOS/eminor`), launching the containing bundle, atomic link replacement, confirmation rule
+- [x] no code, no tests; `make lint` unaffected
 
 ### Task 2: Pin the CLI version to the app version
 
 **Files:**
 - Create: `Tests/EMinorCLIKitTests/EMinorVersionTests.swift`
 
-- [ ] test reads `project.yml` (found relative to `#filePath`), finds every `MARKETING_VERSION` value with a regex over the whole file, requires at least one (`#require` with a message naming the file), and expects each to equal `EMinorVersion.current`
-- [ ] run `swift test` - must pass before task 3
+- [x] test reads `project.yml` (found relative to `#filePath`), finds every `MARKETING_VERSION` value with a regex over the whole file, requires at least one (`#require` with a message naming the file), and expects each to equal `EMinorVersion.current`
+- [x] run `swift test` - must pass before task 3
 
 ### Task 3: Build `eminor` into the app bundle
 
@@ -173,13 +173,13 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 - Modify: `project.yml`
 - Modify: `AGENTS.md`
 
-- [ ] add the `EMinorCLIKit` library product
-- [ ] move the shared settings to project level; add the `EMinorCLITool` target and the app's copy-and-sign dependency
-- [ ] `make app`; check: `Contents/Helpers/eminor` exists; the names listed by `ls Contents/MacOS` contain no exact `eminor` (`test -e` is true for it on a case-insensitive volume because `EMinor` exists); `codesign --verify --deep --strict` passes on the app; `codesign -dv` on the helper shows the ad-hoc signature and `Identifier=app.eminor.EMinor.cli`; `otool -L` on the helper lists only `/usr/lib` and `/System` libraries; the helper's `--version` prints `0.1.0`
-- [ ] two clean `make app` builds in a row, then an incremental build after touching `Sources/eminor/main.swift`, all without "multiple commands produce" or missing-file errors
-- [ ] `swift build` and `swift test` still pass (the package is unchanged apart from the product)
-- [ ] AGENTS.md: Build and test notes that `make app` also builds the bundled CLI; the "Swift modules" naming row and the module notes add the `EMinorCLIKit` product and the `EMinorCLITool` Xcode target
-- [ ] must pass before task 4
+- [x] add the `EMinorCLIKit` library product
+- [x] move the shared settings to project level; add the `EMinorCLITool` target and the app's copy-and-sign dependency
+- [x] `make app`; check: `Contents/Helpers/eminor` exists; the names listed by `ls Contents/MacOS` contain no exact `eminor` (`test -e` is true for it on a case-insensitive volume because `EMinor` exists); `codesign --verify --deep --strict` passes on the app; `codesign -dv` on the helper shows the ad-hoc signature and `Identifier=app.eminor.EMinor.cli`; `otool -L` on the helper lists only `/usr/lib` and `/System` libraries; the helper's `--version` prints `0.1.0`
+- [x] two clean `make app` builds in a row, then an incremental build after touching `Sources/eminor/main.swift`, all without "multiple commands produce" or missing-file errors
+- [x] `swift build` and `swift test` still pass (the package is unchanged apart from the product)
+- [x] AGENTS.md: Build and test notes that `make app` also builds the bundled CLI; the "Swift modules" naming row and the module notes add the `EMinorCLIKit` product and the `EMinorCLITool` Xcode target
+- [x] must pass before task 4
 
 ### Task 4: Launch the containing bundle
 
@@ -188,10 +188,10 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 - Modify: `Sources/EMinorCLIKit/CLIContext.swift`
 - Create: `Tests/EMinorCLIKitTests/AppLauncherTests.swift`
 
-- [ ] add `LaunchTarget`, `launchTarget(executableURL:)` and `launch(_:)`; the `launchApp` closure in `CLIContext.live()` resolves `Bundle.main.executableURL` through symbolic links when it runs; the `launchApp` type is unchanged
-- [ ] tests (parameterized): `/Applications/EMinor.app/Contents/Helpers/eminor` → that bundle; a path with spaces (`EMinor copy.app`); `.build/release/eminor` and `/usr/local/bin/eminor` → bundle ID; `…/EMinor.app/Contents/MacOS/EMinor` and `…/Helpers/other` → bundle ID; `nil` → bundle ID
-- [ ] existing UI-command tests in `EMinorCLIKitTests` pass unchanged (they replace `launchApp`)
-- [ ] run `swift test` - must pass before task 5
+- [x] add `LaunchTarget`, `launchTarget(executableURL:)` and `launch(_:)`; the `launchApp` closure in `CLIContext.live()` resolves `Bundle.main.executableURL` through symbolic links when it runs; the `launchApp` type is unchanged
+- [x] tests (parameterized): `/Applications/EMinor.app/Contents/Helpers/eminor` → that bundle; a path with spaces (`EMinor copy.app`); `.build/release/eminor` and `/usr/local/bin/eminor` → bundle ID; `…/EMinor.app/Contents/MacOS/EMinor` and `…/Helpers/other` → bundle ID; `nil` → bundle ID
+- [x] existing UI-command tests in `EMinorCLIKitTests` pass unchanged (they replace `launchApp`)
+- [x] run `swift test` - must pass before task 5
 
 ### Task 5: `CommandLineToolInstaller`
 
@@ -203,12 +203,12 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 - Create: `Sources/EMinorAppCore/CommandLineToolInstallError.swift`
 - Create: `Tests/EMinorAppCoreTests/CommandLineToolInstallerTests.swift`
 
-- [ ] implement `inspect()` and `install(confirmedReplacing:random:)`
-- [ ] tests for `inspect()` (parameterized over fixtures): nothing; absolute link to the helper; relative link to the helper; link to the helper through a path with `..`; link to another app's helper, existing and dangling; link to `EMinor copy.app`'s helper; regular file; link to `/usr/bin/true`; dangling link elsewhere (→ `.occupied(.link)`); link to a directory (→ `.occupied(.link)`); directory (→ `.blocked`); helper missing
-- [ ] tests for `install`: creates `~/.local/bin` and the link and returns `.linked`; installs through a `~/.local/bin` that is a link to a directory; already installed returns `.alreadyInstalled` and writes nothing; a missing helper throws `.helperMissing` and creates neither `~/.local/bin` nor a link; replaces a replaceable link without confirmation; `confirmedReplacing` is ignored for `.notInstalled` and `.replaceable`
-- [ ] tests for confirmation: an occupied path without confirmation throws `.needsConfirmation(occupant)` and leaves the file byte for byte; with the matching occupant it is replaced; a confirmation for `.file` when the path now holds a link elsewhere throws `.needsConfirmation(.link(…))`; replacing a link to a directory replaces the link and leaves the directory
-- [ ] tests for failures: a directory throws `.blocked`; `~/.local` as a regular file throws `.writeFailed`; a read-only `~/.local/bin` holding a replaceable old link throws `.writeFailed` and the old link still points where it did; no `.eminor-*.tmp` remains after success or failure
-- [ ] run `swift test` - must pass before task 6
+- [x] implement `inspect()` and `install(confirmedReplacing:random:)`
+- [x] tests for `inspect()` (parameterized over fixtures): nothing; absolute link to the helper; relative link to the helper; link to the helper through a path with `..`; link to another app's helper, existing and dangling; link to `EMinor copy.app`'s helper; regular file; link to `/usr/bin/true`; dangling link elsewhere (→ `.occupied(.link)`); link to a directory (→ `.occupied(.link)`); directory (→ `.blocked`); helper missing
+- [x] tests for `install`: creates `~/.local/bin` and the link and returns `.linked`; installs through a `~/.local/bin` that is a link to a directory; already installed returns `.alreadyInstalled` and writes nothing; a missing helper throws `.helperMissing` and creates neither `~/.local/bin` nor a link; replaces a replaceable link without confirmation; `confirmedReplacing` is ignored for `.notInstalled` and `.replaceable`
+- [x] tests for confirmation: an occupied path without confirmation throws `.needsConfirmation(occupant)` and leaves the file byte for byte; with the matching occupant it is replaced; a confirmation for `.file` when the path now holds a link elsewhere throws `.needsConfirmation(.link(…))`; replacing a link to a directory replaces the link and leaves the directory
+- [x] tests for failures: a directory throws `.blocked`; `~/.local` as a regular file throws `.writeFailed`; a read-only `~/.local/bin` holding a replaceable old link throws `.writeFailed` and the old link still points where it did; no `.eminor-*.tmp` remains after success or failure
+- [x] run `swift test` - must pass before task 6
 
 ### Task 6: Tools menu and install flow in the app
 
@@ -218,23 +218,23 @@ eminor panel show (via the link) ─▶ AppLauncher: realpath in *.app/Contents/
 - Create: `App/CommandLineToolInstallError+Text.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] add the Tools submenu and `installCommandLineTool()` with the confirmation and result alerts
-- [ ] checklist rows (back up the real `~/.local/bin/eminor` first and restore it afterwards; the app ignores `$HOME`): install creates `~/.local/bin/eminor` pointing into the running app, and `eminor --version` works in a new terminal; installing again says it is installed; the copied release binary from the README asks before replacing, and Cancel leaves it; a link from a moved or older build is replaced without asking; a directory at the path shows an error; the success message shows the `PATH` line; with a Debug build in `build/` and another copy in `/Applications`, `eminor panel show` through the link starts the build the link points into
-- [ ] `make app`; `swift test` still passes - must pass before task 7
+- [x] add the Tools submenu and `installCommandLineTool()` with the confirmation and result alerts
+- [x] checklist rows (back up the real `~/.local/bin/eminor` first and restore it afterwards; the app ignores `$HOME`): install creates `~/.local/bin/eminor` pointing into the running app, and `eminor --version` works in a new terminal; installing again says it is installed; the copied release binary from the README asks before replacing, and Cancel leaves it; a link from a moved or older build is replaced without asking; a directory at the path shows an error; the success message shows the `PATH` line; with a Debug build in `build/` and another copy in `/Applications`, `eminor panel show` through the link starts the build the link points into
+- [x] `make app`; `swift test` still passes - must pass before task 7
 
 ### Task 7: Verify acceptance criteria
 
-- [ ] every requirement in Overview is implemented and reflected in the specs
-- [ ] edge cases: dangling link into a deleted build, dangling link elsewhere, `~/.local/bin` missing, `~/.local` a file
-- [ ] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
-- [ ] run the new rows of `docs/app-checklist.md`
+- [x] every requirement in Overview is implemented and reflected in the specs
+- [x] edge cases (covered by CommandLineToolInstallerTests): dangling link into a deleted build, dangling link elsewhere, `~/.local/bin` missing, `~/.local` a file
+- [x] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
+- [x] run the new rows of `docs/app-checklist.md` (skipped - manual, not automatable)
 
 ### Task 8: [Final] Update documentation
 
-- [ ] repository `README.md` "Using the CLI": install through "Tools ▸ Install Command-Line Tool…"; `make cli` remains for development; uninstall by removing the link; drop the stop-gap paragraph
-- [ ] `docs/architecture.md`: Build (the tool target, shared settings, the bundled helper); CLI (launching the containing bundle; `live()` also reads `Bundle.main`); the module table rows for `EMinorAppCore` (installer types) and `EMinor (app)` (bundles the helper); the "Built so far" paragraph; the module diagram if it shows Xcode targets
-- [ ] `docs/README.md` status line if the app row changes
-- [ ] move this plan to `docs/plans/completed/`
+- [x] repository `README.md` "Using the CLI": install through "Tools ▸ Install Command-Line Tool…"; `make cli` remains for development; uninstall by removing the link; drop the stop-gap paragraph
+- [x] `docs/architecture.md`: Build (the tool target, shared settings, the bundled helper); CLI (launching the containing bundle; `live()` also reads `Bundle.main`); the module table rows for `EMinorAppCore` (installer types) and `EMinor (app)` (bundles the helper); the "Built so far" paragraph; the module diagram if it shows Xcode targets
+- [x] `docs/README.md` status line if the app row changes
+- [x] move this plan to `docs/plans/completed/` (done by orchestrator)
 
 ## Post-Completion
 
