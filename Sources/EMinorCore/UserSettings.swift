@@ -31,7 +31,8 @@ public struct UserSettings: Equatable, Sendable {
         }
     }
 
-    static let fontSizeRange = 10...32
+    /// The font sizes a settings file may hold.
+    public static let fontSizeRange = 10...32
 
     /// The notes folder, or `nil` when none is configured.
     public let notesDirectory: URL?

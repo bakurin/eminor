@@ -33,6 +33,36 @@ public struct Shortcut: Hashable, Sendable {
     public let modifiers: Set<Modifier>
     public let key: Key
 
+    /// Builds a shortcut from its parts, or returns `nil` when the key is out of range (see ``Key``) or the modifiers
+    /// include none of control, option and command.
+    public init?(modifiers: Set<Modifier>, key: Key) {
+        guard !modifiers.isDisjoint(with: [.control, .option, .command]) else {
+            return nil
+        }
+        switch key {
+        case .letter(let character):
+            guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first,
+                ("a"..."z").contains(scalar)
+            else {
+                return nil
+            }
+        case .digit(let character):
+            guard let scalar = character.unicodeScalars.first, character.unicodeScalars.count == 1,
+                CharacterClass.isASCIIDigit(scalar)
+            else {
+                return nil
+            }
+        case .function(let number):
+            guard Key.functionKeyRange.contains(number) else {
+                return nil
+            }
+        default:
+            break
+        }
+        self.modifiers = modifiers
+        self.key = key
+    }
+
     /// Parses a shortcut such as `ctrl+opt+n` or `CMD+Shift+Space`.
     ///
     /// Parts are joined by `+` with no surrounding whitespace, and the key comes last. Letters are matched
@@ -53,11 +83,7 @@ public struct Shortcut: Hashable, Sendable {
                 return nil
             }
         }
-        guard !modifiers.isDisjoint(with: [.control, .option, .command]) else {
-            return nil
-        }
-        self.modifiers = modifiers
-        self.key = key
+        self.init(modifiers: modifiers, key: key)
     }
 }
 
@@ -126,7 +152,7 @@ extension Shortcut.Key {
         }
     }
 
-    private static let functionKeyRange = 1...20
+    fileprivate static let functionKeyRange = 1...20
 
     private init?(singleCharacter name: Substring) {
         guard name.unicodeScalars.count == 1, let scalar = name.unicodeScalars.first else {

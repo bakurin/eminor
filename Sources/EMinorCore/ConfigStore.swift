@@ -77,6 +77,37 @@ public struct ConfigStore: Sendable {
         return edited
     }
 
+    /// Creates the config file with only the format version when nothing exists at ``fileURL``.
+    ///
+    /// The directories are created as ``update(_:)`` does and the file is written atomically with the bytes an
+    /// empty document serialises to. An existing file, valid or not, a directory at the path and a link to an
+    /// existing target are left alone.
+    ///
+    /// - Returns: Whether the file was created.
+    /// - Throws: ``ConfigError/writeFailed(_:)`` when the directories or the file cannot be written, including
+    ///   when the file is a symbolic link whose target does not exist.
+    @discardableResult
+    public func createIfMissing() throws(ConfigError) -> Bool {
+        let manager = FileManager.default
+        let path = fileURL.path(percentEncoded: false)
+        let attributes: [FileAttributeKey: Any]
+        do {
+            attributes = try manager.attributesOfItem(atPath: path)
+        } catch {
+            guard Self.isMissingFile(error) else {
+                throw .writeFailed(fileURL)
+            }
+            try createDirectories()
+            try write(ConfigFile().serialized())
+            return true
+        }
+        // A link whose target is missing would be replaced by a regular file
+        if attributes[.type] as? FileAttributeType == .typeSymbolicLink, !manager.fileExists(atPath: path) {
+            throw .writeFailed(fileURL)
+        }
+        return false
+    }
+
     private func write(_ data: Data) throws(ConfigError) {
         let target = try writeTarget()
         do {

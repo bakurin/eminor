@@ -100,4 +100,21 @@ struct ShortcutTests {
     func invalidInputDoesNotParse(input: String) {
         #expect(Shortcut(parsing: input) == nil)
     }
+
+    @Test func memberwiseInitAgreesWithParsing() {
+        #expect(Shortcut(modifiers: [.control, .option], key: .letter("m")) == Shortcut(parsing: "ctrl+opt+m"))
+        #expect(Shortcut(modifiers: [.command], key: .function(20)) == Shortcut(parsing: "cmd+f20"))
+    }
+
+    @Test(arguments: [
+        Shortcut(modifiers: [.shift], key: .letter("a")),
+        Shortcut(modifiers: [.control], key: .letter("A")),
+        Shortcut(modifiers: [.control], key: .letter("\u{FF4E}")),
+        Shortcut(modifiers: [.control], key: .digit("a")),
+        Shortcut(modifiers: [.control], key: .function(0)),
+        Shortcut(modifiers: [.control], key: .function(21)),
+    ])
+    func memberwiseInitRejectsInvalidParts(shortcut: Shortcut?) {
+        #expect(shortcut == nil)
+    }
 }

@@ -520,6 +520,78 @@ struct ConfigStoreTests {
         }
     }
 
+    // MARK: - createIfMissing
+
+    @Test func createIfMissingWritesVersionOnlyDocument() throws {
+        try withTemporaryHome { home in
+            let store = ConfigStore(homeDirectory: home)
+            #expect(try store.createIfMissing())
+            expectSameBytes(try readConfig(of: store), try utf8String(ConfigFile().serialized()))
+            expectSameBytes(try readConfig(of: store), try utf8String(store.update { _ in }.serialized()))
+            #expect(try mode(of: configDirectory(of: store)) == 0o700)
+            #expect(try !store.createIfMissing())
+        }
+    }
+
+    @Test(arguments: [
+        #"{"fontSize": 20}"#,
+        "not json",
+        #"{"version": 99}"#,
+    ])
+    func createIfMissingLeavesExistingFileAlone(text: String) throws {
+        try withTemporaryHome { home in
+            let store = ConfigStore(homeDirectory: home)
+            try writeConfig(text, to: store)
+            #expect(try !store.createIfMissing())
+            expectSameBytes(try readConfig(of: store), text)
+        }
+    }
+
+    @Test func createIfMissingThrowsForDanglingSymbolicLink() throws {
+        try withTemporaryHome { home in
+            let store = ConfigStore(homeDirectory: home)
+            try FileManager.default.createDirectory(at: configDirectory(of: store), withIntermediateDirectories: true)
+            let destination = "../../dotfiles/eminor.json"
+            try FileManager.default.createSymbolicLink(
+                atPath: store.fileURL.path(percentEncoded: false),
+                withDestinationPath: destination
+            )
+            #expect(throws: ConfigError.writeFailed(store.fileURL)) {
+                try store.createIfMissing()
+            }
+            #expect(try linkDestination(of: store.fileURL) == destination)
+            #expect(try entries(of: configDirectory(of: store)) == ["config.json"])
+        }
+    }
+
+    @Test func createIfMissingLeavesLinkToExistingFileAlone() throws {
+        try withTemporaryHome { home in
+            let store = ConfigStore(homeDirectory: home)
+            try FileManager.default.createDirectory(at: configDirectory(of: store), withIntermediateDirectories: true)
+            let target = home.appending(path: "elsewhere.json")
+            try Data(#"{"fontSize": 20}"#.utf8).write(to: target)
+            try FileManager.default.createSymbolicLink(
+                atPath: store.fileURL.path(percentEncoded: false),
+                withDestinationPath: target.path(percentEncoded: false)
+            )
+            #expect(try !store.createIfMissing())
+            expectSameBytes(try utf8String(Data(contentsOf: target)), #"{"fontSize": 20}"#)
+            #expect(try linkDestination(of: store.fileURL) == target.path(percentEncoded: false))
+        }
+    }
+
+    @Test func createIfMissingLeavesDirectoryAtFilePathAlone() throws {
+        try withTemporaryHome { home in
+            let store = ConfigStore(homeDirectory: home)
+            try FileManager.default.createDirectory(at: store.fileURL, withIntermediateDirectories: true)
+            #expect(try !store.createIfMissing())
+            var isDirectory: ObjCBool = false
+            #expect(FileManager.default.fileExists(atPath: store.fileURL.path, isDirectory: &isDirectory))
+            #expect(isDirectory.boolValue)
+            #expect(try FileManager.default.contentsOfDirectory(atPath: store.fileURL.path).isEmpty)
+        }
+    }
+
     // MARK: - Helpers
 
     private func withTemporaryHome(_ body: (URL) throws -> Void) throws {
