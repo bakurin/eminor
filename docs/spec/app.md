@@ -126,12 +126,19 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 |---|---|
 | `heading1`–`heading6` | larger, bold, sizes decreasing by level |
 | `strong`, `emphasis`, `strikethrough` | bold, italic, struck through |
-| `inlineCode`, `codeBlock` | monospaced, tinted background |
+| `inlineCode`, `codeBlock` | code colour (indigo), tinted background |
+| `codeKeyword` | pink |
+| `codeString` | red |
+| `codeNumber` | blue |
+| `codeComment` | secondary colour |
 | `blockquote` | secondary colour, indented |
 | `listMarker`, `taskMarker` | secondary colour |
 | `link` | link colour; `⌘`-click opens it |
 | `thematicBreak` | secondary colour |
 | `syntax` | the markdown markers (`#`, `**`, `` ` ``, `>`) dimmed |
+
+- Colours are system colours, so they follow light and dark appearance and Increase Contrast. There is one built-in palette; editor colours are not configurable (D52)
+- Inside code, `syntax` (the fences) wins over a highlight kind, and a highlight kind wins over the code colour. A link around inline code keeps the link colour; code inside a block quote or list keeps the code colour rather than the secondary colour
 
 - A single plain click on a task checkbox (`- [ ]` / `- [x]`) toggles it as an undoable edit (its own undo step). Modified clicks and double clicks do not start a toggle gesture beyond the first click; a drag selects as usual
 - `⌘`-click on a link opens it (D41):
@@ -150,6 +157,34 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   - `"proportional"`: text in the system proportional font, code in the system monospaced font
   - a family that is not installed: the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it
   - bold and italic use the family's faces; a family without a bold or italic face shows the regular face
+
+## Code highlighting
+
+- Fenced code blocks are highlighted when the first word of the info string (up to a space, tab or `{`, so ` ```js {.x} ` is `js`) names a known language, matched case-insensitively for ASCII (` ```Go ` works). Indented code blocks, fenced blocks with no or an unknown language, and inline code are shown in the code colour only (D52)
+- Highlighting is colour only; fonts and weights do not change, so columns stay aligned
+- Languages and the info strings that select them:
+
+  | Language | Info strings | Comments | Strings |
+  |---|---|---|---|
+  | Swift | `swift` | `//`, `/* */` | `"…"`; multi-line `"""…"""` |
+  | Go | `go`, `golang` | `//`, `/* */` | `"…"`, `'…'`; multi-line `` `…` `` (no escapes) |
+  | JavaScript | `javascript`, `js`, `jsx` | `//`, `/* */` | `"…"`, `'…'`; multi-line `` `…` `` |
+  | TypeScript | `typescript`, `ts`, `tsx` | `//`, `/* */` | `"…"`, `'…'`; multi-line `` `…` `` |
+  | PHP | `php` | `//`, `#`, `/* */` | `"…"`, `'…'` |
+  | Python | `python`, `py` | `#` | `"…"`, `'…'`; multi-line `"""…"""`, `'''…'''` |
+  | Shell | `sh`, `shell`, `bash`, `zsh`, `fish` | `#` | `"…"`, `'…'` (no escapes inside `'…'`) |
+  | YAML | `yaml`, `yml` | `#` | `"…"`, `'…'` (`''` escapes a quote, no backslash escapes; `'` after a word character is an apostrophe, so `It's fine` stays plain) |
+  | JSON | `json` | none | `"…"` |
+  | SQL | `sql` | `--`, `/* */` | `'…'` (`''` escapes a quote, no backslash escapes) |
+
+- Keywords are the language's reserved words, literals (`true`, `false`, `null`, `nil`, `None`, …) and common contextual keywords (Swift `async`, `await`, `some`; TypeScript `type`, `interface`). They match whole words only: a word is ASCII letters, digits, `_` and `$`, plus any non-ASCII character, so `función` does not contain `func` and PHP's `$function` is not a keyword. Matching is case-sensitive, except in SQL
+- A number starts with a digit that does not follow a word character (`x1` is not a number) and runs to the end of the word, so `0x1F`, `1_000` and `3.14` are one number. A digit after `.` starts a number (`.5`, and the `5` in `a.5`)
+- The `>` markers and indentation that a block quote or list item puts before a code line are never coloured as code
+- Backslash escapes a character in strings, except where the table says otherwise
+- `#` starts a comment only at the start of a line or after whitespace, so shell's `$#` and `a#b` are not comments
+- A single-line string without a closing quote ends at the end of its line, so a stray quote never colours the rest of the block. Block comments and multi-line strings continue on the following lines and end at the closing fence at the latest
+- Highlighting is approximate: it does not parse the language, so string interpolation, heredocs, regular expression literals and raw strings may be coloured incompletely
+- Highlighting is part of the styling pass and runs with it, off the main actor; its cost is linear in the size of the code
 
 ## Notes lifecycle in the editor
 
