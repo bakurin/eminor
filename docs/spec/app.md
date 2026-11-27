@@ -52,12 +52,41 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⌘↵` | Create a note from the query (in the switcher) |
 | `⌘W` | Hide the panel |
 | `⌘,` | Open Settings |
+| `⌘K` | Open the action menu |
 | `⌘Z` / `⇧⌘Z` | Undo / redo (per note, lost when switching notes and on reload) |
 | `⌘X` / `⌘C` / `⌘V` / `⌘A` | Cut / copy / paste / select all |
 
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌘⌫` replaces the text view's delete-to-line-start: it trashes the note and shows a new empty note
 - In the switcher's fields `⌘⌫` and `⌘Z` edit the field, never the note
+
+## Action menu
+
+A pop-up menu of the panel's actions, so they can be found without knowing the shortcuts (D49).
+
+- Opened by `⌘K` or by clicking the "…" button at the trailing edge of the panel's title bar. The button uses the `ellipsis.circle` symbol, follows the appearance, and has the accessibility label "Actions". The menu opens below the button in both cases
+- Items, in order:
+
+  | Item | Shortcut shown |
+  |---|---|
+  | New Note | `⌘N` |
+  | Open Note… | `⌘P` |
+  | — | |
+  | Move to Trash | `⌘⌫` |
+  | — | |
+  | Settings… | `⌘,` |
+  | Hide Panel | `⌘W` |
+
+- Choosing an item does exactly what its shortcut does, with the same rules (`⌘⌫`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
+- Move to Trash acts on the note in the editor, never on the switcher's selection
+- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does
+- Disabled items:
+  - New Note, Open Note… and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - Move to Trash while the open note is a new note without text and without a file (there is nothing to trash)
+- `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
+- `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
+- The panel hiding (the global hotkey, `eminor panel hide`) closes the menu first
+- The menu is part of the app, so opening it does not count as losing focus for `hideOnDeactivate`
 
 ## Menu bar
 
