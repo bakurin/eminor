@@ -126,7 +126,7 @@ Recorded rather than worked around:
 - When `config.json` is invalid, unreadable or has a newer `version`, a yellow banner at the top of every tab explains the problem, with "Open config file", and the controls are disabled (launch at login, "Show in Finder" and "Open config file" stay enabled)
 - "Open config file" on a missing file creates it with `{"version": 1}` first (a deliberate user action, so writing is allowed), then opens it
 - Launch at login: when macOS reports that approval is needed, or registering fails, a caption under the checkbox explains it, with a button that opens Login Items in System Settings
-- Installing the command-line tool is not part of this window; it is planned for the menu bar menu (Tools submenu) in a later slice
+- Installing the command-line tool is not part of this window; it lives in the menu bar menu (Tools ▸ Install Command-Line Tool…, see `cli.md` "Installation")
 - Values changed from outside (CLI, editor) update in the open window immediately
 - The app is activated while the window is open so it can take keyboard focus. It stays an accessory app throughout: no Dock icon, not in `⌘⇥`. Closing the window returns to the app you came from; a visible panel becomes key again
 - Changes are saved as soon as they are made; there is no Apply button

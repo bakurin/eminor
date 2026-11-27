@@ -228,7 +228,8 @@ JSON output:
 
 `panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`.
 
-- The CLI connects first and launches second. When the socket is not reachable on the default path, it launches the app (`open -b app.eminor.EMinor`), sends a `ping` every 100 ms, up to 30 tries, until the app answers, and then sends the request once. Any reply to the `ping`, including an error reply, counts as an answer; a `ping` that is not reachable yet, times out or loses its connection is tried again. If the app never answers, the CLI fails with exit code 3 without sending the request
+- The CLI connects first and launches second. When the socket is not reachable on the default path, it launches the app, sends a `ping` every 100 ms, up to 30 tries, until the app answers, and then sends the request once. Any reply to the `ping`, including an error reply, counts as an answer; a `ping` that is not reachable yet, times out or loses its connection is tried again. If the app never answers, the CLI fails with exit code 3 without sending the request
+- The launch opens the app bundle the CLI runs from when its real path (symbolic links resolved) ends in `<name>.app/Contents/Helpers/eminor`, so a linked CLI and the app it starts are the same build (D48). Any other CLI (`swift run`, `make cli`) runs `open -b app.eminor.EMinor`
 - With `--socket` or `EMINOR_SOCKET` set, an unreachable socket fails with exit code 3 at once: the app always listens on the default path, so launching it would not help
 - `panel hide` never launches the app: when the app is not running, it succeeds, because no panel is shown
 - A request that timed out is not resent, and the error says the command may still have taken effect
@@ -316,6 +317,12 @@ Times in text output are local: `yyyy-MM-dd HH:mm` in the current time zone, Gre
 
 ## Installation
 
-The binary ships inside `EMinor.app/Contents/MacOS/eminor`. The app's menu item "Install Command-Line Tool…" creates a symlink at `~/.local/bin/eminor`.
+The binary ships inside `EMinor.app/Contents/Helpers/eminor` (D48). The menu item "Tools ▸ Install Command-Line Tool…" links it at `~/.local/bin/eminor`, creating `~/.local/bin` when missing.
+
+- A link that already points at this app's binary (compared after resolving symbolic links, so a copy reached through a linked folder counts) is left alone and reported as installed
+- A link into any app bundle's `Contents/Helpers/eminor` (an older build, a moved or duplicated app, dangling or not) is replaced without asking
+- Any other file or link at the path (for example a copied release binary) is replaced only after the user confirms; a directory is never replaced
+- `~/.local/bin` does not have to be on `PATH`; the app does not detect this and never edits shell profiles. The success message says how to add it
+- Uninstall by removing the link: `rm ~/.local/bin/eminor`
 
 Shell completion scripts are generated with `eminor --generate-completion-script <shell>` (`zsh`, `bash` or `fish`).

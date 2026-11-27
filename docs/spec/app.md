@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window and live config reload.
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window, live config reload and command-line tool installation.
 
 ## App type
 
@@ -66,6 +66,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - Five most recently updated notes, from the index
 - Open Notes Folder in Finder
 - Settings… (`⌘,`)
+- Tools ▸ Install Command-Line Tool… (links the bundled `eminor` at `~/.local/bin`, `cli.md` "Installation")
 - A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start
 - Quit
 
