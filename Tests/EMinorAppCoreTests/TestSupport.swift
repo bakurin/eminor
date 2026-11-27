@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Carbon.HIToolbox
     import Dispatch
     import EMinorAppCore
     import EMinorCore
@@ -16,7 +17,22 @@
             keyCodes[character]
         }
 
+        func character(forKeyCode keyCode: UInt32) -> Character? {
+            keyCodes.first { $0.value == keyCode }?.key
+        }
+
         static let empty = FakeKeyboardLayout(keyCodes: [:])
+
+        static let qwertz = FakeKeyboardLayout(keyCodes: ["z": UInt32(kVK_ANSI_Y), "y": UInt32(kVK_ANSI_Z)])
+
+        // Letters moved, digits need Shift, `,` on the M key and `m` on the semicolon key
+        static let azerty = FakeKeyboardLayout(keyCodes: [
+            "a": UInt32(kVK_ANSI_Q), "q": UInt32(kVK_ANSI_A), "z": UInt32(kVK_ANSI_W), "w": UInt32(kVK_ANSI_Z),
+            "m": UInt32(kVK_ANSI_Semicolon), ",": UInt32(kVK_ANSI_M),
+            "&": UInt32(kVK_ANSI_1), "é": UInt32(kVK_ANSI_2), "\"": UInt32(kVK_ANSI_3), "'": UInt32(kVK_ANSI_4),
+            "(": UInt32(kVK_ANSI_5), "§": UInt32(kVK_ANSI_6), "è": UInt32(kVK_ANSI_7), "!": UInt32(kVK_ANSI_8),
+            "ç": UInt32(kVK_ANSI_9), "à": UInt32(kVK_ANSI_0),
+        ])
     }
 
     @MainActor
