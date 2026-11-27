@@ -298,4 +298,38 @@
             await session.setNotesFolder(store, folderKey: Self.folderKey)
         }
     }
+
+    @MainActor
+    final class FakeLoginItemService: LoginItemService {
+        struct Failure: Error {}
+
+        var status: LoginItemStatus
+        var registerError: (any Error)?
+        var unregisterError: (any Error)?
+        private(set) var registerCount = 0
+        private(set) var unregisterCount = 0
+        private(set) var openSystemSettingsCount = 0
+        // The status after a successful register, as the system decides it
+        var statusAfterRegister: LoginItemStatus = .enabled
+
+        init(status: LoginItemStatus = .disabled) {
+            self.status = status
+        }
+
+        func register() throws {
+            registerCount += 1
+            if let registerError { throw registerError }
+            status = statusAfterRegister
+        }
+
+        func unregister() throws {
+            unregisterCount += 1
+            if let unregisterError { throw unregisterError }
+            status = .disabled
+        }
+
+        func openSystemSettings() {
+            openSystemSettingsCount += 1
+        }
+    }
 #endif
