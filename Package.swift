@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "EMinorCore", targets: ["EMinorCore"]),
         .library(name: "EMinorCoreApple", targets: ["EMinorCoreApple"]),
         .library(name: "EMinorAppCore", targets: ["EMinorAppCore"]),
+        .library(name: "EMinorCLIKit", targets: ["EMinorCLIKit"]),
         .executable(name: "eminor", targets: ["eminor"]),
     ],
     dependencies: [

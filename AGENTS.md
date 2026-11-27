@@ -25,7 +25,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 | Display name           | E Minor                                                                                                                                   |
 | App bundle / bundle ID | `EMinor.app` / `app.eminor.EMinor`                                                                                                        |
 | CLI                    | `eminor`                                                                                                                                  |
-| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore`, `EMinorCLIKit`, `eminor` (executable), `EMinor` (app), `EMinorTestSupport` (test helpers, not a product) |
+| Swift modules          | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore`, `EMinorCLIKit` (also a library product, linked by the Xcode tool target), `eminor` (executable), `EMinorCLITool` (Xcode command-line tool target that builds `eminor` for `EMinor.app/Contents/Helpers`), `EMinor` (app), `EMinorTestSupport` (test helpers, not a product) |
 | Config                 | `~/.config/eminor/config.json`                                                                                                            |
 | Socket                 | `~/Library/Application Support/EMinor/eminor.sock`                                                                                        |
 | Env overrides          | `EMINOR_DIR`, `EMINOR_SOCKET` (CLI only)                                                                                                  |
@@ -130,6 +130,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Target macOS 26+, Swift 6 language mode with strict concurrency
 - Swift package (`Package.swift`): `swift build`, `swift test`; `swift run eminor …` runs the CLI
 - App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
+- `make app` also builds the bundled CLI (`EMinorCLITool`, copied and signed into `EMinor.app/Contents/Helpers/eminor`); shared build settings live in the project-level `settings.base` of `project.yml` (D48)
 - `make project` copies `Package.resolved` into the generated Xcode project so `xcodebuild` builds against the same dependency versions (D42)
 - Local signing only, no paid developer account
 - Every target in `Package.swift` sets `.treatAllWarnings(as: .error)`; any compiler warning fails the build
