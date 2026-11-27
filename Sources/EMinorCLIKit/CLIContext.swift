@@ -87,7 +87,9 @@ public struct CLIContext: Sendable {
             makeRandom: { SystemRandomNumberGenerator() },
             fileAccess: fileAccess,
             terminalColumns: nil,
-            launchApp: { try await AppLauncher.launchInstalledApp() },
+            launchApp: {
+                try await AppLauncher.launch(AppLauncher.launchTarget(executableURL: Bundle.main.executableURL))
+            },
             pauseBeforeRetry: {
                 // A cancelled pause only shortens the wait; the caller's next request reports the outcome
                 try? await Task.sleep(for: .milliseconds(100))
