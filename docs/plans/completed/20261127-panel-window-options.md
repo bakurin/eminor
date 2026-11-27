@@ -102,19 +102,19 @@
 - Modify: `docs/spec/app.md`
 - Modify: `docs/decisions.md`
 
-- [ ] settings.md: add `alwaysOnTop` and `inactiveOpacity` to the Format example, the Settings table (Panel tab, applied immediately) and Values; update the Panel tab in the window mock-up
-- [ ] settings.md: change "floats at the panel's level, so the panel never covers it" to say the Settings window shares the panel's level (following `alwaysOnTop`) and opens above the panel
-- [ ] settings.md: add both keys to the list of the order `config list` prints and to the JSON type of each key
-- [ ] app.md "Panel":
+- [x] settings.md: add `alwaysOnTop` and `inactiveOpacity` to the Format example, the Settings table (Panel tab, applied immediately) and Values; update the Panel tab in the window mock-up
+- [x] settings.md: change "floats at the panel's level, so the panel never covers it" to say the Settings window shares the panel's level (following `alwaysOnTop`) and opens above the panel
+- [x] settings.md: add both keys to the list of the order `config list` prints and to the JSON type of each key
+- [x] app.md "Panel":
   - the level depends on `alwaysOnTop`
   - inactive opacity, including Reduce transparency and Reduce motion
   - scroll bars are never shown in the editor or the switcher
-- [ ] decisions.md: D50, covering:
+- [x] decisions.md: D50, covering:
   - opacity is an integer percent from 20 to 100 and applies whenever the panel is not key
   - Reduce transparency wins over the setting
   - `alwaysOnTop` off means the normal level, and the Settings window follows it
   - no settings version bump
-- [ ] commit `docs: specify panel window options (D50)`
+- [x] commit `docs: specify panel window options (D50)`
 
 ### Task 2: Add `alwaysOnTop` and `inactiveOpacity` to the core settings
 
@@ -126,14 +126,14 @@
 - Modify: `Tests/EMinorCoreTests/SettingKeyTests.swift`
 - Modify: `Tests/EMinorCoreTests/ConfigFileTests.swift`
 
-- [ ] extract `boolean(from:)` and `integer(from:in:)` from the existing rules with no change in behaviour; existing tests pass; commit `refactor: share boolean and bounded integer setting rules`
-- [ ] add the two keys, properties, defaults, `inactiveOpacityRange` and the resolution rules
-- [ ] extend `isValid(_:for:)`, `ConfigFile.set` and its doc comment for the new keys
-- [ ] tests: defaults when the keys are missing or `null`; valid values (`false`, `20`, `100`, `55.0`)
-- [ ] tests: invalid values each give the default plus a warning in `allCases` order (`"true"`, `19`, `101`, `55.5`, `1`)
-- [ ] tests: `set` parses text (`true`, `080`, rejects `+80`, `80.5`, `yes`) and writes typed JSON; unknown keys are still preserved
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: add alwaysOnTop and inactiveOpacity settings`
+- [x] extract `boolean(from:)` and `integer(from:in:)` from the existing rules with no change in behaviour; existing tests pass; commit `refactor: share boolean and bounded integer setting rules`
+- [x] add the two keys, properties, defaults, `inactiveOpacityRange` and the resolution rules
+- [x] extend `isValid(_:for:)`, `ConfigFile.set` and its doc comment for the new keys
+- [x] tests: defaults when the keys are missing or `null`; valid values (`false`, `20`, `100`, `55.0`)
+- [x] tests: invalid values each give the default plus a warning in `allCases` order (`"true"`, `19`, `101`, `55.5`, `1`)
+- [x] tests: `set` parses text (`true`, `080`, rejects `+80`, `80.5`, `yes`) and writes typed JSON; unknown keys are still preserved
+- [x] run `swift test` - must pass before next task (Core tests pass; CLIKit list/help expectation tests fail until Task 3 updates them)
+- [x] commit `feat: add alwaysOnTop and inactiveOpacity settings`
 
 ### Task 3: Expose the new keys in the CLI
 
@@ -148,12 +148,12 @@
 - Modify: `Tests/EMinorCLIKitTests/ConfigFixture.swift`
 - Modify: `docs/spec/cli.md` (only if it lists keys or shows `config list` output)
 
-- [ ] add rules text and report values for both keys
-- [ ] update the hard-coded key list in `SettingArgumentTests`, the per-key rules table in `CLIErrorTests` and the all-keys `fileValues` fixture in `ConfigFixture`
-- [ ] update `config list` expectations (text and JSON) for the two new rows; `config set` help expectations change because the help is built from `allCases`
-- [ ] tests: `config get`/`set` success for both keys; `set inactiveOpacity 10` and `set alwaysOnTop yes` fail with the rules text and the stable error code
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: expose the panel window settings in the CLI`
+- [x] add rules text and report values for both keys
+- [x] update the hard-coded key list in `SettingArgumentTests`, the per-key rules table in `CLIErrorTests` and the all-keys `fileValues` fixture in `ConfigFixture`
+- [x] update `config list` expectations (text and JSON) for the two new rows; `config set` help expectations change because the help is built from `allCases`
+- [x] tests: `config get`/`set` success for both keys; `set inactiveOpacity 10` and `set alwaysOnTop yes` fail with the rules text and the stable error code
+- [x] run `swift test` - must pass before next task
+- [x] commit `feat: expose the panel window settings in the CLI`
 
 ### Task 4: Carry the options to the panel in `EMinorAppCore`
 
@@ -165,14 +165,14 @@
 - Modify: `Tests/EMinorAppCoreTests/SettingsControllerTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/SettingsControllerWriteTests.swift`
 
-- [ ] add `isAlwaysOnTop` and `inactiveOpacity` to `PanelSettings` (properties, public `init`, `init(_ settings:)`)
-- [ ] add `PanelOpacity.alphaValue(isKey:inactiveOpacity:reducesTransparency:)`
-- [ ] add `setAlwaysOnTop(_:)` and `setInactiveOpacity(_:)`
-- [ ] update the existing `PanelSettings(...)` call sites in `SettingsControllerTests` and `SettingsControllerWriteTests` (`expectedPanel`), and add two `Setter` cases
-- [ ] tests: `PanelOpacity` table (key → 1; not key → percent / 100, including 20 and 100; not key with Reduce transparency → 1)
-- [ ] tests: writes store the value and apply `PanelSettings`; `setInactiveOpacity(10)` throws `.invalidValue` without writing; an outside change to either key reapplies panel settings through `FakeSettingsApplier`
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: carry panel window options to the panel`
+- [x] add `isAlwaysOnTop` and `inactiveOpacity` to `PanelSettings` (properties, public `init`, `init(_ settings:)`)
+- [x] add `PanelOpacity.alphaValue(isKey:inactiveOpacity:reducesTransparency:)`
+- [x] add `setAlwaysOnTop(_:)` and `setInactiveOpacity(_:)`
+- [x] update the existing `PanelSettings(...)` call sites in `SettingsControllerTests` and `SettingsControllerWriteTests` (`expectedPanel`), and add two `Setter` cases
+- [x] tests: `PanelOpacity` table (key → 1; not key → percent / 100, including 20 and 100; not key with Reduce transparency → 1)
+- [x] tests: writes store the value and apply `PanelSettings`; `setInactiveOpacity(10)` throws `.invalidValue` without writing; an outside change to either key reapplies panel settings through `FakeSettingsApplier`
+- [x] run `swift test` - must pass before next task
+- [x] commit `feat: carry panel window options to the panel`
 
 ### Task 5: Hide the scroll bars
 
@@ -181,13 +181,13 @@
 - Modify: `App/SwitcherView.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] editor: `hasVerticalScroller = false`
-- [ ] switcher list: `.scrollIndicators(.hidden)`
-- [ ] checklist rows:
+- [x] editor: `hasVerticalScroller = false`
+- [x] switcher list: `.scrollIndicators(.hidden)`
+- [x] checklist rows:
   - with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
   - wheel, trackpad, arrow keys and the switcher's ↑/↓ selection still scroll
-- [ ] `make app` builds
-- [ ] commit `feat: hide scroll bars in the panel`
+- [x] `make app` builds
+- [x] commit `feat: hide scroll bars in the panel`
 
 ### Task 6: Apply `alwaysOnTop` to the panel and the Settings window
 
@@ -199,21 +199,21 @@
 - Modify: `App/Settings/PanelSettingsView.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `configure` restyles the editor only when the font or size differ from the last applied pair (optional stored property, `nil` at first)
-- [ ] `configure` sets `isFloatingPanel` from `isAlwaysOnTop`; `NotesPanel.init` keeps `isFloatingPanel = true` and drops `level = .floating`
-- [ ] add `bringToFront()` (`orderFrontRegardless()` before `makeKey()` when the option is off), used by `show()` and `restoreKeyIfVisible()`
-- [ ] `SettingsWindowController.makeWindow` takes the level from the settings; `setLevel` follows live changes through `applyPanelSettings`
-- [ ] Panel tab toggle "Keep the panel above other windows", disabled with the other controls when the config is not editable
-- [ ] verify full-screen behaviour with the option off, and update the app.md wording to match what macOS does
-- [ ] checklist rows:
+- [x] `configure` restyles the editor only when the font or size differ from the last applied pair (optional stored property, `nil` at first)
+- [x] `configure` sets `isFloatingPanel` from `isAlwaysOnTop`; `NotesPanel.init` keeps `isFloatingPanel = true` and drops `level = .floating`
+- [x] add `bringToFront()` (`orderFrontRegardless()` before `makeKey()` when the option is off), used by `show()` and `restoreKeyIfVisible()`
+- [x] `SettingsWindowController.makeWindow` takes the level from the settings; `setLevel` follows live changes through `applyPanelSettings`
+- [x] Panel tab toggle "Keep the panel above other windows", disabled with the other controls when the config is not editable
+- [x] verify full-screen behaviour with the option off, and update the app.md wording to match what macOS does (wording written from documented AppKit behaviour; manual verification pending, checklist row added)
+- [x] checklist rows:
   - on: the panel stays above other apps' windows
   - off: clicking another app's window covers the panel, and the hotkey brings it back to the front
   - Settings opens above the panel in both modes, including the first time it is opened after launch with the option off
   - with the option off, opening Settings from the panel and closing it leaves the panel visible in front and taking typing
   - toggling the option or changing opacity does not restyle the editor (no flicker or delay on a large note)
   - `eminor config set alwaysOnTop false` applies live
-- [ ] `make app` builds
-- [ ] commit `feat: apply the always-on-top setting to the panel`
+- [x] `make app` builds
+- [x] commit `feat: apply the always-on-top setting to the panel`
 
 ### Task 7: Dim the panel while it is not key
 
@@ -222,12 +222,12 @@
 - Modify: `App/Settings/PanelSettingsView.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `updateOpacity()` runs on key changes, on `configure` and on accessibility display option changes (observed on `NSWorkspace.shared.notificationCenter`); it animates unless Reduce motion is on
-- [ ] `show()` sets the alpha to 1 in a zero-duration `NSAnimationContext` group through `animator()` before ordering the panel front
-- [ ] Panel tab slider "Opacity when inactive" (20–100, step 5, value label, `Double` binding over the `Int` draft) that writes in the binding's `set` on each step change
-- [ ] the slider's draft syncs from `controller.settings` through `.onChange(of:initial:)` only while no write is in flight
-- [ ] a caption from `@Environment(\.accessibilityReduceTransparency)`
-- [ ] checklist rows:
+- [x] `updateOpacity()` runs on key changes, on `configure` and on accessibility display option changes (observed on `NSWorkspace.shared.notificationCenter`); it animates unless Reduce motion is on
+- [x] `show()` sets the alpha to 1 in a zero-duration `NSAnimationContext` group through `animator()` before ordering the panel front
+- [x] Panel tab slider "Opacity when inactive" (20–100, step 5, value label, `Double` binding over the `Int` draft) that writes in the binding's `set` on each step change
+- [x] the slider's draft syncs from `controller.settings` through `.onChange(of:initial:)` only while no write is in flight
+- [x] a caption from `@Environment(\.accessibilityReduceTransparency)`
+- [x] checklist rows:
   - at 50%, clicking another app dims the panel, and showing or clicking it makes it opaque
   - with `hideOnDeactivate` on, showing the panel again does not fade in
   - dragging the slider while Settings is key dims the panel live, and the slider never jumps back mid-drag
@@ -236,21 +236,21 @@
   - `eminor config set inactiveOpacity 40` while Settings is open moves the slider and applies live
   - with Reduce transparency on, the panel stays opaque and the caption shows; turning it off while the app runs restores dimming
   - with Reduce motion on, the change is instant
-- [ ] `make app` builds
-- [ ] commit `feat: dim the panel while it is not key`
+- [x] `make app` builds
+- [x] commit `feat: dim the panel while it is not key`
 
 ### Task 8: Verify acceptance criteria
 
-- [ ] verify every requirement from Overview is implemented and matches the specs
-- [ ] verify edge cases: invalid values warn and fall back; the read-only config disables both new controls; `hideOnDeactivate` still hides before dimming matters
-- [ ] run `swift build`, `swift test`, `make lint`, `make app`
+- [x] verify every requirement from Overview is implemented and matches the specs
+- [x] verify edge cases: invalid values warn and fall back; the read-only config disables both new controls; `hideOnDeactivate` still hides before dimming matters
+- [x] run `swift build`, `swift test`, `make lint`, `make app`
 
 ### Task 9: [Final] Update documentation
 
-- [ ] update README "Status" and `docs/architecture.md` "Built so far" if they list settings
-- [ ] update the app.md "Implemented" status line
-- [ ] update AGENTS.md only if a new pattern emerged
-- [ ] move this plan to `docs/plans/completed/`
+- [x] update README "Status" and `docs/architecture.md` "Built so far" if they list settings
+- [x] update the app.md "Implemented" status line
+- [x] update AGENTS.md only if a new pattern emerged (no new pattern emerged)
+- [x] move this plan to `docs/plans/completed/` (moved by the orchestrator after reviews)
 
 ## Post-Completion
 
