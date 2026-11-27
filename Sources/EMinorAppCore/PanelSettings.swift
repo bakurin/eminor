@@ -7,12 +7,23 @@
         public let editorFont: EditorFont
         public let fontSize: Int
         public let hidesOnDeactivate: Bool
+        public let isAlwaysOnTop: Bool
+        public let inactiveOpacity: Int
 
-        public init(appearance: Appearance, editorFont: EditorFont, fontSize: Int, hidesOnDeactivate: Bool) {
+        public init(
+            appearance: Appearance,
+            editorFont: EditorFont,
+            fontSize: Int,
+            hidesOnDeactivate: Bool,
+            isAlwaysOnTop: Bool,
+            inactiveOpacity: Int
+        ) {
             self.appearance = appearance
             self.editorFont = editorFont
             self.fontSize = fontSize
             self.hidesOnDeactivate = hidesOnDeactivate
+            self.isAlwaysOnTop = isAlwaysOnTop
+            self.inactiveOpacity = inactiveOpacity
         }
 
         init(_ settings: UserSettings) {
@@ -20,7 +31,9 @@
                 appearance: settings.appearance,
                 editorFont: settings.editorFont,
                 fontSize: settings.fontSize,
-                hidesOnDeactivate: settings.hidesOnDeactivate
+                hidesOnDeactivate: settings.hidesOnDeactivate,
+                isAlwaysOnTop: settings.isAlwaysOnTop,
+                inactiveOpacity: settings.inactiveOpacity
             )
         }
     }

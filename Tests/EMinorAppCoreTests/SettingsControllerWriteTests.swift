@@ -53,7 +53,7 @@
         }
 
         private enum Setter: CaseIterable, CustomTestStringConvertible {
-            case appearance, editorFont, fontSize, hidesOnDeactivate
+            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, inactiveOpacity
 
             var testDescription: String { String(describing: self) }
 
@@ -67,6 +67,10 @@
                     try await controller.setFontSize(20)
                 case .hidesOnDeactivate:
                     try await controller.setHidesOnDeactivate(true)
+                case .alwaysOnTop:
+                    try await controller.setAlwaysOnTop(false)
+                case .inactiveOpacity:
+                    try await controller.setInactiveOpacity(60)
                 }
             }
 
@@ -76,6 +80,8 @@
                 case .editorFont: "editorFont"
                 case .fontSize: "fontSize"
                 case .hidesOnDeactivate: "hideOnDeactivate"
+                case .alwaysOnTop: "alwaysOnTop"
+                case .inactiveOpacity: "inactiveOpacity"
                 }
             }
 
@@ -85,6 +91,8 @@
                 case .editorFont: "\"proportional\""
                 case .fontSize: "20"
                 case .hidesOnDeactivate: "true"
+                case .alwaysOnTop: "false"
+                case .inactiveOpacity: "60"
                 }
             }
 
@@ -93,12 +101,26 @@
                     appearance: self == .appearance ? .dark : .system,
                     editorFont: self == .editorFont ? .proportional : .monospaced,
                     fontSize: self == .fontSize ? 20 : 14,
-                    hidesOnDeactivate: self == .hidesOnDeactivate
+                    hidesOnDeactivate: self == .hidesOnDeactivate,
+                    isAlwaysOnTop: self != .alwaysOnTop,
+                    inactiveOpacity: self == .inactiveOpacity ? 60 : 100
                 )
             }
         }
 
         // MARK: Values
+
+        @Test
+        private func turningAlwaysOnTopBackOnWritesTrue() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1, \"alwaysOnTop\": false}")
+                try await fixture.controller.setAlwaysOnTop(true)
+                let text = String(decoding: try fixture.contents(), as: UTF8.self)
+                #expect(text.contains("\"alwaysOnTop\" : true"))
+                #expect(fixture.controller.settings.isAlwaysOnTop)
+            }
+        }
 
         @Test(arguments: Setter.allCases)
         private func eachSetterWritesTheCanonicalValueAndAppliesItOnce(setter: Setter) async throws {
@@ -166,6 +188,29 @@
                 }
                 expectSameBytes(String(decoding: try fixture.contents(), as: UTF8.self), "{\"version\": 1}")
                 #expect(fixture.applier.calls.isEmpty)
+            }
+        }
+
+        @Test(arguments: [10, 19, 101, 0, -1])
+        func anOutOfRangeInactiveOpacityIsInvalid(inactiveOpacity: Int) async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1}")
+                await #expect(throws: SettingsChangeError.invalidValue) {
+                    try await fixture.controller.setInactiveOpacity(inactiveOpacity)
+                }
+                expectSameBytes(String(decoding: try fixture.contents(), as: UTF8.self), "{\"version\": 1}")
+                #expect(fixture.applier.calls.isEmpty)
+            }
+        }
+
+        @Test(arguments: [20, 100])
+        func theInactiveOpacityBoundsAreAccepted(inactiveOpacity: Int) async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1}")
+                try await fixture.controller.setInactiveOpacity(inactiveOpacity)
+                #expect(fixture.controller.settings.inactiveOpacity == inactiveOpacity)
             }
         }
 

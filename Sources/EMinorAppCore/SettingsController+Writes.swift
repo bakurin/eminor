@@ -26,6 +26,22 @@
             try await write(.hideOnDeactivate, hidesOnDeactivate ? "true" : "false")
         }
 
+        /// Stores whether the panel floats above other windows and applies it.
+        public func setAlwaysOnTop(_ isAlwaysOnTop: Bool) async throws(SettingsChangeError) {
+            try await write(.alwaysOnTop, isAlwaysOnTop ? "true" : "false")
+        }
+
+        /// Stores the panel opacity while it is not the key window and applies it.
+        ///
+        /// - Throws: ``SettingsChangeError/invalidValue`` when `inactiveOpacity` is outside ``UserSettings/inactiveOpacityRange``.
+        public func setInactiveOpacity(_ inactiveOpacity: Int) async throws(SettingsChangeError) {
+            try await write(
+                .inactiveOpacity,
+                String(inactiveOpacity),
+                isValid: UserSettings.inactiveOpacityRange.contains(inactiveOpacity)
+            )
+        }
+
         private func write(
             _ key: SettingKey,
             _ text: String,

@@ -54,14 +54,18 @@
             appearance: Appearance = .system,
             editorFont: EditorFont = .monospaced,
             fontSize: Int = 14,
-            hidesOnDeactivate: Bool = false
+            hidesOnDeactivate: Bool = false,
+            isAlwaysOnTop: Bool = true,
+            inactiveOpacity: Int = 100
         ) -> FakeSettingsApplier.Call {
             .panel(
                 PanelSettings(
                     appearance: appearance,
                     editorFont: editorFont,
                     fontSize: fontSize,
-                    hidesOnDeactivate: hidesOnDeactivate
+                    hidesOnDeactivate: hidesOnDeactivate,
+                    isAlwaysOnTop: isAlwaysOnTop,
+                    inactiveOpacity: inactiveOpacity
                 )
             )
         }
@@ -272,7 +276,9 @@
                         appearance: .dark,
                         editorFont: .monospaced,
                         fontSize: 14,
-                        hidesOnDeactivate: false
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        inactiveOpacity: 100
                     )
                 )
             ),
@@ -283,7 +289,9 @@
                         appearance: .system,
                         editorFont: .monospaced,
                         fontSize: 22,
-                        hidesOnDeactivate: false
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        inactiveOpacity: 100
                     )
                 )
             ),
@@ -294,7 +302,35 @@
                         appearance: .system,
                         editorFont: .monospaced,
                         fontSize: 14,
-                        hidesOnDeactivate: true
+                        hidesOnDeactivate: true,
+                        isAlwaysOnTop: true,
+                        inactiveOpacity: 100
+                    )
+                )
+            ),
+            (
+                "\"alwaysOnTop\": false",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        editorFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: false,
+                        inactiveOpacity: 100
+                    )
+                )
+            ),
+            (
+                "\"inactiveOpacity\": 60",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        editorFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        inactiveOpacity: 60
                     )
                 )
             ),
@@ -305,7 +341,9 @@
                         appearance: .system,
                         editorFont: .proportional,
                         fontSize: 14,
-                        hidesOnDeactivate: false
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        inactiveOpacity: 100
                     )
                 )
             ),
