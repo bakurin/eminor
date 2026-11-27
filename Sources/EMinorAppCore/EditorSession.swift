@@ -52,6 +52,14 @@
                 editVersion != savedVersion
             }
 
+            var hasFile: Bool {
+                loaded != nil && !isDeletedElsewhere
+            }
+
+            var hasText: Bool {
+                !text.allSatisfy(\.isWhitespace)
+            }
+
             static var empty: OpenNote {
                 OpenNote(loaded: nil, isCreatedInSession: true, text: "")
             }
@@ -250,6 +258,15 @@
         public func saveNow() async -> Bool {
             cancelAutosave()
             return await enqueue { await self.saveUntilClean() }.value
+        }
+
+        /// Whether `trashCurrent()` has something to move to the trash: a note with a file, or one whose text is not
+        /// empty or whitespace only. `false` while the editor shows a message instead of a note.
+        public var canTrashCurrent: Bool {
+            guard store != nil, let note else {
+                return false
+            }
+            return note.hasFile || note.hasText
         }
 
         /// Saves the open note, moves its file to the trash and shows a new empty note. A note without a file and
@@ -614,9 +631,7 @@
             if current.isDeletedElsewhere {
                 return await trashDeletedNote(in: store)
             }
-            let hasFile = current.loaded != nil
-            let hasUnsavedText = current.loaded == nil && !current.text.allSatisfy(\.isWhitespace)
-            if hasFile || hasUnsavedText {
+            if current.hasFile || current.hasText {
                 guard await saveUntilClean() else {
                     if note?.isDeletedElsewhere == true {
                         return await trashDeletedNote(in: store)
@@ -643,7 +658,7 @@
             guard let current = note, current.isDeletedElsewhere else {
                 return false
             }
-            if !current.text.allSatisfy(\.isWhitespace) {
+            if current.hasText {
                 do throws(StoreError) {
                     let created = try await store.create(body: current.text)
                     _ = try await store.trash(created.path)

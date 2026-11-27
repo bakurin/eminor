@@ -275,6 +275,19 @@
             }
         }
 
+        @Test(arguments: [("# Acme\nprecious\n", true), (" \n", false)])
+        func canTrashCurrentOfADeletedNoteDependsOnItsText(text: String, expected: Bool) async throws {
+            try await withTemporaryRoot { root in
+                let fixture = try await openAcme(in: root)
+                fixture.session.edit(text, revision: fixture.session.reloadRevision)
+                try FileManager.default.removeItem(at: root.appending(path: "acme.md", directoryHint: .notDirectory))
+                await fixture.session.panelDidShow()
+                #expect(fixture.session.banner == .deletedElsewhere)
+
+                #expect(fixture.session.canTrashCurrent == expected)
+            }
+        }
+
         enum Leave: CaseIterable {
             case openOther
             case newNote

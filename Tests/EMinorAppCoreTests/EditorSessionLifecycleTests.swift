@@ -86,6 +86,21 @@
             }
         }
 
+        @Test func trashCurrentOnALoadedNoteEditedToWhitespaceMovesTheFileToTheTrash() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", Self.existing, in: root, modified: Date(timeIntervalSince1970: 1_000))
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("acme.md"))
+                fixture.session.edit(" \n", revision: fixture.session.reloadRevision)
+
+                #expect(await fixture.session.trashCurrent())
+
+                #expect(!noteFileExists("acme.md", in: root))
+                #expect(noteFileExists(".trash/acme.md", in: root))
+                #expect(fixture.session.content == .note(text: "", isDirty: false))
+            }
+        }
+
         @Test func trashCurrentOnAnUnsavedNewNoteWithTextKeepsTheTextInTheTrash() async throws {
             try await withTemporaryRoot { root in
                 let fixture = await SessionFixture(root: root)
@@ -110,6 +125,87 @@
                 let entries = try FileManager.default.contentsOfDirectory(atPath: root.path)
                 #expect(entries.isEmpty)
                 #expect(fixture.session.content == .note(text: "", isDirty: false))
+            }
+        }
+
+        enum TrashableState: CaseIterable {
+            case newEmpty
+            case newWhitespace
+            case newWithText
+            case loaded
+            case loadedThenEmptied
+            case loadedThenWhitespace
+
+            var expected: Bool {
+                switch self {
+                case .newEmpty, .newWhitespace: false
+                case .newWithText, .loaded, .loadedThenEmptied, .loadedThenWhitespace: true
+                }
+            }
+        }
+
+        @Test(arguments: TrashableState.allCases)
+        func canTrashCurrentIsTrueOnlyWhenThereIsSomethingToTrash(state: TrashableState) async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", Self.existing, in: root, modified: Date(timeIntervalSince1970: 1_000))
+                let fixture = await SessionFixture(root: root)
+                let session = fixture.session
+                switch state {
+                case .newEmpty:
+                    break
+                case .newWhitespace:
+                    session.edit("  \n", revision: session.reloadRevision)
+                case .newWithText:
+                    session.edit("Scratch", revision: session.reloadRevision)
+                case .loaded:
+                    try await session.open(try NotePath("acme.md"))
+                case .loadedThenEmptied:
+                    try await session.open(try NotePath("acme.md"))
+                    session.edit("", revision: session.reloadRevision)
+                case .loadedThenWhitespace:
+                    try await session.open(try NotePath("acme.md"))
+                    session.edit(" \n", revision: session.reloadRevision)
+                }
+
+                #expect(session.canTrashCurrent == state.expected)
+            }
+        }
+
+        @Test func canTrashCurrentIsFalseAfterTrashingShowsTheNewEmptyNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", Self.existing, in: root, modified: Date(timeIntervalSince1970: 1_000))
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("acme.md"))
+                #expect(fixture.session.canTrashCurrent)
+
+                #expect(await fixture.session.trashCurrent())
+
+                #expect(!fixture.session.canTrashCurrent)
+            }
+        }
+
+        @Test func canTrashCurrentIsFalseWhileLoadingAndWithoutAFolder() async throws {
+            try await withTemporaryRoot { root in
+                let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+                #expect(session.content == .loading)
+                #expect(!session.canTrashCurrent)
+
+                await session.setNotesFolder(nil, folderKey: "")
+
+                #expect(session.content == .noFolder)
+                #expect(!session.canTrashCurrent)
+            }
+        }
+
+        @Test func canTrashCurrentIsFalseForANoteOverTheSizeLimit() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("big.md", String(repeating: "x", count: 200), in: root)
+                let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState(), maximumNoteSize: 100)
+                await session.setNotesFolder(makeStore(root: root), folderKey: "notes")
+
+                try await session.open(try NotePath("big.md"))
+
+                #expect(!session.canTrashCurrent)
             }
         }
 
