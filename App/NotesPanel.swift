@@ -1,4 +1,5 @@
 import AppKit
+import EMinorAppCore
 
 final class NotesPanel: NSPanel {
     static let defaultSize = NSSize(width: 480, height: 600)
@@ -28,13 +29,11 @@ final class NotesPanel: NSPanel {
         setFrameAutosaveName(Self.frameAutosaveName)
     }
 
-    var onNewNote: (@MainActor () -> Void)?
-    var onToggleSwitcher: (@MainActor () -> Void)?
+    var onAction: (@MainActor (PanelAction) -> Void)?
     // The switcher's shortcuts return whether the switcher consumed them; a closed switcher leaves them to the editor
     var onEditTags: (@MainActor () -> Bool)?
     var onCreateFromQuery: (@MainActor () -> Bool)?
     var onClose: (@MainActor () -> Void)?
-    var onOpenSettings: (@MainActor () -> Void)?
     // Returns whether the switcher consumed the key; a closed switcher leaves it to the focused view
     var onSwitcherKey: (@MainActor (SwitcherKey) -> Bool)?
 
@@ -64,15 +63,11 @@ final class NotesPanel: NSPanel {
         if key == Self.returnKey || key == Self.keypadEnterKey, !hasShift, let onCreateFromQuery, onCreateFromQuery() {
             return true
         }
+        if !hasShift, key.count == 1, let character = key.first, let action = PanelAction(commandKey: character) {
+            onAction?(action)
+            return true
+        }
         switch (key, hasShift) {
-        case ("n", false):
-            onNewNote?()
-        case ("p", false):
-            onToggleSwitcher?()
-        case ("w", false):
-            onClose?()
-        case (",", false):
-            onOpenSettings?()
         case ("c", false):
             return firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: self) ?? false
         case ("x", false):

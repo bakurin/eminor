@@ -1,0 +1,9 @@
+#if os(macOS)
+    /// A keyboard shortcut of a panel action.
+    public enum PanelShortcut: Equatable, Sendable {
+        /// ⌘ plus the typed character, matched layout-aware
+        case command(Character)
+        /// ⌘⌫
+        case commandDelete
+    }
+#endif

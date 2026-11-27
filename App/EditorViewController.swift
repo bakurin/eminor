@@ -25,6 +25,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     var revealNote: (@MainActor (NotePath) -> Void)?
     var chooseNotesFolder: (@MainActor () -> Void)?
     var requestHide: (@MainActor () -> Void)?
+    var requestTrash: (@MainActor () -> Void)?
     var canChooseNotesFolder = false {
         didSet { render() }
     }
@@ -132,9 +133,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             requestHide?()
             return true
         case #selector(NSResponder.deleteToBeginningOfLine(_:)):
-            Task { [session] in
-                await session.trashCurrent()
-            }
+            requestTrash?()
             return true
         default:
             return false

@@ -18,13 +18,13 @@ final class PanelController: PanelControlling {
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, switcher: switcher, editor: editor)
         panel.contentViewController = content
-        panel.onToggleSwitcher = { [weak self] in self?.toggleSwitcher() }
+        panel.onAction = { [weak self] action in self?.perform(action) }
         panel.onEditTags = { [weak self] in self?.editTags() ?? false }
         panel.onCreateFromQuery = { [weak self] in self?.createNoteFromQuery() ?? false }
-        panel.onNewNote = { [weak self] in self?.createNote() }
         panel.onClose = { [weak self] in self?.hide() }
         panel.onSwitcherKey = { [weak self] key in self?.handleSwitcherKey(key) ?? false }
         editor.requestHide = { [weak self] in self?.hide() }
+        editor.requestTrash = { [weak self] in self?.perform(.moveToTrash) }
         let center = NotificationCenter.default
         // Both notifications are posted on the main queue, so the main actor isolation assumed below holds
         observers = [
@@ -44,9 +44,21 @@ final class PanelController: PanelControlling {
         set { editor.revealNote = newValue }
     }
 
-    var onOpenSettings: (@MainActor () -> Void)? {
-        get { panel.onOpenSettings }
-        set { panel.onOpenSettings = newValue }
+    var onOpenSettings: (@MainActor () -> Void)?
+
+    func perform(_ action: PanelAction) {
+        switch action {
+        case .newNote:
+            createNote()
+        case .openNote:
+            toggleSwitcher()
+        case .moveToTrash:
+            trashCurrent()
+        case .openSettings:
+            onOpenSettings?()
+        case .hidePanel:
+            hide()
+        }
     }
 
     func restoreKeyIfVisible() {
@@ -162,6 +174,12 @@ final class PanelController: PanelControlling {
             }
         }
         return true
+    }
+
+    private func trashCurrent() {
+        Task { [session] in
+            await session.trashCurrent()
+        }
     }
 
     private func createNote() {
