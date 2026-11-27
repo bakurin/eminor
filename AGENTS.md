@@ -130,6 +130,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Target macOS 26+, Swift 6 language mode with strict concurrency
 - Swift package (`Package.swift`): `swift build`, `swift test`; `swift run eminor …` runs the CLI
 - App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
+- `make install` builds a Release app, quits the running instance through Apple Events (so it saves) and syncs the bundle into `INSTALL_DIR` (default `/Applications`)
 - `make app` also builds the bundled CLI (`EMinorCLITool`, copied and signed into `EMinor.app/Contents/Helpers/eminor`); shared build settings live in the project-level `settings.base` of `project.yml` (D48)
 - `make project` copies `Package.resolved` into the generated Xcode project so `xcodebuild` builds against the same dependency versions (D42)
 - Local signing only, no paid developer account

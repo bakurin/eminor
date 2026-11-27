@@ -1,14 +1,17 @@
 CONFIGURATION ?= Debug
 BUILD_DIR := build
-APP := $(BUILD_DIR)/Build/Products/$(CONFIGURATION)/EMinor.app
+APP = $(BUILD_DIR)/Build/Products/$(CONFIGURATION)/EMinor.app
+INSTALL_DIR ?= /Applications
+BUNDLE_ID := app.eminor.EMinor
 SOURCES := Sources Tests App
 
 .DEFAULT_GOAL := help
-.PHONY: help project app run cli test lint format check clean
+.PHONY: help project app run install cli test lint format check clean
 
 help:
 	@echo "make app      build EMinor.app ($(CONFIGURATION)) into $(APP)"
 	@echo "make run      build and open the app"
+	@echo "make install  build a Release app, quit the running one, install it into $(INSTALL_DIR) and open it"
 	@echo "make cli      build the release eminor binary into .build/release/eminor"
 	@echo "make test     run the Swift package tests"
 	@echo "make lint     check formatting"
@@ -16,7 +19,7 @@ help:
 	@echo "make check    lint, test and build the app"
 	@echo "make clean    remove build products and the generated Xcode project"
 	@echo
-	@echo "Set CONFIGURATION=Release for a release app build"
+	@echo "Set CONFIGURATION=Release for a release app build, INSTALL_DIR to install elsewhere"
 
 project:
 	xcodegen generate --quiet
@@ -29,6 +32,16 @@ app: project
 
 run: app
 	open $(APP)
+
+# Quit through Apple Events, not a signal, so the app saves the open note first
+install: CONFIGURATION = Release
+install: app
+	@osascript -e 'try' -e 'if application id "$(BUNDLE_ID)" is running then tell application id "$(BUNDLE_ID)" to quit' -e 'end try'
+	@for i in $$(seq 50); do pgrep -qx EMinor || exit 0; sleep 0.2; done; echo "EMinor did not quit; quit it from its menu and retry" >&2; exit 1
+	mkdir -p "$(INSTALL_DIR)/EMinor.app"
+	rsync -a --delete "$(APP)/" "$(INSTALL_DIR)/EMinor.app/"
+	open "$(INSTALL_DIR)/EMinor.app"
+	@echo "Installed $(INSTALL_DIR)/EMinor.app"
 
 cli:
 	swift build -c release --product eminor

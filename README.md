@@ -39,7 +39,10 @@ Requires [XcodeGen](https://github.com/yonaskolb/XcodeGen). The `.xcodeproj` is 
 make app                          # Debug build
 make app CONFIGURATION=Release    # Release build
 make run                          # build and open the app
+make install                      # build a Release app and install or update /Applications/EMinor.app
 ```
+
+`make install` quits the running app (through the app's own quit, so the open note is saved), copies the Release build into `/Applications` (set `INSTALL_DIR` to install elsewhere) and opens it. The first run may ask whether your terminal may control E Minor; that permission is what lets it quit the app. After the first install, choose "Tools ▸ Install Command-Line Tool…" from the installed app so `eminor` links into `/Applications/EMinor.app` rather than into a build folder.
 
 `make app` runs `xcodegen generate` and `xcodebuild` and puts the locally signed (ad hoc) app in `build/Build/Products/<Configuration>/EMinor.app`. `make clean` removes `build/`, `.build/` and the generated project. Only one instance runs at a time: quit the running app from its menu before `make run` starts a new build. On first launch it offers to create the notes folder (`~/Library/Mobile Documents/com~apple~CloudDocs/Notes`, or `~/Notes` without iCloud Drive). The default global hotkey `⌃⌥N` toggles the panel. The manual UI checklist is in [`docs/app-checklist.md`](docs/app-checklist.md).
 
