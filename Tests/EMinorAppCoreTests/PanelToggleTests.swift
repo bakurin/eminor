@@ -5,13 +5,17 @@
 
     struct PanelToggleTests {
         @Test(arguments: [
-            (isVisible: false, isKey: false, expected: PanelToggle.show),
-            (isVisible: false, isKey: true, expected: PanelToggle.show),
-            (isVisible: true, isKey: false, expected: PanelToggle.focus),
-            (isVisible: true, isKey: true, expected: PanelToggle.hide),
+            (isVisible: false, isKey: false, isActionMenuOpen: false, expected: PanelToggle.show),
+            (isVisible: false, isKey: true, isActionMenuOpen: false, expected: PanelToggle.show),
+            (isVisible: true, isKey: false, isActionMenuOpen: false, expected: PanelToggle.focus),
+            (isVisible: true, isKey: true, isActionMenuOpen: false, expected: PanelToggle.hide),
+            (isVisible: true, isKey: true, isActionMenuOpen: true, expected: PanelToggle.hide),
+            (isVisible: true, isKey: false, isActionMenuOpen: true, expected: PanelToggle.hide),
+            (isVisible: false, isKey: false, isActionMenuOpen: true, expected: PanelToggle.show),
         ])
-        func actionFollowsTheThreeCaseRule(isVisible: Bool, isKey: Bool, expected: PanelToggle) {
-            #expect(PanelToggle.action(isVisible: isVisible, isKey: isKey) == expected)
+        func actionFollowsTheRule(isVisible: Bool, isKey: Bool, isActionMenuOpen: Bool, expected: PanelToggle) {
+            let action = PanelToggle.action(isVisible: isVisible, isKey: isKey, isActionMenuOpen: isActionMenuOpen)
+            #expect(action == expected)
         }
     }
 #endif

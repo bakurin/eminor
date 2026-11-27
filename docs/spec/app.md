@@ -82,7 +82,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does
 - Disabled items:
   - New Note, Open Note… and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
-  - Move to Trash while the open note is a new note without text and without a file (there is nothing to trash)
+  - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
 - `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
 - The panel hiding (the global hotkey, `eminor panel hide`) closes the menu first

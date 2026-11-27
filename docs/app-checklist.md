@@ -24,6 +24,25 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
 - [ ] `⌘⌫` moves the note to the trash and shows a new empty note; it does not delete to the line start
 
+## Action menu
+
+- [ ] the "…" button at the title bar's trailing edge looks right in light and dark; VoiceOver reads "Actions"
+- [ ] the first click opens the menu even when the panel is not key; the menu opens below the button, inside the panel's trailing edge
+- [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
+- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌘⌫`, Settings… `⌘,`, Hide Panel `⌘W`; `⌘,` is shown and matched on a layout where `,` sits elsewhere
+- [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
+- [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
+- [ ] Open Note… is checked while the switcher is open and closes it when chosen
+- [ ] Move to Trash from the switcher acts on the editor note and closes the switcher
+- [ ] a click on the button with the switcher's tag field open opens the menu
+- [ ] `Esc` or a click outside keeps the panel visible and typing continues in the editor or the query field
+- [ ] Settings… opens the Settings window in front of the panel
+- [ ] the global hotkey and `eminor panel hide` close the open menu and hide the panel, which does not come back
+- [ ] with `hideOnDeactivate` on, opening the menu does not hide the panel; the previous app stays frontmost
+- [ ] `⌘K` opens the menu in the editor and in the switcher's query field, and does nothing in the tag field
+- [ ] `⌘K` opens the menu on AZERTY and Dvorak layouts
+- [ ] an item's shortcut pressed while the menu is open chooses it once (no double firing)
+
 ## Notes folder
 
 - [ ] first launch with the config file removed (scratch home): the folder picker opens in front, preselected on the suggestion; after choosing, the panel shows an empty note

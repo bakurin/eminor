@@ -9,6 +9,7 @@ final class PanelController: PanelControlling {
     private let editor: EditorViewController
     private let content: PanelContentViewController
     private let switcher: SwitcherModel
+    private let actionMenu = ActionMenuController()
     private var hidesOnDeactivate = false
     private var observers: [any NSObjectProtocol] = []
 
@@ -18,6 +19,9 @@ final class PanelController: PanelControlling {
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, switcher: switcher, editor: editor)
         panel.contentViewController = content
+        panel.addTitlebarAccessoryViewController(actionMenu.accessory)
+        actionMenu.onClick = { [weak self] in self?.showActionMenu() }
+        panel.onShowActionMenu = { [weak self] in self?.showActionMenuUnlessEditingTags() }
         panel.onAction = { [weak self] action in self?.perform(action) }
         panel.onEditTags = { [weak self] in self?.editTags() ?? false }
         panel.onCreateFromQuery = { [weak self] in self?.createNoteFromQuery() ?? false }
@@ -46,21 +50,6 @@ final class PanelController: PanelControlling {
 
     var onOpenSettings: (@MainActor () -> Void)?
 
-    func perform(_ action: PanelAction) {
-        switch action {
-        case .newNote:
-            createNote()
-        case .openNote:
-            toggleSwitcher()
-        case .moveToTrash:
-            trashCurrent()
-        case .openSettings:
-            onOpenSettings?()
-        case .hidePanel:
-            hide()
-        }
-    }
-
     func restoreKeyIfVisible() {
         if panel.isVisible {
             panel.makeKey()
@@ -86,6 +75,10 @@ final class PanelController: PanelControlling {
 
     var isKey: Bool {
         panel.isKeyWindow
+    }
+
+    var isActionMenuOpen: Bool {
+        actionMenu.isOpen
     }
 
     func configure(_ settings: PanelSettings) {
@@ -114,12 +107,55 @@ final class PanelController: PanelControlling {
     }
 
     func hide() {
+        actionMenu.cancelTracking()
         switcher.dismiss()
         panel.orderOut(nil)
         Task { await session.saveNow() }
     }
 
     // MARK: Private helpers
+
+    private func perform(_ action: PanelAction) {
+        switch action {
+        case .newNote:
+            createNote()
+        case .openNote:
+            toggleSwitcher()
+        case .moveToTrash:
+            trashCurrent()
+        case .openSettings:
+            onOpenSettings?()
+        case .hidePanel:
+            hide()
+        }
+    }
+
+    private func showActionMenuUnlessEditingTags() {
+        // The tag field edits text, and the menu would take the keyboard away from it
+        guard switcher.tagField == nil else {
+            return
+        }
+        showActionMenu()
+    }
+
+    private func showActionMenu() {
+        let entries = ActionMenu.entries(
+            hasFolder: session.content != .noFolder,
+            canTrashCurrent: session.canTrashCurrent,
+            isSwitcherPresented: switcher.isPresented
+        )
+        let chosen = actionMenu.popUp(entries: entries)
+        guard panel.isVisible else {
+            return
+        }
+        // Dismissing the menu without a choice must also return typing to where it was
+        if !panel.isKeyWindow {
+            restoreKeyIfVisible()
+        }
+        if let chosen {
+            perform(chosen)
+        }
+    }
 
     private func toggleSwitcher() {
         Task { [switcher] in
@@ -199,13 +235,13 @@ final class PanelController: PanelControlling {
     }
 
     private func panelResignedKey() {
-        guard hidesOnDeactivate else {
+        guard hidesOnDeactivate, !isActionMenuOpen else {
             return
         }
         // The new key window is known only after the resignation finished; the app's own windows and sheets, such as
         // the folder picker, keep the panel open
         Task { @MainActor in
-            if panel.isVisible, panel.attachedSheet == nil, NSApp.keyWindow == nil {
+            if panel.isVisible, !isActionMenuOpen, panel.attachedSheet == nil, NSApp.keyWindow == nil {
                 hide()
             }
         }

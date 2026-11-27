@@ -114,11 +114,12 @@ Throwaway; nothing is committed.
 **Files:**
 - Modify (temporarily): `App/NotesPanel.swift` or `App/PanelController.swift`
 
-- [ ] pop up a hard-coded `NSMenu` with `⌘N` and `⌘⌫` items (localization off) from the panel on `⌘K`, while another app is frontmost
-- [ ] confirm that arrows, `Esc` and the item shortcuts reach the menu without activating the app, with a QWERTY and a non-QWERTY input source
-- [ ] record whether the panel stays key during tracking, whether the global hotkey and a control command reach the main actor during tracking, and whether the menu follows the panel's forced appearance
-- [ ] record the results here; mark ⚠️ and revise D49's approach with the maintainer before going on if the menu cannot take keys without activating the app
-- [ ] revert the spike (`git status` clean)
+- [x] pop up a hard-coded `NSMenu` with `⌘N` and `⌘⌫` items (localization off) from the panel on `⌘K`, while another app is frontmost (skipped - manual spike, maintainer chose to proceed without it)
+- [x] confirm that arrows, `Esc` and the item shortcuts reach the menu without activating the app, with a QWERTY and a non-QWERTY input source (skipped - manual spike, maintainer chose to proceed without it)
+- [x] record whether the panel stays key during tracking, whether the global hotkey and a control command reach the main actor during tracking, and whether the menu follows the panel's forced appearance (skipped - manual spike, maintainer chose to proceed without it)
+- [x] record the results here; mark ⚠️ and revise D49's approach with the maintainer before going on if the menu cannot take keys without activating the app (skipped - manual spike, maintainer chose to proceed without it)
+  - Spike not run; D49's approach is unverified until the Action menu checklist section is run on a Mac.
+- [x] revert the spike (`git status` clean) (skipped - manual spike, maintainer chose to proceed without it)
 
 ### Task 2: Expose whether the open note can be trashed
 
@@ -127,12 +128,12 @@ Throwaway; nothing is committed.
 - Modify: `Tests/EMinorAppCoreTests/EditorSessionLifecycleTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/EditorSessionExternalChangeTests.swift`
 
-- [ ] add `OpenNote.hasFile` and `OpenNote.hasText`, use them in `trashCurrentStep`, and add `public var canTrashCurrent: Bool` with a `///` contract comment
-- [ ] write parameterized tests in `EditorSessionLifecycleTests`: new empty note, whitespace-only new note, new note with text, loaded note, emptied loaded note → expected value; `false` after `trashCurrent()` shows the new empty note
-- [ ] write tests for placeholders: the initial `.loading` session, `.noFolder`, and a too-large note (`EditorSession(maximumNoteSize:)` with a small limit, as in `EditorSessionTests`) → `false`
-- [ ] write tests in `EditorSessionExternalChangeTests`: deleted-elsewhere note with text → `true`, with whitespace only → `false`
-- [ ] existing trash tests pass unchanged
-- [ ] run `swift build`, `swift test`, `make lint` - must pass before task 3
+- [x] add `OpenNote.hasFile` and `OpenNote.hasText`, use them in `trashCurrentStep`, and add `public var canTrashCurrent: Bool` with a `///` contract comment
+- [x] write parameterized tests in `EditorSessionLifecycleTests`: new empty note, whitespace-only new note, new note with text, loaded note, emptied loaded note → expected value; `false` after `trashCurrent()` shows the new empty note
+- [x] write tests for placeholders: the initial `.loading` session, `.noFolder`, and a too-large note (`EditorSession(maximumNoteSize:)` with a small limit, as in `EditorSessionTests`) → `false`
+- [x] write tests in `EditorSessionExternalChangeTests`: deleted-elsewhere note with text → `true`, with whitespace only → `false`
+- [x] existing trash tests pass unchanged
+- [x] run `swift build`, `swift test`, `make lint` - must pass before task 3
 
 ### Task 3: Add the action menu model and refine the spec
 
@@ -144,12 +145,12 @@ Throwaway; nothing is committed.
 - Create: `Tests/EMinorAppCoreTests/ActionMenuTests.swift`
 - Modify: `docs/spec/app.md`
 
-- [ ] create public `PanelShortcut` and `PanelAction` (`shortcut`, `init?(commandKey:)`), wrapped in `#if os(macOS)`, with `///` docs
-- [ ] create public `ActionMenu.entries(hasFolder:canTrashCurrent:isSwitcherPresented:)` with the fixed order and separators
-- [ ] write parameterized tests in `PanelActionTests`: one row per action for its shortcut (`⌘N`, `⌘P`, `⌘⌫`, `⌘,`, `⌘W`); round trip of every `.command` shortcut through `init?(commandKey:)`; `nil` for other keys (`k`, `t`, `z`)
-- [ ] write tests in `ActionMenuTests`: the default entry list (order, separators, all enabled, none checked); parameterized `hasFolder` × `canTrashCurrent` for each item's enabled state; the check mark with the switcher open and closed
-- [ ] update `docs/spec/app.md` "Disabled items" for Move to Trash ("nothing to move to the trash"), in the same commit
-- [ ] run `swift build`, `swift test`, `make lint` - must pass before task 4
+- [x] create public `PanelShortcut` and `PanelAction` (`shortcut`, `init?(commandKey:)`), wrapped in `#if os(macOS)`, with `///` docs
+- [x] create public `ActionMenu.entries(hasFolder:canTrashCurrent:isSwitcherPresented:)` with the fixed order and separators
+- [x] write parameterized tests in `PanelActionTests`: one row per action for its shortcut (`⌘N`, `⌘P`, `⌘⌫`, `⌘,`, `⌘W`); round trip of every `.command` shortcut through `init?(commandKey:)`; `nil` for other keys (`k`, `t`, `z`)
+- [x] write tests in `ActionMenuTests`: the default entry list (order, separators, all enabled, none checked); parameterized `hasFolder` × `canTrashCurrent` for each item's enabled state; the check mark with the switcher open and closed
+- [x] update `docs/spec/app.md` "Disabled items" for Move to Trash ("nothing to move to the trash"), in the same commit
+- [x] run `swift build`, `swift test`, `make lint` - must pass before task 4
 
 ### Task 4: Route panel actions and keys through one path
 
@@ -160,11 +161,11 @@ Refactor only (`refactor:`), no behaviour change.
 - Modify: `App/PanelController.swift`
 - Modify: `App/EditorViewController.swift`
 
-- [ ] replace `NotesPanel`'s `onNewNote`, `onToggleSwitcher`, `onOpenSettings` and the `⌘W` use of `onClose` with one `onAction: (PanelAction) -> Void`, looked up through `PanelAction(commandKey:)`; `onClose` stays for `Esc` and the close button
-- [ ] add `PanelController.perform(_ action: PanelAction)` that calls `createNote`, `toggleSwitcher`, a new `trashCurrent`, `onOpenSettings` and `hide`; make `onOpenSettings` a stored property that `AppController` keeps setting
-- [ ] replace the editor's direct `session.trashCurrent()` with a `requestTrash` callback wired to `perform(.moveToTrash)`
-- [ ] verify existing checklist rows for `⌘N`, `⌘P`, `⌘⌫`, `⌘,`, `⌘W` still hold
-- [ ] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 5
+- [x] replace `NotesPanel`'s `onNewNote`, `onToggleSwitcher`, `onOpenSettings` and the `⌘W` use of `onClose` with one `onAction: (PanelAction) -> Void`, looked up through `PanelAction(commandKey:)`; `onClose` stays for `Esc` and the close button
+- [x] add `PanelController.perform(_ action: PanelAction)` that calls `createNote`, `toggleSwitcher`, a new `trashCurrent`, `onOpenSettings` and `hide`; make `onOpenSettings` a stored property that `AppController` keeps setting
+- [x] replace the editor's direct `session.trashCurrent()` with a `requestTrash` callback wired to `perform(.moveToTrash)`
+- [x] verify existing checklist rows for `⌘N`, `⌘P`, `⌘⌫`, `⌘,`, `⌘W` still hold (by code reading: each key reaches `PanelController.perform` and the same method as before; `⌘⌫` still comes from `deleteToBeginningOfLine`)
+- [x] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 5
 
 ### Task 5: Add the title bar button and the pop-up menu
 
@@ -177,12 +178,12 @@ Refactor only (`refactor:`), no behaviour change.
 - Modify: `Tests/EMinorAppCoreTests/PanelToggleTests.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] create `PanelAction+Text.swift` with the item titles (`String(localized:)`)
-- [ ] create `ActionMenuController`: the title bar accessory and button (symbol with fallback, accessibility label "Actions", refuses first responder); builds an `NSMenu` from `ActionMenu.entries` on each opening, maps shortcuts with localization off, records the chosen item's `PanelAction` through its target/action, pops the menu up at the computed point, returns the chosen action, and can cancel tracking
-- [ ] `PanelController`: on a click, pass `session.content != .noFolder`, `session.canTrashCurrent` and `switcher.isPresented`; after `popUp` follow Solution Overview "After `popUp` returns"; `hide()` cancels tracking first; `panelResignedKey` checks the menu-open flag before and inside its `Task`; expose `isActionMenuOpen`
-- [ ] add `isActionMenuOpen` to `PanelToggle.action` and pass it from `AppController.togglePanel`
-- [ ] write parameterized `PanelToggleTests` rows: menu open with the panel key or not key → `.hide`; hidden panel → `.show`; existing rows keep their results with the menu closed
-- [ ] add a "Action menu" section to `docs/app-checklist.md`:
+- [x] create `PanelAction+Text.swift` with the item titles (`String(localized:)`)
+- [x] create `ActionMenuController`: the title bar accessory and button (symbol with fallback, accessibility label "Actions", refuses first responder); builds an `NSMenu` from `ActionMenu.entries` on each opening, maps shortcuts with localization off, records the chosen item's `PanelAction` through its target/action, pops the menu up at the computed point, returns the chosen action, and can cancel tracking
+- [x] `PanelController`: on a click, pass `session.content != .noFolder`, `session.canTrashCurrent` and `switcher.isPresented`; after `popUp` follow Solution Overview "After `popUp` returns"; `hide()` cancels tracking first; `panelResignedKey` checks the menu-open flag before and inside its `Task`; expose `isActionMenuOpen`
+- [x] add `isActionMenuOpen` to `PanelToggle.action` and pass it from `AppController.togglePanel`
+- [x] write parameterized `PanelToggleTests` rows: menu open with the panel key or not key → `.hide`; hidden panel → `.show`; existing rows keep their results with the menu closed
+- [x] add a "Action menu" section to `docs/app-checklist.md`:
   - button look in light and dark, VoiceOver label
   - the first click opens the menu even when the panel is not key; the menu opens below the button inside the panel's trailing edge
   - the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
@@ -194,7 +195,7 @@ Refactor only (`refactor:`), no behaviour change.
   - Settings… opens the Settings window in front of the panel
   - the global hotkey and `eminor panel hide` close the menu and hide the panel, which does not come back
   - with `hideOnDeactivate` on, opening the menu does not hide the panel; the previous app stays frontmost
-- [ ] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 6
+- [x] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 6
 
 ### Task 6: Open the menu with ⌘K
 
@@ -203,21 +204,21 @@ Refactor only (`refactor:`), no behaviour change.
 - Modify: `App/PanelController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] add `⌘K` to `NotesPanel.performKeyEquivalent` (`onShowActionMenu`); `PanelController` ignores it while the tag field is open and otherwise opens the menu exactly like a click
-- [ ] add checklist rows: `⌘K` opens the menu in the editor and in the switcher's query field, not in the tag field; `⌘K` on AZERTY and Dvorak; an item's shortcut while the menu is open chooses it once (no double firing)
-- [ ] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 7
+- [x] add `⌘K` to `NotesPanel.performKeyEquivalent` (`onShowActionMenu`); `PanelController` ignores it while the tag field is open and otherwise opens the menu exactly like a click
+- [x] add checklist rows: `⌘K` opens the menu in the editor and in the switcher's query field, not in the tag field; `⌘K` on AZERTY and Dvorak; an item's shortcut while the menu is open chooses it once (no double firing)
+- [x] run `swift build`, `swift test`, `make lint`, `make app` - must pass before task 7
 
 ### Task 7: Verify acceptance criteria
 
-- [ ] verify every bullet of `docs/spec/app.md` "Action menu" maps to model tests or checklist rows
-- [ ] verify the menu never reaches `NSApp.mainMenu`, a view's `menu` or an `NSPopUpButton` (no second key equivalent path)
-- [ ] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
+- [x] verify every bullet of `docs/spec/app.md` "Action menu" maps to model tests or checklist rows
+- [x] verify the menu never reaches `NSApp.mainMenu`, a view's `menu` or an `NSPopUpButton` (no second key equivalent path)
+- [x] run the full suite: `swift build`, `swift test`, `make lint`, `make app`
 
 ### Task 8: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: add `ActionMenu`, `PanelAction`, `PanelShortcut` to the `EMinorAppCore` row and the "Built so far" line; mention the action menu in the `EMinor` (app) row
-- [ ] `README.md` "Status": mention the action menu (`⌘K` or the "…" button)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: add `ActionMenu`, `PanelAction`, `PanelShortcut` to the `EMinorAppCore` row and the "Built so far" line; mention the action menu in the `EMinor` (app) row
+- [x] `README.md` "Status": mention the action menu (`⌘K` or the "…" button)
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 

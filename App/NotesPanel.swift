@@ -30,6 +30,7 @@ final class NotesPanel: NSPanel {
     }
 
     var onAction: (@MainActor (PanelAction) -> Void)?
+    var onShowActionMenu: (@MainActor () -> Void)?
     // The switcher's shortcuts return whether the switcher consumed them; a closed switcher leaves them to the editor
     var onEditTags: (@MainActor () -> Bool)?
     var onCreateFromQuery: (@MainActor () -> Bool)?
@@ -61,6 +62,10 @@ final class NotesPanel: NSPanel {
             return true
         }
         if key == Self.returnKey || key == Self.keypadEnterKey, !hasShift, let onCreateFromQuery, onCreateFromQuery() {
+            return true
+        }
+        if key == "k", !hasShift, let onShowActionMenu {
+            onShowActionMenu()
             return true
         }
         if !hasShift, key.count == 1, let character = key.first, let action = PanelAction(commandKey: character) {

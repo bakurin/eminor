@@ -80,7 +80,11 @@ final class AppController {
     }
 
     func togglePanel() {
-        switch PanelToggle.action(isVisible: panel.isVisible, isKey: panel.isKey) {
+        switch PanelToggle.action(
+            isVisible: panel.isVisible,
+            isKey: panel.isKey,
+            isActionMenuOpen: panel.isActionMenuOpen
+        ) {
         case .show, .focus:
             panel.show()
         case .hide:
