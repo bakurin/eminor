@@ -26,6 +26,10 @@ struct MenuBarContent: View {
             controller.openNotesFolderInFinder()
         }
         .disabled(!controller.hasNotesFolder)
+        Button(String(localized: "Settings…")) {
+            controller.showSettings()
+        }
+        .keyboardShortcut(",")
         if !model.warnings.isEmpty {
             Divider()
             ForEach(Array(model.warnings.enumerated()), id: \.offset) { _, warning in

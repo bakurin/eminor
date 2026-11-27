@@ -21,6 +21,7 @@ final class AppController {
     @ObservationIgnored private let homeDirectory: URL
     @ObservationIgnored private var notesDirectory: URL?
     @ObservationIgnored private var settingsController: SettingsController?
+    @ObservationIgnored private var settingsWindow: SettingsWindowController?
     @ObservationIgnored private var configWatcher: ConfigWatcher?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var server: ControlServer?
@@ -42,6 +43,7 @@ final class AppController {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         handler = AppControlHandler(session: session, panel: panel, version: version)
         panel.onRevealNote = { [weak self] path in self?.revealNote(path) }
+        panel.onOpenSettings = { [weak self] in self?.showSettings() }
         panel.onChooseNotesFolder = { [weak self] in
             Task { await self?.chooseNotesFolder(createSuggestion: false) }
         }
@@ -113,6 +115,18 @@ final class AppController {
         if let notesDirectory {
             NSWorkspace.shared.open(notesDirectory)
         }
+    }
+
+    func showSettings() {
+        if settingsWindow == nil, let settingsController {
+            let homeDirectory = homeDirectory
+            settingsWindow = SettingsWindowController(
+                controller: settingsController,
+                notesFolderSuggestion: { NotesFolderSetup.suggestedFolder(homeDirectory: homeDirectory) },
+                restorePanelFocus: { [panel] in panel.restoreKeyIfVisible() }
+            )
+        }
+        settingsWindow?.show()
     }
 
     func revealNote(_ path: NotePath) {

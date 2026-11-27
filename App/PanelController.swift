@@ -44,6 +44,17 @@ final class PanelController: PanelControlling {
         set { editor.revealNote = newValue }
     }
 
+    var onOpenSettings: (@MainActor () -> Void)? {
+        get { panel.onOpenSettings }
+        set { panel.onOpenSettings = newValue }
+    }
+
+    func restoreKeyIfVisible() {
+        if panel.isVisible {
+            panel.makeKey()
+        }
+    }
+
     var onChooseNotesFolder: (@MainActor () -> Void)? {
         get { editor.chooseNotesFolder }
         set { editor.chooseNotesFolder = newValue }

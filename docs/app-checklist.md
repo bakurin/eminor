@@ -33,6 +33,18 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a configured notes folder renamed while the app is closed shows the message with the "Choose Notes Folder…" button; choosing a folder opens it
 - [ ] the note that was open when the app quit reopens at launch
 
+## Live reload
+
+- [ ] `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` each apply without a restart
+- [ ] editing `config.json` in an editor that writes in place, and saving it from vim, applies once and does not close the notes folder
+- [ ] with `~/.config/eminor/config.json` a symbolic link (dotfiles), changes to the target apply
+- [ ] breaking the JSON shows the warning in the menu and keeps the current settings; fixing it applies the changes
+- [ ] launching with broken JSON shows defaults and the "Choose Notes Folder…" placeholder area
+- [ ] changing `notesDir` to another folder switches to it
+- [ ] changing `notesDir` while the folder is read-only and the open note is unsaved shows the notice under the banner; the folder switches after the note can be saved and `config.json` is never rewritten
+- [ ] `eminor config unset notesDir` shows the "Choose Notes Folder…" placeholder
+- [ ] deleting `~/.config/eminor` and recreating it with `eminor config set` applies the new values
+
 ## Hotkey
 
 - [ ] the hotkey toggles the panel in three cases: hidden shows it, visible but not key focuses it, key hides it
@@ -122,3 +134,38 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `eminor note new --title x --open` shows the note
 - [ ] a second copy of the app quits without a menu-bar item, hotkey warning or picker
 - [ ] quitting with unsaved text saves it; quitting with the folder read-only shows the alert with "Cancel" and "Quit without saving", and Cancel keeps the app running
+
+## Settings window
+
+- [ ] `⌘,` from the panel and "Settings…" in the menu open the window in front of the panel, with toolbar tabs (General, Appearance, Panel) and no Dock icon
+- [ ] with `hideOnDeactivate` on, the panel stays visible while Settings is open and after it closes
+- [ ] closing the window returns to the previous app, and the panel is key again if it was visible
+- [ ] closing the window with its close button while another app is active leaves that app's focus alone
+- [ ] each control writes `config.json` at once and applies
+- [ ] the font size field accepts typing "20" and saves on Return; an out-of-range value reverts
+- [ ] `eminor config set` while the window is open updates it
+- [ ] invalid JSON shows the banner with "Open config file" and disables the controls
+- [ ] a newer `version` shows the read-only banner and "Choose…" is disabled
+- [ ] "Open config file" with no file creates `{"version": 1}` and opens it
+- [ ] "Open config file" on every tab shows a red message when the file cannot be created or opened (a directory at the config path, a read-only config folder)
+- [ ] choosing an unreadable folder keeps the previous one and shows a message
+- [ ] "Choose…" opens the folder picker as a sheet on the window; "Show in Finder" reveals the folder
+- [ ] the pending and unusable folder notices show in General
+- [ ] `Esc` and `⌘W` close the window
+- [ ] `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field
+- [ ] VoiceOver reads every control
+
+## Shortcut recorder and launch at login
+
+- [ ] recording `⌃⌥M` writes `ctrl+opt+m` and the hotkey works at once
+- [ ] pressing the current hotkey while recording records it instead of toggling the panel
+- [ ] `⌘W` and `⌘Q` while recording are recorded (`⌘W` as a shortcut, the window stays open)
+- [ ] switching to another app while recording restores the global hotkey
+- [ ] `opt+n` shows the Option-only error and keeps the previous shortcut
+- [ ] a shortcut held by another app (best effort) shows the error and keeps the previous shortcut
+- [ ] `Esc` cancels recording and keeps the previous shortcut
+- [ ] "Clear" disables the hotkey and the menu shows "Show Notes" without glyphs
+- [ ] on a QWERTZ layout the key labelled Z records `z`; on French AZERTY the key labelled M records `m`
+- [ ] launch at login toggles the item in System Settings → Login Items, and the app starts at login
+- [ ] when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
+- [ ] the recorder is reachable and activated with the keyboard (Space or Return) and VoiceOver reads its label and value

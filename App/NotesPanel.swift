@@ -34,6 +34,7 @@ final class NotesPanel: NSPanel {
     var onEditTags: (@MainActor () -> Bool)?
     var onCreateFromQuery: (@MainActor () -> Bool)?
     var onClose: (@MainActor () -> Void)?
+    var onOpenSettings: (@MainActor () -> Void)?
     // Returns whether the switcher consumed the key; a closed switcher leaves it to the focused view
     var onSwitcherKey: (@MainActor (SwitcherKey) -> Bool)?
 
@@ -70,6 +71,8 @@ final class NotesPanel: NSPanel {
             onToggleSwitcher?()
         case ("w", false):
             onClose?()
+        case (",", false):
+            onOpenSettings?()
         case ("c", false):
             return firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: self) ?? false
         case ("x", false):
