@@ -151,6 +151,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** a new-note folder only matters for scripted placement, which `eminor note new --folder` already covers. Moving notes between folders, possibly between iCloud Drive and a local folder, is a bulk file operation with its own failure modes (partial moves, conflicts, sync in flight) and deserves its own design. Transparency hurts the readability of a panel that floats over other apps. The editor font is a matter of taste that users of markdown editors expect to choose, and it costs one picker
 - **Rejected:** `newNoteFolder` (for example `inbox/`), moving notes on a folder change, a transparency setting. Moving notes and transparency are listed under "Later" in [vision.md](vision.md)
 - **Superseded in part:** the transparency non-goal by D50 (`inactiveOpacity`)
+- **Extended:** `editorFont` also takes a font family name (D51)
 
 ## D27. New names are claimed with a placeholder; temporary files stay hidden
 
@@ -305,3 +306,10 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Supersedes:** the transparency non-goal in D26. Its readability concern is met by the 20% floor, by dimming only while the panel is not key, and by Reduce transparency forcing the panel opaque
 - **Why:** an integer percent avoids the JSON reader's floating-point round trip and matches the slider; the 20% floor keeps a dimmed panel findable. "Not key" is reported directly by AppKit, unlike "another app is active", and it makes the effect visible from Settings. Hidden scroll bars are a look the app wants everywhere, so there is nothing to configure
 - **Rejected:** a fractional opacity (round trip quirks); dimming only while another app is active (no live preview in Settings); a version bump (the keys are compatible additions); a separate preview channel from the slider to the panel (the config pipeline already delivers each step)
+
+## D51. `editorFont` takes a font family name, one font for all editor text
+
+- **Decision:** `editorFont` accepts `"monospaced"`, `"proportional"` or any other non-empty string, which names a font family. A family applies to all editor text, code included; under `"proportional"` code stays in the system monospaced font. The Settings pop-up offers the two system fonts and the installed fixed-pitch families only. Neither the core nor the CLI checks whether a family is installed; the app falls back to the system monospaced font without a warning and never rewrites the setting. No settings version bump: an older build reads a family name as an invalid value and uses the default with a warning, and keeps the value when writing
+- **Extends:** the `editorFont` part of D26
+- **Why:** one font keeps prose and code in the same metrics, which is what a monospaced notes editor wants. Listing only fixed-pitch families keeps the list short and code aligned; `"proportional"` stays so existing files keep working. Installed fonts differ per Mac and change over time, and the core must stay Linux-safe, so whether a font exists is decided by the app when it draws. Not rewriting the setting means a font that is missing for a while comes back by itself
+- **Rejected:** a separate `codeFont` setting (a second picker for little gain); listing every installed family (hundreds of entries, most breaking code alignment); `NSFontPanel` (also chooses size and style, which clashes with `fontSize`); dropping `"proportional"` (an incompatible change for existing files); a warning for a missing font (the "(not installed)" entry in Settings explains it)

@@ -104,7 +104,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 ## Switcher
 
 - An overlay inside the panel, not a separate window. `⌘P` opens it; `⌘P` while it is open closes it. Each opening starts with an empty query
-- A search field with a result list below it, sorted by effective `updated` (then by path) when the query is empty
+- A search field, with a magnifying-glass icon before it, and a result list below it, sorted by effective `updated` (then by path) when the query is empty
 - Matching (D43): each text word must match the note's title or its folder path as a subsequence (`mtng` finds `Meeting`). Case and accents are ignored, as in `eminor search`. Results are ranked by a score that rewards consecutive characters, characters at word starts and title matches over folder matches; ties go to the newest effective `updated`, then to the path
 - Query words starting with `#` filter by tag (all must match); a tag also matches its nested tags, as in `cli.md` (D29)
 - Each row shows the title, folder, tags and relative update time. A conflict note shows a "Conflict" badge (`sync-and-conflicts.md`)
@@ -145,7 +145,11 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled
 - Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
 - Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
-- Fonts: text in the system monospaced or system proportional font from the `editorFont` setting, code always in system monospaced, base size from the `fontSize` setting
+- Fonts (D51): base size from the `fontSize` setting. The font comes from the `editorFont` setting:
+  - `"monospaced"` or a family name: all text, code included, in that font
+  - `"proportional"`: text in the system proportional font, code in the system monospaced font
+  - a family that is not installed: the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it
+  - bold and italic use the family's faces; a family without a bold or italic face shows the regular face
 
 ## Notes lifecycle in the editor
 
