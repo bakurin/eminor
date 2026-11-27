@@ -14,7 +14,6 @@ final class NotesPanel: NSPanel {
             defer: false
         )
         isFloatingPanel = true
-        level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false

@@ -28,6 +28,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
+    func setLevel(_ level: NSWindow.Level) {
+        window?.level = level
+    }
+
     // MARK: NSWindowDelegate
 
     func windowDidBecomeKey(_ notification: Notification) {
@@ -106,7 +110,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         )
         window.contentViewController = tabs
         window.toolbarStyle = .preference
-        window.level = .floating
+        window.level = .panel(isAlwaysOnTop: controller.settings.isAlwaysOnTop)
         window.isReleasedWhenClosed = false
         window.title = String(localized: "Settings")
         window.delegate = self

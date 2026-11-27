@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window, live config reload and command-line tool installation.
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
 
 ## App type
 

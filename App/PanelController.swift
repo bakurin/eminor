@@ -11,7 +11,17 @@ final class PanelController: PanelControlling {
     private let switcher: SwitcherModel
     private let actionMenu = ActionMenuController()
     private var hidesOnDeactivate = false
+    private var inactiveOpacity = 100
+    private var appliedEditorStyle: EditorStyle?
     private var observers: [any NSObjectProtocol] = []
+    private var workspaceObserver: (any NSObjectProtocol)?
+
+    private struct EditorStyle: Equatable {
+        let font: EditorFont
+        let size: Int
+    }
+
+    private static let fadeDuration: TimeInterval = 0.15
 
     init(session: EditorSession, switcher: SwitcherModel) {
         self.session = session
@@ -41,6 +51,22 @@ final class PanelController: PanelControlling {
                 MainActor.assumeIsolated { self?.panelResignedKey() }
             },
         ]
+        workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.updateOpacity() }
+        }
+    }
+
+    isolated deinit {
+        for observer in observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let workspaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(workspaceObserver)
+        }
     }
 
     var onRevealNote: (@MainActor (NotePath) -> Void)? {
@@ -52,7 +78,7 @@ final class PanelController: PanelControlling {
 
     func restoreKeyIfVisible() {
         if panel.isVisible {
-            panel.makeKey()
+            bringToFront()
         }
     }
 
@@ -82,8 +108,16 @@ final class PanelController: PanelControlling {
     }
 
     func configure(_ settings: PanelSettings) {
-        editor.configure(font: settings.editorFont, size: settings.fontSize)
+        // Restyling re-parses the whole note, so it runs only when the font or size really changed
+        let style = EditorStyle(font: settings.editorFont, size: settings.fontSize)
+        if appliedEditorStyle != style {
+            editor.configure(font: style.font, size: style.size)
+            appliedEditorStyle = style
+        }
+        panel.isFloatingPanel = settings.isAlwaysOnTop
         hidesOnDeactivate = settings.hidesOnDeactivate
+        inactiveOpacity = settings.inactiveOpacity
+        updateOpacity()
         switch settings.appearance {
         case .system:
             panel.appearance = nil
@@ -95,10 +129,13 @@ final class PanelController: PanelControlling {
     }
 
     func show() {
+        // A panel hidden while dimmed must not fade in; the zero duration also replaces a fade-out still running
+        setAlpha(1, duration: 0)
         if panel.isKeyWindow {
             Task { await session.panelDidShow() }
         } else {
-            panel.makeKeyAndOrderFront(nil)
+            bringToFront()
+            updateOpacity()
         }
         if switcher.isPresented, content.isSwitcherFocused {
             return
@@ -114,6 +151,14 @@ final class PanelController: PanelControlling {
     }
 
     // MARK: Private helpers
+
+    private func bringToFront() {
+        // An inactive app's normal-level window would otherwise be ordered behind the active app's windows
+        if !panel.isFloatingPanel {
+            panel.orderFrontRegardless()
+        }
+        panel.makeKeyAndOrderFront(nil)
+    }
 
     private func perform(_ action: PanelAction) {
         switch action {
@@ -145,6 +190,7 @@ final class PanelController: PanelControlling {
             isSwitcherPresented: switcher.isPresented
         )
         let chosen = actionMenu.popUp(entries: entries)
+        updateOpacity()
         guard panel.isVisible else {
             return
         }
@@ -230,11 +276,30 @@ final class PanelController: PanelControlling {
         }
     }
 
+    private func updateOpacity() {
+        let alpha = PanelOpacity.alphaValue(
+            isKey: panel.isKeyWindow || isActionMenuOpen,
+            inactiveOpacity: inactiveOpacity,
+            reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        )
+        let shouldAnimate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        setAlpha(alpha, duration: shouldAnimate ? Self.fadeDuration : 0)
+    }
+
+    private func setAlpha(_ alpha: CGFloat, duration: TimeInterval) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = duration
+            panel.animator().alphaValue = alpha
+        }
+    }
+
     private func panelBecameKey() {
+        updateOpacity()
         Task { await session.panelDidShow() }
     }
 
     private func panelResignedKey() {
+        updateOpacity()
         guard hidesOnDeactivate, !isActionMenuOpen else {
             return
         }

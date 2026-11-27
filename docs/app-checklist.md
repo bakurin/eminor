@@ -205,3 +205,24 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 
 - [ ] with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
 - [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection still scroll
+
+## Always on top
+
+- [ ] on: the panel stays above other apps' windows
+- [ ] off: clicking another app's window covers the panel, and the hotkey brings it back to the front
+- [ ] Settings opens above the panel in both modes, including the first time it is opened after launch with the option off
+- [ ] with the option off, opening Settings from the panel and closing it leaves the panel visible in front and taking typing
+- [ ] toggling the option or changing opacity does not restyle the editor (no flicker or delay on a large note)
+- [ ] `eminor config set alwaysOnTop false` applies live
+- [ ] with the option off, the panel still appears over another app's full-screen space, and a window of that app can cover it
+
+## Inactive opacity
+
+- [ ] at 50%, clicking another app dims the panel, and showing or clicking it makes it opaque
+- [ ] with `hideOnDeactivate` on, showing the panel again does not fade in
+- [ ] dragging the slider while Settings is key dims the panel live, and the slider never jumps back mid-drag
+- [ ] after a drag, `config.json` holds the final value
+- [ ] the arrow keys and VoiceOver increment/decrement on the slider change the setting
+- [ ] `eminor config set inactiveOpacity 40` while Settings is open moves the slider and applies live
+- [ ] with Reduce transparency on, the panel stays opaque and the caption shows; turning it off while the app runs restores dimming
+- [ ] with Reduce motion on, the change is instant

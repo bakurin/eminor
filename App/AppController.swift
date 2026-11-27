@@ -356,6 +356,7 @@ final class AppController {
 extension AppController: SettingsApplying {
     func applyPanelSettings(_ settings: PanelSettings) {
         panel.configure(settings)
+        settingsWindow?.setLevel(.panel(isAlwaysOnTop: settings.isAlwaysOnTop))
     }
 
     func registerHotKey(_ shortcut: Shortcut?) -> MenuModel.HotKeyProblem? {
