@@ -13,15 +13,15 @@ eminor ──► EMinorCLIKit ─────────┴──────�
 
 | Module | Responsibility | Depends on | Platforms |
 |---|---|---|---|
-| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler` and `TextOffsets` (the one String to UTF-16 helper), `ControlProtocol` types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`), config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
+| `EMinorCore` | note model (`NoteDocument`, `NoteMetadata`), `FolderStore` and its in-memory index, search, slugging, UUIDv7, frontmatter parsing/writing, `MarkdownStyler` and `TextOffsets` (the one String to UTF-16 helper), `FuzzyMatch`, `SwitcherRanking` and `SearchQuery` (title and tags) for the switcher, `ControlProtocol` types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`), config file (`ConfigFile`, `UserSettings`, `ConfigStore`) | `swift-markdown` | macOS, iOS, Linux |
 | `EMinorCoreApple` | `NSFileCoordinator`-backed file access (`CoordinatedFileAccess`), the control socket transport (`ControlServer`, `ControlClient`), folder watching (FSEvents), iCloud download requests, iCloud conflict versions | `EMinorCore` | macOS, iOS |
 | `EMinorCLIKit` | ArgumentParser command tree, command execution, output formatting, notes root and config resolution, socket resolution, app launching and the retry flow around `ControlClient` | `EMinorCore`, `EMinorCoreApple` (macOS and iOS only), `swift-argument-parser` | macOS (Linux later) |
 | `eminor` | Thin executable calling `EMinorCLIKit` | `EMinorCLIKit` | macOS |
 | `EMinorTestSupport` | Test helpers that need only public API, shared by every test target; not a product | — | macOS, iOS, Linux |
-| `EMinorAppCore` | App logic without views or user-facing strings: `EditorSession` (open note, text, save pipeline, never-lose-text rules), `AppControlHandler` (the `ControlHandling` implementation), `StylingPipeline`, `LinkTarget`, `EditorClick` and `ClickEvent`, `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup` | `EMinorCore`, `EMinorCoreApple` | macOS |
-| `EMinor` (app) | A thin shell: panel, editor view, editor theme (`EditorTheme`) and click handling (`EditorTextView`), menu bar, hotkey registration, all user-facing strings | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore` | macOS |
+| `EMinorAppCore` | App logic without views or user-facing strings: `EditorSession` (open note, text, save pipeline, never-lose-text rules), `AppControlHandler` (the `ControlHandling` implementation), `StylingPipeline`, `LinkTarget`, `EditorClick` and `ClickEvent`, `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup`, `SwitcherModel`, `TagListInput`, `TagField`, `NoteReload`, `CreateNoteError`, `TagEditError`, `SwitcherMessage` | `EMinorCore`, `EMinorCoreApple` | macOS |
+| `EMinor` (app) | A thin shell: panel, editor view, editor theme (`EditorTheme`) and click handling (`EditorTextView`), the switcher overlay (`SwitcherView`, `SwitcherRow`, hosted by `PanelContentViewController`), menu bar, hotkey registration, all user-facing strings | `EMinorCore`, `EMinorCoreApple`, `EMinorAppCore` | macOS |
 
-Built so far: `EMinorCore` with `MarkdownStyler` (style runs, task checkboxes and links from a note body, parsed with `swift-markdown`) and `TextOffsets` (the one String / UTF-8 / UTF-16 offset helper), including the control protocol types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`); `EMinorCoreApple` with `CoordinatedFileAccess`, `ControlServer` and `ControlClient`; `EMinorCLIKit` and `eminor` with the data and `config` commands and the UI commands (`panel show|hide|toggle`, `note open`, `note new --open`) that reach the app through `AppConnection`, which launches the app when needed; `EMinorTestSupport` (with `ManualClock`); `EMinorAppCore` (`EditorSession`, `AppControlHandler`, `StylingPipeline`, `LinkTarget`, `EditorClick`, `StylingApplication`, `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup`); and the app skeleton `EMinor.app` (menu-bar item, floating panel with the global hotkey, editor with markdown styling, checkbox toggling and `⌘`-click links (bare URLs are not styled or clickable yet, see `docs/backlog/bare-url-links.md`), banners, notes folder picker, control server, quit with save-failure alert). The switcher and the Settings window are not built yet; until the app runs, the UI commands fail with `app_unreachable`.
+Built so far: `EMinorCore` with `MarkdownStyler` (style runs, task checkboxes and links from a note body, parsed with `swift-markdown`) and `TextOffsets` (the one String / UTF-8 / UTF-16 offset helper), including the control protocol types (`ControlCommand`, `ControlResult`, `ControlResponse`, `ControlError`, `ControlHandling`); `EMinorCoreApple` with `CoordinatedFileAccess`, `ControlServer` and `ControlClient`; `EMinorCLIKit` and `eminor` with the data and `config` commands and the UI commands (`panel show|hide|toggle`, `note open`, `note new --open`) that reach the app through `AppConnection`, which launches the app when needed; `EMinorTestSupport` (with `ManualClock`); `EMinorAppCore` (`EditorSession`, `AppControlHandler`, `StylingPipeline`, `LinkTarget`, `EditorClick`, `StylingApplication`, `MenuModel`, `PanelToggle`, `HotKeyBinding`, `NotesFolderSetup`, `SwitcherModel`, `TagListInput`); `EMinorCore` also holds `FuzzyMatch` and `SwitcherRanking` for the switcher; and the app skeleton `EMinor.app` (menu-bar item, floating panel with the global hotkey, editor with markdown styling, checkbox toggling and `⌘`-click links (bare URLs are not styled or clickable yet, see `docs/backlog/bare-url-links.md`), banners, notes folder picker, control server, quit with save-failure alert, and the switcher overlay in the panel with fuzzy search, open, create and tag editing). The Settings window is not built yet; until the app runs, the UI commands fail with `app_unreachable`.
 
 `EMinorCoreApple` wraps its sources in `#if canImport(Darwin)`, and `EMinorCLIKit` depends on it only on macOS and iOS, so `swift build` works on Linux for the whole package.
 
@@ -89,6 +89,16 @@ keystroke → NSTextView ─┬→ EditorSession.edit(text, revision) → autosa
 ```
 
 `EditorSession` (`@MainActor`) owns the open note, the editor text and the save pipeline. The view replaces its text only for a new `reloadRevision` (load, reload, note switch), never for the user's own edits, so typing keeps the selection and undo. A new note lives in memory until its first line is finished, or until it is left (D39).
+
+**Switcher search** (`⌘P`)
+
+```
+SwitcherView field → SwitcherModel.setQuery → SwitcherRanking.rank (main actor, titles and folders pre-folded) → FuzzyMatch → results
+SwitcherModel.toggle → EditorSession.rescanIndex → FolderStore.scan → indexRevision → SwitcherModel.refresh → new SwitcherRanking
+↵ / ⌘↵ / ⌘T → EditorSession.openExisting / createNote / setTags (on the operation chain)
+```
+
+Ranking is synchronous so `↵` always acts on the results of the query on screen (D43). Opening the switcher shows the last list and rescans in the background until FSEvents exist (D44).
 
 **CLI data command** (`eminor note append`, works without the app)
 
