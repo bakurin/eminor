@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`.
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window and live config reload.
 
 ## App type
 
@@ -11,7 +11,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 ## First launch
 
 1. No `notesDir` in the config → a folder picker opens, preselecting `iCloud Drive/Notes` (created if missing)
-2. The app switches to the chosen folder, then writes the choice to `~/.config/eminor/config.json`. When the open note cannot be saved the switch is refused, nothing is written and the panel shows why
+2. The app switches to the chosen folder, then writes the choice to `~/.config/eminor/config.json`; "Choose Notes Folder…" in the panel and Settings → General take the same path. When the open note cannot be saved or the folder cannot be read the switch is refused, nothing is written and the panel shows why. When the config file is read-only (newer `version`) or unusable, choosing a folder is unavailable
 3. The panel opens with a new empty note
 
 ## Panel
@@ -27,6 +27,7 @@ Status: **Draft**. Behaviour of `EMinor.app`.
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
 - Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged
+- A folder notice is shown under the session banner when a `notesDir` change from outside is pending (the open note cannot be saved yet) or the folder cannot be scanned; see [settings.md](settings.md#live-reload)
 
 ## Global hotkey
 

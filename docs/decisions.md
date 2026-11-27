@@ -224,8 +224,8 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 ## D38. SwiftUI `App` with `MenuBarExtra`, AppKit panel and editor, control server first
 
 - **Decision:** `@main` is a SwiftUI `App` with `MenuBarExtra(isInserted:)`; the panel and the editor are AppKit and handle their own key equivalents. The control server starts before anything is shown, and the status item is inserted only after it started
-- **Why:** the Settings window (a SwiftUI `Settings` scene) needs the same `App`. A menu-bar app is not active while the panel takes typing, so `NSApp.mainMenu` shortcuts do not fire. Starting the server first makes a second instance quit before it shows a menu-bar item, and answers the CLI's launch-and-retry even while a large folder is still being scanned
-- **Rejected:** a pure AppKit entry point (a second place for the Settings scene); relying on the main menu for panel shortcuts
+- **Why:** the `MenuBarExtra` needs a SwiftUI `App`; the Settings window is app-owned AppKit hosting SwiftUI (D46), so it does not need it. A menu-bar app is not active while the panel takes typing, so `NSApp.mainMenu` shortcuts do not fire. Starting the server first makes a second instance quit before it shows a menu-bar item, and answers the CLI's launch-and-retry even while a large folder is still being scanned
+- **Rejected:** a pure AppKit entry point (the menu bar item would need a hand-written status item); relying on the main menu for panel shortcuts
 
 ## D39. A new note's file is created after its first line; only session-created notes are removed when empty
 
@@ -267,3 +267,21 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** without watching, the index would miss notes written by the CLI or other apps
 - **Cost:** every note is read once per opening, and opening or saving a note waits while a scan holds the store, as in D30. Fallback if measured slow: re-read only files whose size or modification time changed
 - **Rejected:** a list that misses notes written by the CLI or other apps
+
+## D45. The config file is watched with kqueue on a set of paths; reloads are debounced
+
+- **Decision:** `ConfigWatcher` opens kqueue (`DispatchSource` file system) sources on the nearest existing directory of `~/.config/eminor`, `~/.config` and `~`, on the file itself, on a symbolic link's target directory, and on `~/.config` as well when `~/.config/eminor` is itself a link. Every event rebuilds the set and yields to the app, which reloads 250 ms after the last event, timed by an injected clock
+- **Why:** watching directories catches atomic replacement (a new inode) and lets the set fall back to the parent when a directory is deleted or renamed; watching the file catches in-place writes; the fallback directories catch the folder being created later. Editors pass through valid but misleading states while saving (an in-place writer truncates first, vim and emacs rename the original away, a dotfiles link dangles during a checkout); an empty or missing file means "no `notesDir`", and acting on it would close and reopen the notes folder
+- **Rejected:** FSEvents (coarser, latency, path-based rather than inode-based); polling; reloading on every event (acts on transient states)
+
+## D46. The Settings window is an app-owned floating `NSWindow` with toolbar tabs hosting SwiftUI
+
+- **Decision:** an `NSWindow` owned by the app with an `NSTabViewController` in toolbar style, one SwiftUI view per tab, floating at the panel's level. The app stays an accessory app throughout: no Dock icon, not in `⌘⇥`. Closing the window deactivates the app first when it was active and the window was key, so the app you came from is frontmost again, and a visible panel becomes key after that
+- **Why:** a SwiftUI `Settings` scene can only be opened from SwiftUI (`SettingsLink`, `openSettings`); the AppKit panel's `⌘,` has no supported way to reach it, and an accessory app needs explicit activation anyway. The toolbar tab layout is the native settings look. Floating at the panel's level keeps the always-on-top panel from covering the window
+- **Rejected:** a SwiftUI `Settings` scene (unreachable from the panel); switching the activation policy to `.regular` while the window is open (Dock icon and `⌘⇥` entry appear)
+
+## D47. A live `notesDir` change that cannot be applied stays pending and is never written back
+
+- **Decision:** when the open note cannot be saved, a `notesDir` change from the file keeps the old folder open, shows a notice in the panel, and is retried after the next successful save of the open note. `config.json` is never rewritten to match the open folder. Any folder switch (a choice in the window, a later `notesDir` change, a successful retry) clears a pending one. Comparison is against the last file read, not against the applied state, so a failed write or a deferred switch does not make the next reload undo or repeat anything
+- **Why:** the user's file is the source of truth and must not be rewritten behind their back; closing a folder with unsaved text would lose it (never lose text). Retrying on save needs no timer and no new state in the file
+- **Rejected:** writing the old folder back to the file (overrides the user's edit); dropping the change (silently ignores it); retrying on a timer

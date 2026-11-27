@@ -94,7 +94,7 @@ Recorded rather than worked around:
 
 ## UI: Settings window
 
-- Standard macOS Settings window (SwiftUI `Settings` scene), opened with `⌘,` from the panel or "Settings…" in the menu bar menu
+- A native toolbar-tab settings window (an app-owned `NSWindow` hosting one SwiftUI view per tab, D46), opened with `⌘,` from the panel or "Settings…" in the menu bar menu. It floats at the panel's level, so the panel never covers it
 - Three tabs with an icon toolbar, the native macOS settings layout
 
 ```
@@ -110,9 +110,6 @@ Recorded rather than worked around:
 │                                                      │
 │   [✓] Launch at login                                │
 │                                                      │
-│   Command-line tool:  installed at ~/.local/bin      │
-│                       [Install…]                     │
-│                                                      │
 │   ──────────────────────────────────────────────     │
 │   [Open config file]                                 │
 └──────────────────────────────────────────────────────┘
@@ -126,17 +123,30 @@ Recorded rather than worked around:
            ( ) Proportional
 ```
 
-- When `config.json` is invalid, a yellow banner at the top of every tab explains the problem, with "Open config file", and all controls are disabled
+- When `config.json` is invalid, unreadable or has a newer `version`, a yellow banner at the top of every tab explains the problem, with "Open config file", and the controls are disabled (launch at login, "Show in Finder" and "Open config file" stay enabled)
+- "Open config file" on a missing file creates it with `{"version": 1}` first (a deliberate user action, so writing is allowed), then opens it
+- Launch at login: when macOS reports that approval is needed, or registering fails, a caption under the checkbox explains it, with a button that opens Login Items in System Settings
+- Installing the command-line tool is not part of this window; it is planned for the menu bar menu (Tools submenu) in a later slice
 - Values changed from outside (CLI, editor) update in the open window immediately
-- The app is activated while the window is open so it can take keyboard focus, and returns to menu-bar-only mode when it closes
+- The app is activated while the window is open so it can take keyboard focus. It stays an accessory app throughout: no Dock icon, not in `⌘⇥`. Closing the window returns to the app you came from; a visible panel becomes key again
 - Changes are saved as soon as they are made; there is no Apply button
 - "Open config file" button reveals `config.json` in the default editor
 - The shortcut recorder accepts only valid shortcuts. If macOS refuses to register a shortcut (another app owns it), the previous shortcut stays active and the recorder shows an error
+- Recorder rules:
+  - Esc alone cancels; every other combination is recorded, `⌘W` and `⌘Q` included
+  - A shortcut needs `ctrl`, `opt` or `cmd`
+  - The key pressed is the key registered: a key becomes a letter or digit only when registering that shortcut gives the same physical key back, otherwise it is unsupported (this matters on layouts such as French AZERTY)
+  - The global hotkey is suspended while recording, so pressing the current shortcut records it instead of toggling the panel
+  - Recording ends when the recorder loses focus, the window closes or resigns key, or the app deactivates
 
 ## Live reload
 
-- The app watches `config.json` and applies changes made by the CLI or an editor without a restart
+- The app watches `config.json` and applies changes made by the CLI or an editor without a restart. Changes are applied 250 ms after the last change to the file, so the transient states of an editor's save (truncated, renamed away, a dangling link) are not acted on
+- Only keys whose value in the file changed since the file was last read are applied
 - Changing `notesDir` saves the open note, rescans, and reopens the last note in the new folder if it exists there, otherwise a new empty note
+- When the open note cannot be saved, the old folder stays open, the panel shows a notice, and the change is retried after the next successful save. `config.json` is never rewritten. Any folder switch clears a pending one
+- A folder that cannot be scanned keeps the previous folder open with a notice in the panel and in Settings → General; it is tried again on the next change of `notesDir` or at the next launch
+- Removing `notesDir` shows the "Choose Notes Folder…" placeholder; the first-launch picker opens only at launch
 - Notes are never moved between folders by a settings change
 
 ## Invalid configuration
@@ -149,6 +159,9 @@ Recorded rather than worked around:
 | `version` higher than supported | Read-only: settings apply where understood, controls disabled | Warning on stderr |
 | `version` invalid | Treated as 1; a warning; kept as written | Same; a warning on stderr |
 | File exists but cannot be read (a directory at the path, no permission, a symbolic link loop, `~/.config` not a directory) | Same as invalid JSON: last valid settings, a warning, controls disabled | Fails with `io_error` (exit 1), unless every needed value comes from flags or environment variables |
+
+- At launch an unusable file (invalid JSON, not an object, unreadable) means the defaults and no notes folder, so the panel shows "Choose Notes Folder…"
+- A newer `version` also makes "Choose Notes Folder…" unavailable, so a folder that could never be saved is not switched to
 
 `config set` and `config unset` never write over a file that is not valid JSON, is not a JSON object, or has a newer `version`: they fail with `config_invalid` and leave the file unchanged. When the file or its directories cannot be written (a directory without write permission, a dangling symbolic link), they fail with `io_error`.
 
