@@ -25,6 +25,14 @@ public struct SpanKinds: OptionSet, Hashable, Sendable {
     public static let link = SpanKinds(rawValue: 1 << 14)
     public static let thematicBreak = SpanKinds(rawValue: 1 << 15)
     public static let syntax = SpanKinds(rawValue: 1 << 16)
+    /// A keyword or literal in a highlighted fenced code block; always on bytes that also carry `codeBlock`.
+    public static let codeKeyword = SpanKinds(rawValue: 1 << 17)
+    /// A string in a highlighted fenced code block; always on bytes that also carry `codeBlock`.
+    public static let codeString = SpanKinds(rawValue: 1 << 18)
+    /// A number in a highlighted fenced code block; always on bytes that also carry `codeBlock`.
+    public static let codeNumber = SpanKinds(rawValue: 1 << 19)
+    /// A comment in a highlighted fenced code block; always on bytes that also carry `codeBlock`.
+    public static let codeComment = SpanKinds(rawValue: 1 << 20)
 
     /// The kind of a heading of the given level, or an empty set for a level outside 1...6.
     public static func heading(level: Int) -> SpanKinds {
