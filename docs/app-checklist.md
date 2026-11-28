@@ -120,7 +120,10 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘Z` in the search field never changes the note; `⌘Z` in the editor still undoes typing
 - [ ] with the search field or the tag field focused, `↑`/`↓` move the selection (ignored while the tag field is open), `↵` opens, `Esc` closes the tag field, then the switcher, and only a third `Esc` hides the panel; `↑`/`↓` in the editor with the switcher closed still move the cursor; `Esc` while an input method is composing cancels the composition only
 - [ ] the switcher is readable in dark appearance and shows no animation with Reduce Motion
+- [ ] the search field shows a magnifying-glass icon before the placeholder, in light and dark appearance, vertically centred with the placeholder and typed text
+- [ ] a click on the search icon changes nothing (also with the tag field open)
 - [ ] VoiceOver reads each row (title, folder, tags, time) and the conflict badge
+- [ ] VoiceOver skips the search icon and reads the field as "Search notes"
 - [ ] a 5,000-note folder (generated with the CLI) filters without visible lag, and typing in the editor there shows no hitch at autosave
 - [ ] on that folder, `⌘P`, typing and `↵` at once opens the note without a visible wait for the rescan (if it fails, record it here with ⚠️ and plan the changed-files-only rescan named in D44)
 - [ ] `⌘↵` with a query creates a note `# query` with its `#tags` in the root and puts the cursor below the heading; with only tags it beeps and creates nothing

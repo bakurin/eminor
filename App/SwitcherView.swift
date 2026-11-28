@@ -42,15 +42,20 @@ struct SwitcherView: View {
     }
 
     private var searchField: some View {
-        TextField(
-            String(localized: "Search notes"),
-            text: Binding(get: { model.query }, set: { model.setQuery($0) })
-        )
-        .textFieldStyle(.plain)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            TextField(
+                String(localized: "Search notes"),
+                text: Binding(get: { model.query }, set: { model.setQuery($0) })
+            )
+            .textFieldStyle(.plain)
+            .focused($isSearchFocused)
+            .accessibilityLabel(String(localized: "Search notes"))
+        }
         .font(.title3)
         .padding(12)
-        .focused($isSearchFocused)
-        .accessibilityLabel(String(localized: "Search notes"))
     }
 
     @ViewBuilder private var results: some View {

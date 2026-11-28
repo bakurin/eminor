@@ -21,8 +21,8 @@
 ## Testing Strategy
 
 - **unit tests**: none; the change has no logic
-- **manual**: a new row in `docs/app-checklist.md` covers the icon; the existing VoiceOver row covers its accessibility,
-  and the existing dark appearance row its colour
+- **manual**: a new row in `docs/app-checklist.md` covers the icon (placement, light and dark colour, click does nothing); a separate
+  VoiceOver row covers its accessibility
 
 ## Solution Overview
 
@@ -65,22 +65,22 @@ HStack(spacing: 8) {
 - Modify: `App/SwitcherView.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] wrap `searchField`'s `TextField` in an `HStack` with the decorative `magnifyingglass` image
-- [ ] move `.font(.title3)` and `.padding(12)` to the `HStack`
-- [ ] add a Switcher row to `docs/app-checklist.md`: the search field shows a magnifying-glass icon before the
-      placeholder, and the field's row keeps its height
-- [ ] extend the existing row "VoiceOver reads each row (title, folder, tags, time) and the conflict badge" with: skips
-      the search icon and reads the field as "Search notes"
-- [ ] `swift format lint --strict --recursive Sources Tests App`, `swift build` and `swift test` pass
-- [ ] `make project` and `xcodebuild -scheme EMinor -configuration Debug build` succeed
+- [x] wrap `searchField`'s `TextField` in an `HStack` with the decorative `magnifyingglass` image
+- [x] move `.font(.title3)` and `.padding(12)` to the `HStack`
+- [x] add a Switcher row to `docs/app-checklist.md`: the search field shows a magnifying-glass icon before the
+      placeholder, in light and dark appearance, vertically centred with the text
+- [x] add a row: a click on the search icon changes nothing
+- [x] add a VoiceOver row: skips the search icon and reads the field as "Search notes"
+- [x] `swift format lint --strict --recursive Sources Tests App`, `swift build` and `swift test` pass
+- [x] `make project` and `xcodebuild -scheme EMinor -configuration Debug build` succeed
 
 ### Task 2: [Final] Update documentation
 
-- [ ] no README or AGENTS.md change expected; confirm
-- [ ] move this plan to `docs/plans/completed/`
+- [x] no README or AGENTS.md change expected; confirm
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator at completion)
 
 ## Post-Completion
 
 **Manual verification:**
 
-- run the new and the changed checklist rows in the built app, and the dark appearance row
+- run the new checklist rows in the built app
