@@ -233,4 +233,106 @@ struct MarkdownParserCharacterizationTests {
         #expect(emphasis.count == 1)
         #expect(covered(emphasis.first?.range, in: source) == "*c*")
     }
+
+    // MARK: Code blocks
+
+    private func codeBlock(_ source: String) -> CodeBlock? {
+        descendants(of: CodeBlock.self, in: parse(source)).first
+    }
+
+    // Lines of a text that uses only LF line breaks, without terminators
+    private func lines(of text: String) -> [String] {
+        var result: [String] = []
+        var current: [UInt8] = []
+        for byte in text.utf8 {
+            if byte == 0x0A {
+                result.append(String(decoding: current, as: UTF8.self))
+                current = []
+            } else {
+                current.append(byte)
+            }
+        }
+        if !current.isEmpty {
+            result.append(String(decoding: current, as: UTF8.self))
+        }
+        return result
+    }
+
+    @Test(arguments: [
+        ("> ```py\n> x\nafter", [1, 3, 3, 6]),
+        ("- ```py\n  x\n- if b", [1, 3, 3, 7]),
+        ("- ```py\n  x\n\n  y\n\nafter", [1, 3, 6, 6]),
+        ("> ```py\n> x\n> y\nafter", [1, 3, 4, 6]),
+        ("- ```py\n  x\n  y\n- b", [1, 3, 4, 4]),
+    ])
+    func containerClosedFencedBlockRangeReachesTheNextLine(source: String, expected: [Int]) {
+        #expect(bounds(codeBlock(source)?.range) == expected)
+    }
+
+    @Test(arguments: [
+        ("> ```py\n> x", 1, 3),
+        ("- ```py\n  x\n  ```", 1, 3),
+        ("  ```py\n\tx\n a\n  ```", 1, 3),
+    ])
+    func fencedBlockRangeStartsAtTheFence(source: String, line: Int, column: Int) {
+        let range = codeBlock(source)?.range
+        #expect(range?.lowerBound.line == line)
+        #expect(range?.lowerBound.column == column)
+    }
+
+    @Test(arguments: [
+        ("> ```py\n> x\n> y\nafter", "x\ny\n"),
+        ("- ```py\n  x\n  y\n- b", "x\ny\n"),
+        ("```\r\nx\r\ny", "x\ny\n"),
+        ("```py\nx", "x\n"),
+        ("```\nx\n\n\n", "x\n\n\n"),
+        ("```\n\n\n", "\n\n"),
+        ("```\n```", ""),
+        ("```", ""),
+        ("```\nx\n    ```", "x\n    ```\n"),
+        ("```\nx\n```", "x\n"),
+    ])
+    func codeHoldsTheContentLinesEachEndingInALineFeed(source: String, expected: String) {
+        #expect(codeBlock(source)?.code == expected)
+    }
+
+    @Test func fourSpaceClosingFenceIsContentAndTheBlockStaysUnclosed() {
+        let source = "```\nx\n    ```"
+        #expect(bounds(codeBlock(source)?.range) == [1, 1, 3, 8])
+    }
+
+    @Test(arguments: [
+        ("```js {.x}\nx\n```", "js {.x}"),
+        ("```js{1,3}\nx\n```", "js{1,3}"),
+        ("```py\nx", "py"),
+        ("-\t```py\n\tx\n\t```", "py"),
+        (">\t```py\n>\tx", "py"),
+    ])
+    func languageIsTheWholeInfoString(source: String, expected: String) {
+        #expect(codeBlock(source)?.language == expected)
+    }
+
+    @Test(arguments: ["    x", "\tx", "```\nx\n```", "```", "- a\n\n      x"])
+    func languageIsNilForIndentedCodeAndFencesWithoutInfo(_ source: String) {
+        #expect(codeBlock(source) != nil)
+        #expect(codeBlock(source)?.language == nil)
+    }
+
+    @Test(arguments: [
+        ">\t```py\n>\tx\n>\t\ty",
+        "  ```py\n\tx\n a\n  ```",
+        "- a\n\n\t```py\n\tx\n\t```",
+    ])
+    func contentLinesWithoutLeadingBlanksAreSuffixesOfTheirSourceLines(_ source: String) throws {
+        let block = try #require(codeBlock(source))
+        let range = try #require(block.range)
+        let sourceLines = lines(of: source)
+        let codeLines = lines(of: block.code)
+        for (index, codeLine) in codeLines.enumerated() {
+            let trimmed = String(codeLine.drop { $0 == " " || $0 == "\t" })
+            let sourceLine = sourceLines[range.lowerBound.line + index]
+            #expect(sourceLine.hasSuffix(trimmed))
+        }
+        #expect(range.upperBound.line <= range.lowerBound.line + codeLines.count + 1)
+    }
 }
