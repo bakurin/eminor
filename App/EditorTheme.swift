@@ -84,10 +84,28 @@ final class EditorTheme {
         if kinds.contains(.syntax) {
             return .tertiaryLabelColor
         }
+        if kinds.contains(.codeComment) {
+            return .secondaryLabelColor
+        }
+        if kinds.contains(.codeKeyword) {
+            return .systemPink
+        }
+        if kinds.contains(.codeString) {
+            return .systemRed
+        }
+        if kinds.contains(.codeNumber) {
+            return .systemBlue
+        }
         if kinds.contains(.link) {
             return .linkColor
         }
-        if !kinds.isDisjoint(with: [.blockquote, .listMarker, .taskMarker, .thematicBreak]) {
+        if !kinds.isDisjoint(with: [.listMarker, .taskMarker, .thematicBreak]) {
+            return .secondaryLabelColor
+        }
+        if !kinds.isDisjoint(with: Self.codeKinds) {
+            return .systemIndigo
+        }
+        if kinds.contains(.blockquote) {
             return .secondaryLabelColor
         }
         return .textColor

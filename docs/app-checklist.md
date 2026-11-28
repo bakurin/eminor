@@ -81,7 +81,19 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] frontmatter never appears in the editor and survives an edit
 - [ ] a 2 MB note shows the too-large message with a working "Show in Finder" button
 - [ ] a note that is not UTF-8 shows the unreadable message
-- [ ] each span kind looks as in the `app.md` table, in light and in dark appearance: headings, strong, emphasis, strikethrough, inline and fenced code, quotes, list and task markers, links, thematic breaks
+- [ ] each span kind looks as in the `app.md` table, in light and in dark appearance: headings, strong, emphasis, strikethrough, inline and fenced code, quotes, list and task markers, links, thematic breaks, and the code highlight kinds (keyword, string, number, comment)
+- [ ] each language in the spec table shows keyword, string, number and comment colours in light and dark appearance
+- [ ] a fence with an unknown language and inline code show only the code colour
+- [ ] code fences stay dimmed
+- [ ] code in a block quote keeps the code colour and its `>` stays dimmed
+- [ ] the marker of a list item whose content is code stays secondary
+- [ ] a link around inline code (`[`x`](a.md)`) keeps the link colour
+- [ ] a highlighted fence inside a list item is coloured and its indentation is not
+- [ ] the line after a quoted or listed code block has no code background
+- [ ] an unterminated string stops at its line end
+- [ ] highlighted code keeps column alignment (no weight change)
+- [ ] typing inside a highlighted block restyles without flicker
+- [ ] Increase Contrast keeps the highlight colours readable
 - [ ] headings scale down by level and are bold; markers (`#`, `**`, `>`, backticks, link brackets) stay dimmed inside headings and links
 - [ ] with the proportional font, code stays monospaced
 - [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history

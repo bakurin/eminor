@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, switcher, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, switcher, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
 
 ## App type
 
@@ -172,7 +172,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | TypeScript | `typescript`, `ts`, `tsx` | `//`, `/* */` | `"…"`, `'…'`; multi-line `` `…` `` |
   | PHP | `php` | `//`, `#`, `/* */` | `"…"`, `'…'` |
   | Python | `python`, `py` | `#` | `"…"`, `'…'`; multi-line `"""…"""`, `'''…'''` |
-  | Shell | `sh`, `shell`, `bash`, `zsh`, `fish` | `#` | `"…"`, `'…'` (no escapes inside `'…'`) |
+  | Shell | `sh`, `shell`, `bash`, `zsh`, `fish` | `#` | `"…"`, `'…'` (no escapes inside `'…'`; `'` after a word character is an apostrophe) |
   | YAML | `yaml`, `yml` | `#` | `"…"`, `'…'` (`''` escapes a quote, no backslash escapes; `'` after a word character is an apostrophe, so `It's fine` stays plain) |
   | JSON | `json` | none | `"…"` |
   | SQL | `sql` | `--`, `/* */` | `'…'` (`''` escapes a quote, no backslash escapes) |
@@ -181,7 +181,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - A number starts with a digit that does not follow a word character (`x1` is not a number) and runs to the end of the word, so `0x1F`, `1_000` and `3.14` are one number. A digit after `.` starts a number (`.5`, and the `5` in `a.5`)
 - The `>` markers and indentation that a block quote or list item puts before a code line are never coloured as code
 - Backslash escapes a character in strings, except where the table says otherwise
-- `#` starts a comment only at the start of a line or after whitespace, so shell's `$#` and `a#b` are not comments
+- In shell and YAML, `#` starts a comment only at the start of a line or after whitespace, so `$#` and `a#b` are not comments; in PHP and Python `#` starts a comment anywhere outside a string
 - A single-line string without a closing quote ends at the end of its line, so a stray quote never colours the rest of the block. Block comments and multi-line strings continue on the following lines and end at the closing fence at the latest
 - Highlighting is approximate: it does not parse the language, so string interpolation, heredocs, regular expression literals and raw strings may be coloured incompletely
 - Highlighting is part of the styling pass and runs with it, off the main actor; its cost is linear in the size of the code

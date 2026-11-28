@@ -16,7 +16,7 @@
   - `App/EditorTheme.swift`: `color(for:)` decides the foreground colour; code gets `.textColor` today and `quaternarySystemFill` as background
   - Tests: `MarkdownStylerBlockTests.swift` (table-driven `Case(body, [Piece(kinds, text)])`, also `runsNeverContainALineTerminator`), `MarkdownStylerRobustnessTests.swift` (fragment invariants with CRLF variants, 1 MiB mixed body with checkbox/link count expectations), `MarkdownParserCharacterizationTests.swift` (pins swift-markdown behaviour)
 - swift-markdown facts this plan relies on (verified by the plan review with a scratch build, pinned by Task 1's characterization tests):
-  - `CodeBlock.range` of a fenced block closed by its container extends onto the next line, outside the container (`"> ```py\n> x\nafter"` → `1:3 - 3:6`; `"- ```py\n  x\n- if b"` → `1:3 - 3:4`)
+  - `CodeBlock.range` of a fenced block closed by its container extends onto the next line, outside the container (`"> ```py\n> x\nafter"` → `1:3 - 3:6`; `"- ```py\n  x\n- if b"` → `1:3 - 3:7`)
   - `CodeBlock.code` holds the content lines with container prefixes and the fence's indentation removed, each ending in `\n` (CRLF normalised, a `\n` appended to an unclosed last line), `""` for an empty block
   - `CodeBlock.language` is the info string (`"js {.x}"`, `"js{1,3}"`) for a fenced block with one, `nil` for indented blocks and fences without one; it is set for fences after a tab or deep list indentation that `openingFence` misses
 - Dependencies: none new. `EMinorCore` stays Foundation + `swift-markdown`, Linux-safe
@@ -124,11 +124,11 @@
 **Files:**
 - Modify: `Tests/EMinorCoreTests/MarkdownParserCharacterizationTests.swift`
 
-- [ ] pin `CodeBlock.range` for a fence in a block quote and in a list item (lower bound at the fence) and for a block closed by its container (`"> ```py\n> x\nafter"`, `"- ```py\n  x\n- if b"`, `"- ```py\n  x\n\n  y\n\nafter"`): the upper bound reaches the next line
-- [ ] pin `CodeBlock.code`: line count and prefix-stripped text in a quote and a list item; CRLF normalised to `\n`; `\n` appended to an unclosed last line; unclosed fence followed by blank lines; `""` for an empty block; a 4+-space "closing fence" is content
-- [ ] pin `CodeBlock.language`: `"js {.x}"`, `"js{1,3}"`, `nil` for indented code and a fence without info, set for `"-\t```py"` and `">\t```py"`
-- [ ] pin the tail mapping: for `">\t```py\n>\tx\n>\t\ty"` (code `" x\n \ty\n"`), `"  ```py\n\tx\n a\n  ```"` (code `"  x\na\n"`) and `"- a\n\n\t```py\n\tx\n\t```"` (code `" x\n"`), each code line without leading blanks is a suffix of its source line; and the range's last line is ≤ `first + count + 1`
-- [ ] run tests; must pass before Task 2
+- [x] pin `CodeBlock.range` for a fence in a block quote and in a list item (lower bound at the fence) and for a block closed by its container (`"> ```py\n> x\nafter"`, `"- ```py\n  x\n- if b"`, `"- ```py\n  x\n\n  y\n\nafter"`): the upper bound reaches the next line
+- [x] pin `CodeBlock.code`: line count and prefix-stripped text in a quote and a list item; CRLF normalised to `\n`; `\n` appended to an unclosed last line; unclosed fence followed by blank lines; `""` for an empty block; a 4+-space "closing fence" is content
+- [x] pin `CodeBlock.language`: `"js {.x}"`, `"js{1,3}"`, `nil` for indented code and a fence without info, set for `"-\t```py"` and `">\t```py"`
+- [x] pin the tail mapping: for `">\t```py\n>\tx\n>\t\ty"` (code `" x\n \ty\n"`), `"  ```py\n\tx\n a\n  ```"` (code `"  x\na\n"`) and `"- a\n\n\t```py\n\tx\n\t```"` (code `" x\n"`), each code line without leading blanks is a suffix of its source line; and the range's last line is ≤ `first + count + 1`
+- [x] run tests; must pass before Task 2
 
 ### Task 2: Move code-block styling into its own file
 
@@ -138,9 +138,9 @@
 - Create: `Tests/EMinorCoreTests/MarkdownStylerCodeBlockTests.swift`
 - Modify: `Tests/EMinorCoreTests/MarkdownStylerBlockTests.swift`
 
-- [ ] move `visitCodeBlock`, `addCodeBlockSpans`, `openingFence` and code-block-only constants (`minFenceLength`) into `MarkdownStyler+CodeBlocks.swift`; `indentedCodeColumns` and `trailingRun` stay shared and become `internal` where needed; `visitCodeBlock` passes the `CodeBlock` node; no behaviour change
-- [ ] move the existing code-block cases from `MarkdownStylerBlockTests` into `MarkdownStylerCodeBlockTests` (tests mirror the source file), unchanged
-- [ ] run tests; commit as `refactor:`; must pass before Task 3
+- [x] move `visitCodeBlock`, `addCodeBlockSpans`, `openingFence` and code-block-only constants (`minFenceLength`) into `MarkdownStyler+CodeBlocks.swift`; `indentedCodeColumns` and `trailingRun` stay shared and become `internal` where needed; `visitCodeBlock` passes the `CodeBlock` node; no behaviour change
+- [x] move the existing code-block cases from `MarkdownStylerBlockTests` into `MarkdownStylerCodeBlockTests` (tests mirror the source file), unchanged
+- [x] run tests; commit as `refactor:`; must pass before Task 3
 
 ### Task 3: End fenced code blocks at their last content line
 
@@ -149,11 +149,11 @@
 - Modify: `Tests/EMinorCoreTests/MarkdownStylerCodeBlockTests.swift`
 - Modify: `docs/backlog/fence-detection-in-containers.md`
 
-- [ ] write failing tests: `"> ```py\n> x\nafter"`, `">\t```py\n> x\nafter"`, `"- ```py\n  x\n- if b"` and `"- ```py\n  x\n\n  y\n\nafter"` give the line after the block no `codeBlock`; `"```\nx\n    ```"` styles the last line as code content, not `.syntax`; `"-\t```py\n\tx\n\t```\nafter"` with complete expected pieces (fence lines from the range start as `[codeBlock, syntax]`, `x` as code, the closing fence kept, `after` plain); existing fence cases unchanged, including CRLF and the empty blocks `"```"` and `"```\n```"`
-- [ ] add regression guards for the clamp (they pass today and must keep passing): `"\0   ```\nx"` and `"\r   ```\nx"` give `x` no `codeBlock`
-- [ ] treat a block as fenced as described in Solution Overview (fence from `openingFence`, else from the run at the range's lower bound when `language != nil`); compute `count` from `CodeBlock.code` with `LineIterator`; `.codeBlock` covers the opening line through `min(first + count, lastLine(of: range))` (guarded range), plus the closing fence line `first + count + 1` when it is ≤ `lastLine(of: range)` and passes the fence check; indented code stays range-based
-- [ ] update the backlog item: `where:` → `MarkdownStyler+CodeBlocks.swift`; the remaining gap is fences without an info string after a tab or deep list indentation (not dimmed, still range-based, so `">\t```\n> x\nafter"` and `"- a\n\n\t```\n\tx\n- b"` paint the next line); a NUL or lone CR in the indentation misleads `openingFence`; an indented code block right after a quoted fence (`"> ```py\n> x\n    ```"`) is taken as its closing fence
-- [ ] run tests; commit as `fix:`; must pass before Task 4
+- [x] write failing tests: `"> ```py\n> x\nafter"`, `">\t```py\n> x\nafter"`, `"- ```py\n  x\n- if b"` and `"- ```py\n  x\n\n  y\n\nafter"` give the line after the block no `codeBlock`; `"```\nx\n    ```"` styles the last line as code content, not `.syntax`; `"-\t```py\n\tx\n\t```\nafter"` with complete expected pieces (fence lines from the range start as `[codeBlock, syntax]`, `x` as code, the closing fence kept, `after` plain); existing fence cases unchanged, including CRLF and the empty blocks `"```"` and `"```\n```"`
+- [x] add regression guards for the clamp (they pass today and must keep passing): `"\0   ```\nx"` and `"\r   ```\nx"` give `x` no `codeBlock`
+- [x] treat a block as fenced as described in Solution Overview (fence from `openingFence`, else from the run at the range's lower bound when `language != nil`); compute `count` from `CodeBlock.code` with `LineIterator`; `.codeBlock` covers the opening line through `min(first + count, lastLine(of: range))` (guarded range), plus the closing fence line `first + count + 1` when it is ≤ `lastLine(of: range)` and passes the fence check; indented code stays range-based
+- [x] update the backlog item: `where:` → `MarkdownStyler+CodeBlocks.swift`; the remaining gap is fences without an info string after a tab or deep list indentation (not dimmed, still range-based, so `">\t```\n> x\nafter"` and `"- a\n\n\t```\n\tx\n- b"` paint the next line); a NUL or lone CR in the indentation misleads `openingFence`; an indented code block right after a quoted fence (`"> ```py\n> x\n    ```"`) is taken as its closing fence
+- [x] run tests; commit as `fix:`; must pass before Task 4
 
 ### Task 4: Add highlight span kinds and the language table
 
@@ -162,11 +162,11 @@
 - Create: `Sources/EMinorCore/CodeLanguage.swift`
 - Create: `Tests/EMinorCoreTests/CodeLanguageTests.swift`
 
-- [ ] write failing tests: every alias resolves to its language; lookup is ASCII case-insensitive (`Go`, `GOLANG`, `Py`); unknown (`rust`), empty and non-ASCII lookalike words return `nil`; no alias belongs to two languages
-- [ ] add `codeKeyword`, `codeString`, `codeNumber`, `codeComment` to `SpanKinds` with `///` docs
-- [ ] create internal `CodeLanguage` with the fields from Technical Details, the ten-language table built from shared family constants, and `static func named(_ word: ArraySlice<UInt8>) -> CodeLanguage?`
-- [ ] write tests that each language's keyword set contains spot-check reserved words, literals and listed contextual keywords, and that SQL is the only case-insensitive language
-- [ ] run tests; must pass before Task 5
+- [x] write failing tests: every alias resolves to its language; lookup is ASCII case-insensitive (`Go`, `GOLANG`, `Py`); unknown (`rust`), empty and non-ASCII lookalike words return `nil`; no alias belongs to two languages
+- [x] add `codeKeyword`, `codeString`, `codeNumber`, `codeComment` to `SpanKinds` with `///` docs
+- [x] create internal `CodeLanguage` with the fields from Technical Details, the ten-language table built from shared family constants, and `static func named(_ word: ArraySlice<UInt8>) -> CodeLanguage?`
+- [x] write tests that each language's keyword set contains spot-check reserved words, literals and listed contextual keywords, and that SQL is the only case-insensitive language
+- [x] run tests; must pass before Task 5
 
 ### Task 5: Highlight keywords and numbers
 
@@ -174,11 +174,11 @@
 - Create: `Sources/EMinorCore/CodeHighlighter.swift`
 - Create: `Tests/EMinorCoreTests/CodeHighlighterTests.swift`
 
-- [ ] add the test helper that joins line strings into bytes and line ranges, and returns tokens as `(kind, text)` pairs
-- [ ] write failing parameterized tests (one row per language) for keywords: whole-word matches only (`func` in Swift yes, `funcs` no, `función` no, PHP `$function` no); SQL `SELECT`/`select` both match; Swift `Func`/`FUNC` and Python `none` do not
-- [ ] write failing tests for every number case listed in Technical Details (`42`, `3.14`, `0x1F`, `1_000`, `x1`, `.5`, `a.5`, `1.`, `1.2.3`, `1..5`, `0.5.toFixed`, `1e-5`, `$1`)
-- [ ] create internal `CodeHighlighter` returning `[CodeHighlighter.Token]`; implement word scanning and allocation-free keyword lookup
-- [ ] run tests; must pass before Task 6
+- [x] add the test helper that joins line strings into bytes and line ranges, and returns tokens as `(kind, text)` pairs
+- [x] write failing parameterized tests (one row per language) for keywords: whole-word matches only (`func` in Swift yes, `funcs` no, `función` no, PHP `$function` no); SQL `SELECT`/`select` both match; Swift `Func`/`FUNC` and Python `none` do not
+- [x] write failing tests for every number case listed in Technical Details (`42`, `3.14`, `0x1F`, `1_000`, `x1`, `.5`, `a.5`, `1.`, `1.2.3`, `1..5`, `0.5.toFixed`, `1e-5`, `$1`)
+- [x] create internal `CodeHighlighter` returning `[CodeHighlighter.Token]`; implement word scanning and allocation-free keyword lookup
+- [x] run tests; must pass before Task 6
 
 ### Task 6: Highlight strings and comments
 
@@ -186,13 +186,13 @@
 - Modify: `Sources/EMinorCore/CodeHighlighter.swift`
 - Modify: `Tests/EMinorCoreTests/CodeHighlighterTests.swift`
 
-- [ ] write failing tests per language row: each delimiter with an escaped delimiter inside (`"a\"b"`); shell `'a\'` ends at the second quote; SQL and YAML `'it''s'` is one string; SQL and YAML `'a\'` end at the second quote (no backslash escapes); Go raw `` `a\` `` ends at the backtick; YAML `It's fine` stays plain while `key: 'v'` is a string; Python `f"x"` and `rb'x'` colour only from the quote; `""` followed by `"` in JS (empty string, then an unterminated one) vs `"""` in Swift/Python; SQL `''''`
-- [ ] write failing tests for comments: line comments to line end; `#` only at content start or after whitespace (`$#`, `a#b` stay code); PHP `#` and `//`; SQL `--`; keywords and quotes inside comments are not tokenized separately
-- [ ] write failing tests for line-spanning state: block comments and multi-line strings (`"""`, `'''`, backticks) continue over lines, yield exactly one token per non-empty line, carry over an empty line range without emitting a token, and end at the block's last line; an unterminated single-line string ends at its line end and the next line is tokenized normally
-- [ ] write failing tests for a backslash at line end: `"a\` ends at the line end; `"""a\` then `b"""` continues; a JS backtick string ending in `\` continues; no token reaches past its line range
-- [ ] implement string rules, line and block comments, and cross-line state
-- [ ] write a robustness test: a 1 MiB block of unmatched quotes, comment openers and trailing backslashes returns tokens that each lie inside one line range (no timing assertion)
-- [ ] run tests; must pass before Task 7
+- [x] write failing tests per language row: each delimiter with an escaped delimiter inside (`"a\"b"`); shell `'a\'` ends at the second quote; SQL and YAML `'it''s'` is one string; SQL and YAML `'a\'` end at the second quote (no backslash escapes); Go raw `` `a\` `` ends at the backtick; YAML `It's fine` stays plain while `key: 'v'` is a string; Python `f"x"` and `rb'x'` colour only from the quote; `""` followed by `"` in JS (empty string, then an unterminated one) vs `"""` in Swift/Python; SQL `''''`
+- [x] write failing tests for comments: line comments to line end; `#` only at content start or after whitespace (`$#`, `a#b` stay code); PHP `#` and `//`; SQL `--`; keywords and quotes inside comments are not tokenized separately
+- [x] write failing tests for line-spanning state: block comments and multi-line strings (`"""`, `'''`, backticks) continue over lines, yield exactly one token per non-empty line, carry over an empty line range without emitting a token, and end at the block's last line; an unterminated single-line string ends at its line end and the next line is tokenized normally
+- [x] write failing tests for a backslash at line end: `"a\` ends at the line end; `"""a\` then `b"""` continues; a JS backtick string ending in `\` continues; no token reaches past its line range
+- [x] implement string rules, line and block comments, and cross-line state
+- [x] write a robustness test: a 1 MiB block of unmatched quotes, comment openers and trailing backslashes returns tokens that each lie inside one line range (no timing assertion)
+- [x] run tests; must pass before Task 7
 
 ### Task 7: Highlight fenced code blocks in the styler
 
@@ -202,12 +202,12 @@
 - Modify: `Tests/EMinorCoreTests/MarkdownStylerBlockTests.swift`
 - Modify: `Tests/EMinorCoreTests/MarkdownStylerRobustnessTests.swift`
 
-- [ ] write failing top-level tests with the `Piece` pattern: ```` ```go ```` with a keyword, string and comment; `~~~py`; ```` ```js {.x} ````, ```` ```js{1,3} ```` and ```` ```js\tx ````; a NUL and a lone CR inside a highlighted line (```` "```py\na\u{0} = 'b'\n```" ````, ```` "```py\nx\r'y'\n```" ````) keep token offsets right; unknown and missing language give only `codeBlock`; indented code and inline code are never highlighted; the fence line stays `.syntax`; a fence indented 1–3 spaces keeps deeper indentation in the code; `>` at the start of a top-level content line is code (```` "```sh\n>x\n```" ````); a block comment stops at the closing fence; an unclosed fence highlights to the block's end; CRLF bodies; non-ASCII text before and inside the block
-- [ ] write failing container tests: in `> ```py` a multi-line `"""` string and a block comment leave every `> ` prefix uncoloured with one highlighted run per line; `"> ```py\n> '''\n>\n> x\n> '''\n> ```"` carries the string over the blank `>` line; a list-item block with a truly empty line inside a multi-line string; a nested quote (`> > ```sh`); a deeper quote prefix on a content line (`>  x` after `>```py`, `   > x`) leaves `>` uncoloured; `"-\t```py"` is highlighted; `"> ```py\n> x\nif y"` and `"- ```py\n  x\n- if b"` leave the last line uncoloured
-- [ ] map each content line to its source range from `CodeBlock.code` as in Solution Overview, read the info word from `CodeBlock.language`, and append the highlighter's tokens as `ByteSpan`s
-- [ ] robustness: add fragments (`"""`, `/*`, `'`, `` ` ``, `#`, `--`, a trailing `\`) and one balanced block (```` "```py\nx = '''a\nb''' # c\n```" ````) to the fragment list and the mixed 1 MiB body, keeping its checkbox/link expectations; add an invariant that highlight kinds only appear on runs that also carry `codeBlock`; add a CRLF language-tagged multi-line case to `runsNeverContainALineTerminator` in `MarkdownStylerBlockTests.swift`
-- [ ] confirm the remaining `MarkdownStylerBlockTests` pass unchanged
-- [ ] run tests; must pass before Task 8
+- [x] write failing top-level tests with the `Piece` pattern: ```` ```go ```` with a keyword, string and comment; `~~~py`; ```` ```js {.x} ````, ```` ```js{1,3} ```` and ```` ```js\tx ````; a NUL and a lone CR inside a highlighted line (```` "```py\na\u{0} = 'b'\n```" ````, ```` "```py\nx\r'y'\n```" ````) keep token offsets right; unknown and missing language give only `codeBlock`; indented code and inline code are never highlighted; the fence line stays `.syntax`; a fence indented 1–3 spaces keeps deeper indentation in the code; `>` at the start of a top-level content line is code (```` "```sh\n>x\n```" ````); a block comment stops at the closing fence; an unclosed fence highlights to the block's end; CRLF bodies; non-ASCII text before and inside the block
+- [x] write failing container tests: in `> ```py` a multi-line `"""` string and a block comment leave every `> ` prefix uncoloured with one highlighted run per line; `"> ```py\n> '''\n>\n> x\n> '''\n> ```"` carries the string over the blank `>` line; a list-item block with a truly empty line inside a multi-line string; a nested quote (`> > ```sh`); a deeper quote prefix on a content line (`>  x` after `>```py`, `   > x`) leaves `>` uncoloured; `"-\t```py"` is highlighted; `"> ```py\n> x\nif y"` and `"- ```py\n  x\n- if b"` leave the last line uncoloured
+- [x] map each content line to its source range from `CodeBlock.code` as in Solution Overview, read the info word from `CodeBlock.language`, and append the highlighter's tokens as `ByteSpan`s
+- [x] robustness: add fragments (`"""`, `/*`, `'`, `` ` ``, `#`, `--`, a trailing `\`) and one balanced block (```` "```py\nx = '''a\nb''' # c\n```" ````) to the fragment list and the mixed 1 MiB body, keeping its checkbox/link expectations; add an invariant that highlight kinds only appear on runs that also carry `codeBlock`; add a CRLF language-tagged multi-line case to `runsNeverContainALineTerminator` in `MarkdownStylerBlockTests.swift`
+- [x] confirm the remaining `MarkdownStylerBlockTests` pass unchanged
+- [x] run tests; must pass before Task 8
 
 ### Task 8: Code colour and highlight palette in the editor theme
 
@@ -215,24 +215,24 @@
 - Modify: `App/EditorTheme.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] reorder `color(for:)` to the precedence in Technical Details and add the code colour and the four highlight colours
-- [ ] update the existing row "each span kind looks as in the app.md table" for the new kinds, and add rows: each language shows keyword/string/number/comment colours in light and dark mode; unknown language and inline code show only the code colour; fences stay dimmed; code in a block quote keeps the code colour and its `>` stays dimmed; the marker of a list item whose content is code stays secondary; a link around inline code (`` [`x`](a.md) ``) keeps the link colour; a highlighted fence inside a list item; the line after a quoted or listed code block has no code background; an unterminated string stops at its line end; highlighted code keeps column alignment (no weight change); typing inside a block restyles without flicker; Increase Contrast keeps colours readable
-- [ ] run `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`; must build without warnings
-- [ ] run `swift build`, `swift test`, format lint; must pass before Task 9
+- [x] reorder `color(for:)` to the precedence in Technical Details and add the code colour and the four highlight colours
+- [x] update the existing row "each span kind looks as in the app.md table" for the new kinds, and add rows: each language shows keyword/string/number/comment colours in light and dark mode; unknown language and inline code show only the code colour; fences stay dimmed; code in a block quote keeps the code colour and its `>` stays dimmed; the marker of a list item whose content is code stays secondary; a link around inline code (`` [`x`](a.md) ``) keeps the link colour; a highlighted fence inside a list item; the line after a quoted or listed code block has no code background; an unterminated string stops at its line end; highlighted code keeps column alignment (no weight change); typing inside a block restyles without flicker; Increase Contrast keeps colours readable
+- [x] run `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`; must build without warnings
+- [x] run `swift build`, `swift test`, format lint; must pass before Task 9
 
 ### Task 9: Verify acceptance criteria
 
-- [ ] every row of the spec's language table has passing tests for its comments, strings and at least one keyword
-- [ ] spec edge cases are covered: `#` word boundary, YAML apostrophes, unterminated strings, escapes at line end, multi-line state across blank lines and ending at the fence, non-ASCII identifiers, unknown/missing info strings, `{` ending the info word, container prefixes never coloured, no code background past a container's end
-- [ ] run full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
-- [ ] app builds with `xcodebuild`
+- [x] every row of the spec's language table has passing tests for its comments, strings and at least one keyword (a per-language parameterized test closed the one gap found)
+- [x] spec edge cases are covered: `#` word boundary, YAML apostrophes, unterminated strings, escapes at line end, multi-line state across blank lines and ending at the fence, non-ASCII identifiers, unknown/missing info strings, `{` ending the info word, container prefixes never coloured, no code background past a container's end
+- [x] run full suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
+- [x] app builds with `xcodebuild`
 
 ### Task 10: [Final] Update documentation
 
-- [ ] `docs/spec/app.md`: add code highlighting to the "Implemented" status line; fix the spec if implementation revealed any deviation
-- [ ] `docs/architecture.md`: add `CodeHighlighter` and `CodeLanguage` to the `EMinorCore` row and to "Built so far"
-- [ ] `AGENTS.md`: only if a new convention emerged (none expected)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/spec/app.md`: add code highlighting to the "Implemented" status line; fix the spec if implementation revealed any deviation
+- [x] `docs/architecture.md`: add `CodeHighlighter` and `CodeLanguage` to the `EMinorCore` row and to "Built so far"
+- [x] `AGENTS.md`: only if a new convention emerged (none expected; none emerged)
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
