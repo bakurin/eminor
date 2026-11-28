@@ -40,7 +40,6 @@ struct MarkdownStylerBlockTests {
     }
 
     private static let heading1Syntax: SpanKinds = [.heading1, .syntax]
-    private static let codeSyntax: SpanKinds = [.codeBlock, .syntax]
     private static let quoteSyntax: SpanKinds = [.blockquote, .syntax]
 
     // MARK: Headings
@@ -75,37 +74,6 @@ struct MarkdownStylerBlockTests {
         Case("#tag\n===", [Piece(.heading1, "#tag"), Piece(.syntax, "===")]),
     ])
     func headings(_ example: Case) {
-        #expect(pieces(example.body) == example.expected)
-    }
-
-    // MARK: Code blocks
-
-    @Test(arguments: [
-        Case(
-            "```swift\ncode\n```\nafter",
-            [Piece(codeSyntax, "```swift"), Piece(.codeBlock, "code"), Piece(codeSyntax, "```")]
-        ),
-        Case("~~~\nx\n~~~", [Piece(codeSyntax, "~~~"), Piece(.codeBlock, "x"), Piece(codeSyntax, "~~~")]),
-        Case("````\nx\n````", [Piece(codeSyntax, "````"), Piece(.codeBlock, "x"), Piece(codeSyntax, "````")]),
-        Case(
-            "```\ncode\nmore",
-            [Piece(codeSyntax, "```"), Piece(.codeBlock, "code"), Piece(.codeBlock, "more")]
-        ),
-        Case("```", [Piece(codeSyntax, "```")]),
-        Case(
-            "```\na\n\nb\n```",
-            [Piece(codeSyntax, "```"), Piece(.codeBlock, "a"), Piece(.codeBlock, "b"), Piece(codeSyntax, "```")]
-        ),
-        Case(
-            "  ```\n  code\n  ```",
-            [Piece(codeSyntax, "```"), Piece(.codeBlock, "  code"), Piece(.codeBlock, "  "), Piece(codeSyntax, "```")]
-        ),
-        Case("para\n\n    code\n    more", [Piece(.codeBlock, "    code"), Piece(.codeBlock, "    more")]),
-        Case("\tcode", [Piece(.codeBlock, "\tcode")]),
-        Case("    ```\n    x", [Piece(.codeBlock, "    ```"), Piece(.codeBlock, "    x")]),
-        Case("```\n``\n```", [Piece(codeSyntax, "```"), Piece(.codeBlock, "``"), Piece(codeSyntax, "```")]),
-    ])
-    func codeBlocks(_ example: Case) {
         #expect(pieces(example.body) == example.expected)
     }
 
@@ -249,6 +217,7 @@ struct MarkdownStylerBlockTests {
         "# a\n\n> q\n> r\n\n```\nx\n\ny\n```\n\n- [ ] t\n- u\n\nSetext\n===\n\n    code\n\n---\n",
         "> ```\n> code\n> ```\n",
         "- ```\n  x\n  ```\n",
+        "```py\nx = \"\"\"a\nb\"\"\" # c\n```\n",
     ])
     func runsNeverContainALineTerminator(_ body: String) {
         for variant in [body, body.replacingOccurrences(of: "\n", with: "\r\n")] {

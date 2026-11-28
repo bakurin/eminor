@@ -4,8 +4,7 @@ import Markdown
 extension MarkdownStyler.SpanCollector {
     // CommonMark limits
     private static let headingLevels = 1...6
-    private static let minFenceLength = 3
-    private static let indentedCodeColumns = 4
+    static let indentedCodeColumns = 4
     private static let maxOrderedMarkerDigits = 9
 
     mutating func visitHeading(_ heading: Heading) {
@@ -13,12 +12,6 @@ extension MarkdownStyler.SpanCollector {
             addHeadingSpans(level: heading.level, range: range)
         }
         descendInto(heading)
-    }
-
-    mutating func visitCodeBlock(_ codeBlock: CodeBlock) {
-        if let range = codeBlock.range {
-            addCodeBlockSpans(range: range)
-        }
     }
 
     mutating func visitBlockQuote(_ blockQuote: BlockQuote) {
@@ -137,7 +130,7 @@ extension MarkdownStyler.SpanCollector {
     }
 
     // The run of `marker` bytes that ends at `end` once trailing blanks are skipped, without reaching before `floor`
-    private func trailingRun(of marker: UInt8, endingAt end: Int, notBefore floor: Int) -> Range<Int> {
+    func trailingRun(of marker: UInt8, endingAt end: Int, notBefore floor: Int) -> Range<Int> {
         var runEnd = end
         while runEnd > floor, isBlank(at: runEnd - 1) {
             runEnd -= 1
@@ -185,57 +178,6 @@ extension MarkdownStyler.SpanCollector {
             position += 1
         }
         return skipBlanks(from: position, before: end) == end ? start : nil
-    }
-
-    // MARK: Code blocks
-
-    private mutating func addCodeBlockSpans(range: SourceRange) {
-        let first = range.lowerBound.line
-        let last = lastLine(of: range)
-        let start = offset(of: range.lowerBound)
-        let fence = openingFence(at: start, line: first)
-        addLineSpans(.codeBlock, range: range, startingAtRange: fence != nil)
-        guard let fence else {
-            return
-        }
-        spans.append(ByteSpan(range: start..<lineEnd(first), kinds: .syntax))
-        guard last > first else {
-            return
-        }
-        let closing = trailingRun(
-            of: fence.character,
-            endingAt: min(offset(of: range.upperBound), lineEnd(last)),
-            notBefore: lineStart(last)
-        )
-        guard closing.count >= fence.length else {
-            return
-        }
-        let prefix = bytes[lineStart(last)..<closing.lowerBound]
-        if prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) {
-            spans.append(ByteSpan(range: closing, kinds: .syntax))
-        }
-    }
-
-    // A fence has at least three backticks or tildes and fewer than four columns of indentation; four or more
-    // make the line indented code that merely looks like a fence
-    private func openingFence(at start: Int, line: Int) -> (character: UInt8, length: Int)? {
-        guard let character = byte(at: start), character == UInt8(ascii: "`") || character == UInt8(ascii: "~") else {
-            return nil
-        }
-        var end = start
-        while byte(at: end) == character, end < lineEnd(line) {
-            end += 1
-        }
-        guard end - start >= Self.minFenceLength else {
-            return nil
-        }
-        var indentation = 0
-        var position = start
-        while position > lineStart(line), isBlank(at: position - 1) {
-            position -= 1
-            indentation += byte(at: position) == UInt8(ascii: "\t") ? Self.indentedCodeColumns : 1
-        }
-        return indentation >= Self.indentedCodeColumns ? nil : (character, end - start)
     }
 
     // MARK: Block quotes

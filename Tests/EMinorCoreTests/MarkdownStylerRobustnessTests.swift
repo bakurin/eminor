@@ -19,7 +19,8 @@ struct MarkdownStylerRobustnessTests {
         "| a | b |\n|---|---|\n| *c* | [d](e.md) |\n", "<div>html</div>\n", "<b>inline</b>", "\\*escaped\\*",
         "[[wiki]]",
         "\n", "\n\n", "\r\n", "\r", "\0", "\u{FEFF}", " ", "  ", "\t", "text", "é", "e\u{301}", "😀", "👨‍👩‍👧", "日本語", "-->",
-        "\"quoted\"",
+        "\"quoted\"", "\"\"\"", "/*", "'", "#", "--", "\\\n",
+        "```py\nx = '''a\nb''' # c\n```\n",
     ]
 
     private static func document(seed: UInt64) -> String {
@@ -59,6 +60,10 @@ struct MarkdownStylerRobustnessTests {
         }
 
         let nsBody = body as NSString
+        let highlightKinds: SpanKinds = [.codeKeyword, .codeString, .codeNumber, .codeComment]
+        for run in styling.runs where !run.kinds.isDisjoint(with: highlightKinds) && !run.kinds.contains(.codeBlock) {
+            return "highlight kind outside a code block: \(run.range)"
+        }
         for run in styling.runs where !run.kinds.isEmpty {
             let text = nsBody.substring(with: run.range)
             if text.contains("\n") || text.contains("\r\n") {
@@ -137,7 +142,8 @@ struct MarkdownStylerRobustnessTests {
         let lines = [
             "# Heading with *emphasis* and `code`", "- [ ] task with [a link](note.md) and **strong**",
             "- [x] done item", "> quoted *line* with <https://example.com>", "plain paragraph text with ~~strike~~",
-            "1. numbered item", "    indented code", "---", "",
+            "1. numbered item", "    indented code", "---", "", "```py", "x = '''a # not a comment",
+            "b''' # c", "```", "```go", "/* open", "func 1 \"s\" // c", "```",
         ]
         var body = ""
         var index = 0
