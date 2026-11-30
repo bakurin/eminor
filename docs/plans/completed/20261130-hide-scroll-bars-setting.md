@@ -80,13 +80,13 @@
 - Modify: `docs/spec/app.md`
 - Modify: `docs/decisions.md`
 
-- [ ] settings.md: add `"hideScrollBars": true` to the Format example, a Settings table row (`boolean`, `true`, Panel → Hide scroll bars, immediately) and the key to the boolean line in Values
-- [ ] settings.md: append `hideScrollBars` to the `config list` order (:196) and to the booleans in the JSON-types sentence (:198)
-- [ ] settings.md: in the window mock-up, list the Panel tab controls in the code's order with the code's labels (Keep the panel above other windows, Hide the panel when another app becomes active, Hide scroll bars, opacity slider), fixing the existing mismatch
-- [ ] app.md: replace "Scroll bars are never shown…" with the setting's behaviour (on: never shown; off: follow the system's "Show scroll bars"; scrolling always works)
-- [ ] decisions.md: add D53 "Scroll bars are a setting, hidden by default" (decision; why: some users want a position indicator on long notes, and off defers to the system instead of forcing bars; rejected: a three-way enum with "always", which fights the system preference, and an editor-only scope). Add "**Superseded in part:** hidden scroll bars as a non-setting by D53" to D50
-- [ ] no code, no tests in this task
-- [ ] commit `docs: specify the hideScrollBars setting`
+- [x] settings.md: add `"hideScrollBars": true` to the Format example, a Settings table row (`boolean`, `true`, Panel → Hide scroll bars, immediately) and the key to the boolean line in Values
+- [x] settings.md: append `hideScrollBars` to the `config list` order (:196) and to the booleans in the JSON-types sentence (:198)
+- [x] settings.md: in the window mock-up, list the Panel tab controls in the code's order with the code's labels (Keep the panel above other windows, Hide the panel when another app becomes active, Hide scroll bars, opacity slider), fixing the existing mismatch
+- [x] app.md: replace "Scroll bars are never shown…" with the setting's behaviour (on: never shown; off: follow the system's "Show scroll bars"; scrolling always works)
+- [x] decisions.md: add D53 "Scroll bars are a setting, hidden by default" (decision; why: some users want a position indicator on long notes, and off defers to the system instead of forcing bars; rejected: a three-way enum with "always", which fights the system preference, and an editor-only scope). Add "**Superseded in part:** hidden scroll bars as a non-setting by D53" to D50
+- [x] no code, no tests in this task
+- [x] commit `docs: specify the hideScrollBars setting`
 
 ### Task 2: Add `hideScrollBars` to the core settings
 
@@ -98,13 +98,13 @@
 - Modify: `Tests/EMinorCoreTests/UserSettingsTests.swift`
 - Modify: `Tests/EMinorCoreTests/ConfigFileTests.swift`
 
-- [ ] add the key, the `hidesScrollBars` property, default `true` and its resolution rule
-- [ ] add `.hideScrollBars` to `isValid(_:for:)` and to the boolean group in `ConfigFile.set`, and update its doc comment
-- [ ] update the all-keys fixtures in `UserSettingsTests`: `specExample` (`"hideScrollBars": true`, matching the settings.md Format example), `nonDefaultMembers` (`.bool(false)`), `emptyDocumentUsesDefaults`, `nonDefaultValuesAreRead` and the `expectSameValues` helper
-- [ ] tests: missing key → `true`; `false` read back; `"false"` (string) and `0` warn and fall back to `true`; `SettingKey` raw value and `allCases` order
-- [ ] tests: extend the `ConfigFileTests` valid `set` table (:336), the multi-key set test (:359-369) and the invalid `set` table (:417) — `set(.hideScrollBars, to: "false")` stores a JSON boolean and keeps other keys byte for byte; `"no"` throws `.invalidValue` and leaves the document unchanged
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: add the hideScrollBars setting`
+- [x] add the key, the `hidesScrollBars` property, default `true` and its resolution rule
+- [x] add `.hideScrollBars` to `isValid(_:for:)` and to the boolean group in `ConfigFile.set`, and update its doc comment
+- [x] update the all-keys fixtures in `UserSettingsTests`: `specExample` (`"hideScrollBars": true`, matching the settings.md Format example), `nonDefaultMembers` (`.bool(false)`), `emptyDocumentUsesDefaults`, `nonDefaultValuesAreRead` and the `expectSameValues` helper
+- [x] tests: missing key → `true`; `false` read back; `"false"` (string) and `0` warn and fall back to `true`; `SettingKey` raw value and `allCases` order
+- [x] tests: extend the `ConfigFileTests` valid `set` table (:336), the multi-key set test (:359-369) and the invalid `set` table (:417) — `set(.hideScrollBars, to: "false")` stores a JSON boolean and keeps other keys byte for byte; `"no"` throws `.invalidValue` and leaves the document unchanged
+- [x] run `swift test` - must pass before next task
+- [x] commit `feat: add the hideScrollBars setting`
 
 ### Task 3: Expose `hideScrollBars` in the CLI
 
@@ -118,12 +118,12 @@
 - Modify: `Tests/EMinorCLIKitTests/CLIErrorTests.swift`
 - Modify: `Tests/EMinorCLIKitTests/ConfigFixture.swift`
 
-- [ ] add the rules text and the report value
-- [ ] update the hard-coded key list in `SettingArgumentTests`, the per-key rules table in `CLIErrorTests` and the all-keys `fileValues` fixture in `ConfigFixture`
-- [ ] update `config list` expectations (text and JSON)
-- [ ] tests: `config get hideScrollBars` (default and stored `false`); `config set hideScrollBars false` succeeds; `config set hideScrollBars yes` fails with the rules text and the stable error code
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: expose the hideScrollBars setting in the CLI`
+- [x] add the rules text and the report value
+- [x] update the hard-coded key list in `SettingArgumentTests`, the per-key rules table in `CLIErrorTests` and the all-keys `fileValues` fixture in `ConfigFixture`
+- [x] update `config list` expectations (text and JSON)
+- [x] tests: `config get hideScrollBars` (default and stored `false`); `config set hideScrollBars false` succeeds; `config set hideScrollBars yes` fails with the rules text and the stable error code
+- [x] run `swift test` - must pass before next task
+- [x] commit `feat: expose the hideScrollBars setting in the CLI`
 
 ### Task 4: Carry the setting to the panel in `EMinorAppCore`
 
@@ -133,23 +133,23 @@
 - Modify: `Tests/EMinorAppCoreTests/SettingsControllerTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/SettingsControllerWriteTests.swift`
 
-- [ ] add `hidesScrollBars` to `PanelSettings` (property, public `init`, `init(_ settings:)`)
-- [ ] add `setHidesScrollBars(_:)` with a `///` contract comment
-- [ ] `SettingsControllerTests`: add `hidesScrollBars: Bool = true` to the `panel(...)` helper (:52-70) and update the explicit `PanelSettings(...)` rows of the reload table (:277-346)
-- [ ] `SettingsControllerWriteTests`: add the new `Setter` case to all four switches (`run`, `key`, `storedValue`, `expectedPanel`, :55-108)
-- [ ] tests: the write stores the value and applies `PanelSettings` with `hidesScrollBars == false`; a `"hideScrollBars": false` row in the reload table shows an outside change reapplies panel settings through `FakeSettingsApplier`
-- [ ] run `swift test` - must pass before next task
-- [ ] commit `feat: carry the hideScrollBars setting to the panel`
+- [x] add `hidesScrollBars` to `PanelSettings` (property, public `init`, `init(_ settings:)`)
+- [x] add `setHidesScrollBars(_:)` with a `///` contract comment
+- [x] `SettingsControllerTests`: add `hidesScrollBars: Bool = true` to the `panel(...)` helper (:52-70) and update the explicit `PanelSettings(...)` rows of the reload table (:277-346)
+- [x] `SettingsControllerWriteTests`: add the new `Setter` case to all four switches (`run`, `key`, `storedValue`, `expectedPanel`, :55-108)
+- [x] tests: the write stores the value and applies `PanelSettings` with `hidesScrollBars == false`; a `"hideScrollBars": false` row in the reload table shows an outside change reapplies panel settings through `FakeSettingsApplier`
+- [x] run `swift test` - must pass before next task
+- [x] commit `feat: carry the hideScrollBars setting to the panel`
 
 ### Task 5: Never show the switcher's scroll indicators
 
 **Files:**
 - Modify: `App/SwitcherView.swift`
 
-- [ ] replace `.scrollIndicators(.hidden)` with `.scrollIndicators(.never)`: `.hidden` still shows scrollers on macOS when a mouse is attached
-- [ ] no settings code; the existing checklist row (`docs/app-checklist.md:221`) covers it
-- [ ] `make app` builds
-- [ ] commit `fix: never show the switcher's scroll indicators`
+- [x] replace `.scrollIndicators(.hidden)` with `.scrollIndicators(.never)`: `.hidden` still shows scrollers on macOS when a mouse is attached
+- [x] no settings code; the existing checklist row (`docs/app-checklist.md:221`) covers it
+- [x] `make app` builds
+- [x] commit `fix: never show the switcher's scroll indicators`
 
 ### Task 6: Apply the setting to the editor, the switcher and the Panel tab
 
@@ -161,30 +161,30 @@
 - Modify: `App/Settings/PanelSettingsView.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] editor: `autohidesScrollers = true` in `configureTextView()`; `setHidesScrollBars(_:)` toggles `hasVerticalScroller`
-- [ ] switcher: `SwitcherView` takes `hidesScrollBars` and uses `.never` / `.automatic`; `PanelContentViewController` builds it with `true` and `setHidesScrollBars(_:)` rebuilds the root view only when the value changes
-- [ ] `PanelController.configure` forwards the value to both
-- [ ] Panel tab toggle "Hide scroll bars" after "Hide the panel when another app becomes active", through `controller.setHidesScrollBars`, disabled when the config is not editable
-- [ ] checklist: rename the "Hidden scroll bars" section to "Scroll bars" and cover:
+- [x] editor: `autohidesScrollers = true` in `configureTextView()`; `setHidesScrollBars(_:)` toggles `hasVerticalScroller`
+- [x] switcher: `SwitcherView` takes `hidesScrollBars` and uses `.never` / `.automatic`; `PanelContentViewController` builds it with `true` and `setHidesScrollBars(_:)` rebuilds the root view only when the value changes
+- [x] `PanelController.configure` forwards the value to both
+- [x] Panel tab toggle "Hide scroll bars" after "Hide the panel when another app becomes active", through `controller.setHidesScrollBars`, disabled when the config is not editable
+- [x] checklist: rename the "Hidden scroll bars" section to "Scroll bars" and cover:
   - on (default), with "Show scroll bars: Always" and a mouse attached: no scroll bar in the editor or the switcher
   - off, with "Show scroll bars: Always": scroll bars appear in both on content that overflows, and no empty track on a short note; with "When scrolling": they appear only while scrolling
   - wheel, trackpad, arrow keys and the switcher's ↑/↓ selection scroll in both states
   - toggling while the switcher is open with a query keeps the query, the selection and the search field focus
   - `eminor config set hideScrollBars false` applies live, and the Settings toggle follows
-- [ ] `make app` builds
-- [ ] commit `feat: apply the hideScrollBars setting to the panel`
+- [x] `make app` builds
+- [x] commit `feat: apply the hideScrollBars setting to the panel`
 
 ### Task 7: Verify acceptance criteria
 
-- [ ] verify every requirement from Overview is implemented and matches the specs
-- [ ] verify edge cases: an invalid value warns and falls back to hidden; a read-only config disables the toggle; older config files without the key keep scroll bars hidden
-- [ ] run `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`, `make app`
+- [x] verify every requirement from Overview is implemented and matches the specs
+- [x] verify edge cases: an invalid value warns and falls back to hidden; a read-only config disables the toggle; older config files without the key keep scroll bars hidden
+- [x] run `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`, `make app`
 
 ### Task 8: [Final] Update documentation
 
-- [ ] README.md:7 and the app.md "Implemented" line already mention the panel's scroll bars, and `docs/architecture.md` "Built so far" lists no panel settings: change them only if the wording no longer fits a setting
-- [ ] update AGENTS.md only if a new pattern emerged
-- [ ] move this plan to `docs/plans/completed/`
+- [x] README.md:7 and the app.md "Implemented" line already mention the panel's scroll bars, and `docs/architecture.md` "Built so far" lists no panel settings: change them only if the wording no longer fits a setting (checked, wording already fits)
+- [x] update AGENTS.md only if a new pattern emerged (no new pattern)
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
