@@ -24,7 +24,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - Default size 480 × 600 pt, resizable, minimum 320 × 240. Position and size are remembered across launches (UI state, not a setting)
 - Appearance follows the `appearance` setting
 - Whenever the panel is not the key window, including while the Settings window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
-- Scroll bars are never shown in the editor or the switcher list; scrolling by trackpad, wheel and keyboard still works
+- With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings) does not hide it
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor

@@ -34,7 +34,8 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
   "editorFont": "monospaced",
   "hideOnDeactivate": false,
   "alwaysOnTop": true,
-  "inactiveOpacity": 100
+  "inactiveOpacity": 100,
+  "hideScrollBars": true
 }
 ```
 
@@ -70,6 +71,7 @@ Recorded rather than worked around:
 | `hideOnDeactivate` | boolean | `false` | Panel → Hide when switching to another app (the panel loses focus to another app) | immediately |
 | `alwaysOnTop` | boolean | `true` | Panel → Keep the panel above other windows | immediately |
 | `inactiveOpacity` | integer percent 20–100 | `100` | Panel → Opacity when inactive (slider, 5% steps) | immediately |
+| `hideScrollBars` | boolean | `true` | Panel → Hide scroll bars | immediately |
 
 ### Values
 
@@ -79,7 +81,7 @@ Recorded rather than worked around:
 - `editorFont`: `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid. Neither the app nor the CLI rejects a family that is not installed; the app falls back as described in [app.md](app.md#editor) (D51)
 - `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
 - `hotkey`: macOS 15 and later refuse shortcuts whose only modifiers are Option or Option+Shift; the app shows a warning item for such a shortcut instead of registering it
-- `hideOnDeactivate`, `alwaysOnTop`: JSON `true` or `false`; `config set` accepts `true` and `false`
+- `hideOnDeactivate`, `alwaysOnTop`, `hideScrollBars`: JSON `true` or `false`; `config set` accepts `true` and `false`
 - `inactiveOpacity`: a JSON number with an integral value in 20–100 (`55.5` and `19` are invalid). It is an integer percent so the value matches the slider and avoids the JSON reader's floating-point round trip (see [Limits of the JSON reader](#limits-of-the-json-reader)). `config set inactiveOpacity` accepts ASCII digits only: `080` is 80, `+80` is invalid
 - A value of another JSON type (`"14"` for `fontSize`) is invalid. Invalid values are handled as described in [Invalid configuration](#invalid-configuration)
 
@@ -121,11 +123,12 @@ Recorded rather than worked around:
 └──────────────────────────────────────────────────────┘
 
  Appearance                     Panel
-   Theme:  (•) System             [ ] Hide when switching
-           ( ) Light                  to another app
-           ( ) Dark                   [✓] Keep the panel above
-   Font size:  [ 14 ] [−][+]              other windows
-   Font:  [ System Monospaced ▾ ]     Opacity when inactive:
+   Theme:  (•) System             [✓] Keep the panel above
+           ( ) Light                  other windows
+           ( ) Dark                   [ ] Hide the panel when another
+   Font size:  [ 14 ] [−][+]              app becomes active
+   Font:  [ System Monospaced ▾ ]     [✓] Hide scroll bars
+                                      Opacity when inactive:
                                       20% ───●─── 100%  80%
 ```
 
@@ -193,9 +196,9 @@ eminor config unset <key>          back to the default
 | `config get <key>` | the value | `{"key", "value", "source"}` |
 | `config set`, `config unset` | nothing | `{"key", "value", "source"}` |
 
-- `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `editorFont`, `alwaysOnTop`, `inactiveOpacity`
+- `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `editorFont`, `alwaysOnTop`, `inactiveOpacity`, `hideScrollBars`
 - `get` and `list` show the effective value in the form `config set` accepts: `notesDir` as an absolute path with `~` expanded and no trailing `/`, `hotkey` in canonical form, the other settings as stored. An unset `notesDir` and a disabled `hotkey` show as an empty value (an empty line for `get`)
-- JSON values keep their JSON types: `fontSize` and `inactiveOpacity` are numbers, `hideOnDeactivate` and `alwaysOnTop` booleans, `notesDir` a string or `null`, `hotkey` a string (`""` when disabled)
+- JSON values keep their JSON types: `fontSize` and `inactiveOpacity` are numbers, `hideOnDeactivate`, `alwaysOnTop` and `hideScrollBars` booleans, `notesDir` a string or `null`, `hotkey` a string (`""` when disabled)
 - Sources: `default`, `file`, `env` (`EMINOR_DIR`), `flag` (`--dir`). Only `notesDir` can come from `env` or `flag`. The `config` commands accept `--dir`, so `eminor config get notesDir --dir ~/Work` reports `flag`. Only `list` and `get notesDir` look at `--dir` and `EMINOR_DIR`, so only they reject an invalid one. A key whose value in the file is invalid shows its default, with source `default`
 - `set` and `unset` report the value the file holds after the change, with source `file`, or the default with source `default` after an unset; `notesDir` is reported as written (`~/Notes`). `--dir` and `EMINOR_DIR` do not affect what they report
 - Warnings about the file (an invalid value, naming the key; an invalid or newer `version`) are printed to stderr as `warning: …`, also with `--json`. `set` and `unset` print the warnings of the file as it is after the change, so an invalid value in another key is still reported
