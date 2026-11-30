@@ -38,7 +38,6 @@ final class PanelController: PanelControlling {
         panel.onClose = { [weak self] in self?.hide() }
         panel.onSwitcherKey = { [weak self] key in self?.handleSwitcherKey(key) ?? false }
         editor.requestHide = { [weak self] in self?.hide() }
-        editor.requestTrash = { [weak self] in self?.perform(.moveToTrash) }
         let center = NotificationCenter.default
         // Both notifications are posted on the main queue, so the main actor isolation assumed below holds
         observers = [

@@ -7,7 +7,7 @@
         @Test(arguments: [
             (action: PanelAction.newNote, shortcut: PanelShortcut.command("n")),
             (action: PanelAction.openNote, shortcut: PanelShortcut.command("p")),
-            (action: PanelAction.moveToTrash, shortcut: PanelShortcut.commandDelete),
+            (action: PanelAction.moveToTrash, shortcut: PanelShortcut.control("x")),
             (action: PanelAction.openSettings, shortcut: PanelShortcut.command(",")),
             (action: PanelAction.hidePanel, shortcut: PanelShortcut.command("w")),
         ])
@@ -15,18 +15,25 @@
             #expect(action.shortcut == shortcut)
         }
 
-        @Test(arguments: PanelAction.allCases.filter { $0 != .moveToTrash })
-        func commandShortcutMapsBackToItsAction(action: PanelAction) throws {
-            guard case .command(let key) = action.shortcut else {
-                Issue.record("\(action) has no plain command shortcut")
-                return
+        @Test(arguments: PanelAction.allCases)
+        func shortcutMapsBackToItsAction(action: PanelAction) {
+            switch action.shortcut {
+            case .command(let key):
+                #expect(PanelAction(commandKey: key) == action)
+            case .control(let key):
+                #expect(PanelAction(controlKey: key) == action)
             }
-            #expect(PanelAction(commandKey: key) == action)
         }
 
         @Test(arguments: ["\u{8}", "\u{7f}"] as [Character])
         func deleteKeysMapToNoAction(key: Character) {
             #expect(PanelAction(commandKey: key) == nil)
+            #expect(PanelAction(controlKey: key) == nil)
+        }
+
+        @Test
+        func commandXStaysCut() {
+            #expect(PanelAction(commandKey: "x") == nil)
         }
 
         @Test
@@ -40,6 +47,12 @@
         @Test(arguments: ["k", "t", "z", "N", "W", "\u{43f}"] as [Character])
         func otherKeysMapToNoAction(key: Character) {
             #expect(PanelAction(commandKey: key) == nil)
+        }
+
+        // The editor keeps the text system's ⌃ bindings: ⌃A, ⌃E, ⌃K, ⌃N, ⌃P and the rest
+        @Test(arguments: ["a", "e", "k", "n", "p", "d", "h", "t", "X"] as [Character])
+        func otherControlKeysMapToNoAction(key: Character) {
+            #expect(PanelAction(controlKey: key) == nil)
         }
     }
 #endif

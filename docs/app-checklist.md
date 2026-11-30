@@ -22,14 +22,15 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 - [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
-- [ ] `⌘⌫` moves the note to the trash and shows a new empty note; it does not delete to the line start
+- [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the switcher open; `⌘⌫` deletes to the start of the line and trashes nothing
+- [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
 
 ## Action menu
 
 - [ ] the "…" button at the title bar's trailing edge looks right in light and dark; VoiceOver reads "Actions"
 - [ ] the first click opens the menu even when the panel is not key; the menu opens below the button, inside the panel's trailing edge
 - [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
-- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌘⌫`, Settings… `⌘,`, Hide Panel `⌘W`; `⌘,` is shown and matched on a layout where `,` sits elsewhere
+- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; `⌘,` is shown and matched on a layout where `,` sits elsewhere
 - [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
@@ -150,7 +151,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘↵` with a query creates a note `# query` with its `#tags` in the root and puts the cursor below the heading; with only tags it beeps and creates nothing
 - [ ] `⌘T` turns the selected row's tags into a field; `↵` saves them, invalid words are named under the field and nothing is saved; `Esc` cancels the field, a second `Esc` closes the switcher, a third hides the panel
 - [ ] `⌘N` (also with an already empty new note) and `eminor note open` close the switcher; hiding the panel closes it
-- [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field edits the field and trashes nothing
+- [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field deletes to the field's line start and trashes nothing
 - [ ] while the tag field is open, a click on the field or on another row changes nothing and does not beep
 - [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
 - [ ] the create hint stays below the list whenever the query has text words; a failed create shows its message under the search field even with results listed
@@ -166,7 +167,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `eminor note rm` of a clean open note, then quitting: no note comes back
 - [ ] hiding the panel saves unsaved text, including a new note whose first line is not finished
 - [ ] the title bar's close button saves unsaved text like `Esc` does
-- [ ] `⌘⌫` on a new note with unfinished text puts it in the trash folder instead of dropping it
+- [ ] `⌃X` on a new note with unfinished text puts it in the trash folder instead of dropping it
 - [ ] showing a different note puts the cursor at the start; reloading the same note after an external change keeps it
 - [ ] choosing a notes folder while the open note cannot be saved keeps the old folder in the menu and the editor, and the config unchanged
 - [ ] two quit requests in a row (`⌘Q` twice) show one alert

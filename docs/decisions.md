@@ -87,6 +87,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 - **Decision:** `rm` and `⌘⌫` move the note to `<root>/.trash/`
 - **Why:** the CLI makes bulk changes easy; mistakes must be recoverable
+- **Superseded in part:** the `⌘⌫` shortcut by D55 (`⌃X`)
 
 ## D16. Name: E Minor
 
@@ -333,3 +334,10 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Decision:** `⌘I` and the action menu's Note Info show the open note's metadata (folder, file, effective created and updated, tags, short ID, status) in an overlay over the editor, built like the switcher. Only one overlay is open at a time. It does not edit the note; tags are still edited in the switcher
 - **Why:** the editor hides the frontmatter, so dates, tags and the ID the CLI takes were visible nowhere in the app. An overlay reuses the switcher's key handling in the non-activating panel and closes with `Esc` like it
 - **Rejected:** an `NSPopover` from the title bar (keyboard focus in a non-activating panel is unreliable, and it would need its own `Esc` handling); a permanent status strip under the editor (takes space from every note to show data needed rarely); editing tags in the info (a second tag editor; can be added later)
+
+## D55. Move to Trash is `⌃X`; `⌘⌫` edits text
+
+- **Decision:** the panel's Move to Trash shortcut is `⌃X`, taken by the panel before any view sees the key, so it works from the editor, the switcher and the note info alike. The editor no longer overrides `⌘⌫`: it deletes to the start of the line, as in every Mac text view
+- **Supersedes:** the `⌘⌫` shortcut in D15 (trashing still moves the note to `.trash/`)
+- **Why:** `⌘⌫` is a text-editing key everywhere on macOS, so trashing the whole note on it was surprising and easy to hit while editing. `⌃X` is not bound by the macOS text system and is the delete-item shortcut in Raycast, which the panel is modelled on
+- **Rejected:** `⌘X` (Cut); `⇧⌘⌫` (Finder's Empty Trash); no shortcut at all (the menu is two steps for a common action)

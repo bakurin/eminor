@@ -48,7 +48,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 |---|---|
 | `⌘P` | Open the switcher |
 | `⌘N` | New note |
-| `⌘⌫` | Move the current note to trash (not while the note info is open) |
+| `⌃X` | Move the current note to trash |
 | `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
 | `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
 | `⌘T` | Edit the selected note's tags (in the switcher) |
@@ -60,8 +60,8 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⌘X` / `⌘C` / `⌘V` / `⌘A` | Cut / copy / paste / select all |
 
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
-- `⌘⌫` replaces the text view's delete-to-line-start: it trashes the note and shows a new empty note
-- In the switcher's fields `⌘⌫` and `⌘Z` edit the field, never the note
+- `⌃X` is taken before any view sees it, so it trashes the note in the editor from anywhere in the panel and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55)
+- In the switcher's fields `⌘Z` edits the field, never the note
 
 ## Action menu
 
@@ -76,12 +76,12 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | Open Note… | `⌘P` |
   | Note Info | `⌘I` |
   | — | |
-  | Move to Trash | `⌘⌫` |
+  | Move to Trash | `⌃X` |
   | — | |
   | Settings… | `⌘,` |
   | Hide Panel | `⌘W` |
 
-- Choosing an item does exactly what its shortcut does, with the same rules (`⌘⌫`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
+- Choosing an item does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the note in the editor, never on the switcher's selection
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open
 - Disabled items:
@@ -151,8 +151,8 @@ A read-only overview of the open note's metadata (D54).
 - The rows come from the note's file as it is now: opening the info and every refresh reads its metadata again. When the file cannot be read or is not valid UTF-8, the info shows the title from the editor and "Details unavailable"
 - Values are selectable, so they can be copied; the info never edits the note
 - The rows update when the note is saved or reloaded while the info is open
-- `Esc` and `⌘I` close it and return the focus to the editor. It also closes when another note is shown (Move to Trash in the action menu included), on `⌘N` and when the panel hides
-- The editor never has the keyboard focus while the info is open, so typing does not change the note. `⌘T`, `⌘↵` and `⌘⌫` do nothing
+- `Esc` and `⌘I` close it and return the focus to the editor. It also closes when another note is shown (Move to Trash included), on `⌘N` and when the panel hides
+- The editor never has the keyboard focus while the info is open, so typing does not change the note. `⌘T` and `⌘↵` do nothing
 
 ## Editor
 
@@ -227,7 +227,7 @@ A read-only overview of the open note's metadata (D54).
 
 - `⌘N` creates a note in memory only. Its file is created once the body has a line break after a non-empty first line, or when the note is left, the panel hides or the app quits, so the fixed filename (D6) comes from a finished first line. While a file is being created it can briefly appear empty (see [file-format.md](file-format.md#writing-files))
 - Only a note created in the current session is removed when it is still empty on leaving. An existing note that the user emptied is saved empty and kept
-- After `⌘⌫` the note is in the trash and a new empty note is shown. A new note that has text but no file yet gets its file first, so its text can be recovered from the trash; one without text only is replaced. A note whose file was deleted elsewhere has its text written as a new note that is then trashed, so the text is still recoverable; when that write fails the note stays open
+- After Move to Trash (`⌃X`) the note is in the trash and a new empty note is shown. A new note that has text but no file yet gets its file first, so its text can be recovered from the trash; one without text only is replaced. A note whose file was deleted elsewhere has its text written as a new note that is then trashed, so the text is still recoverable; when that write fails the note stays open
 - Unsaved text is never dropped. Leaving a note with unsaved edits that was deleted elsewhere writes its text as a new note in the same folder. When even that fails, leaving (switching, new, open) is refused and the note stays open with a banner; quitting asks "Quit without saving" or "Cancel"
 - The last open note is reopened at launch
 

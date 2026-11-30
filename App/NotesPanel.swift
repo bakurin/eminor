@@ -96,6 +96,11 @@ final class NotesPanel: NSPanel {
         if event.type == .keyDown, let key = switcherKey(for: event), onSwitcherKey?(key) == true {
             return
         }
+        // Taken before any view sees the key, so a focused text view's own ⌃ bindings never run for a panel shortcut
+        if event.type == .keyDown, let action = controlAction(for: event) {
+            onAction?(action)
+            return
+        }
         super.sendEvent(event)
     }
 
@@ -112,6 +117,22 @@ final class NotesPanel: NSPanel {
         onClose()
     }
 
+    private func controlAction(for event: NSEvent) -> PanelAction? {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([
+            .numericPad, .function,
+        ])
+        guard modifiers == .control, !isComposingText,
+            let key = event.charactersIgnoringModifiers?.lowercased(), key.count == 1, let character = key.first
+        else {
+            return nil
+        }
+        return PanelAction(controlKey: character)
+    }
+
+    private var isComposingText: Bool {
+        (firstResponder as? NSTextView)?.hasMarkedText() ?? false
+    }
+
     private func switcherKey(for event: NSEvent) -> SwitcherKey? {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([
             .numericPad, .function,
@@ -120,7 +141,7 @@ final class NotesPanel: NSPanel {
             return nil
         }
         // Esc while an input method is composing belongs to the input method
-        if let textView = firstResponder as? NSTextView, textView.hasMarkedText() {
+        if isComposingText {
             return nil
         }
         switch event.specialKey {

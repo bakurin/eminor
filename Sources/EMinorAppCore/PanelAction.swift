@@ -11,20 +11,24 @@
             switch self {
             case .newNote: .command("n")
             case .openNote: .command("p")
-            case .moveToTrash: .commandDelete
+            case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
             }
         }
 
-        /// The action whose shortcut is ⌘ plus `commandKey`
-        ///
-        /// Returns `nil` for any other key and for ⌘⌫, which the editor handles so that it keeps editing the
-        /// switcher's fields.
+        /// The action whose shortcut is ⌘ plus `commandKey`, or `nil` for any other key.
         public init?(commandKey: Character) {
-            guard
-                let action = Self.allCases.first(where: { $0.shortcut == .command(commandKey) })
-            else {
+            self.init(shortcut: .command(commandKey))
+        }
+
+        /// The action whose shortcut is ⌃ plus `controlKey`, or `nil` for any other key.
+        public init?(controlKey: Character) {
+            self.init(shortcut: .control(controlKey))
+        }
+
+        private init?(shortcut: PanelShortcut) {
+            guard let action = Self.allCases.first(where: { $0.shortcut == shortcut }) else {
                 return nil
             }
             self = action

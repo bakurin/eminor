@@ -94,10 +94,11 @@ final class ActionMenuController: NSObject {
         switch item.action.shortcut {
         case .command(let character):
             menuItem.keyEquivalent = String(character)
-        case .commandDelete:
-            menuItem.keyEquivalent = "\u{8}"
+            menuItem.keyEquivalentModifierMask = .command
+        case .control(let character):
+            menuItem.keyEquivalent = String(character)
+            menuItem.keyEquivalentModifierMask = .control
         }
-        menuItem.keyEquivalentModifierMask = .command
         return menuItem
     }
 }

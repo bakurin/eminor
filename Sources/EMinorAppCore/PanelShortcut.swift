@@ -3,7 +3,7 @@
     public enum PanelShortcut: Equatable, Sendable {
         /// ⌘ plus the typed character, matched layout-aware
         case command(Character)
-        /// ⌘⌫
-        case commandDelete
+        /// ⌃ plus the typed character, matched layout-aware
+        case control(Character)
     }
 #endif
