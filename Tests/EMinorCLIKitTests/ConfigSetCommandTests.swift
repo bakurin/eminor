@@ -18,6 +18,9 @@ struct ConfigSetCommandTests {
         ("hideOnDeactivate", "true", .bool(true)),
         ("hideOnDeactivate", "false", .bool(false)),
         ("editorFont", "proportional", .string("proportional")),
+        ("editorFont", "JetBrains Mono", .string("JetBrains Mono")),
+        ("editorFont", "serif", .string("serif")),
+        ("editorFont", "Proportional", .string("Proportional")),
         ("alwaysOnTop", "false", .bool(false)),
         ("hideScrollBars", "false", .bool(false)),
         ("inactiveOpacity", "20", .integer(20)),
@@ -51,6 +54,20 @@ struct ConfigSetCommandTests {
         }
     }
 
+    @Test(arguments: [" Menlo ", "Ame\u{0301}lie \u{65E5}\u{672C}", "Fira Code"])
+    func getPrintsTheFamilyNameAsSetByteForByte(name: String) async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+
+            let setResult = await fixture.run("set", "editorFont", name)
+            let result = await fixture.run("get", "editorFont")
+
+            #expect(setResult.exitCode == 0)
+            #expect(try fixture.storedValues()["editorFont"] == .string(name))
+            expectSameBytes(result.standardOutput, name + "\n")
+        }
+    }
+
     @Test func setCreatesAMissingFile() async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
@@ -78,7 +95,7 @@ struct ConfigSetCommandTests {
         ("fontSize", "33", "fontSize must be a whole number from 10 to 32"),
         ("appearance", "Dark", "appearance must be system, light or dark"),
         ("hideOnDeactivate", "yes", "hideOnDeactivate must be true or false"),
-        ("editorFont", "serif", "editorFont must be monospaced or proportional"),
+        ("editorFont", "", "editorFont must be monospaced, proportional or a font family name"),
         ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
         ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
         ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),

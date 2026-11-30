@@ -4,6 +4,7 @@ import SwiftUI
 
 struct AppearanceSettingsView: View {
     let controller: SettingsController
+    let fontMenu: EditorFontMenuModel
     let openConfigFile: () async -> String?
 
     @State private var errorMessage: String?
@@ -29,8 +30,8 @@ struct AppearanceSettingsView: View {
                 String(localized: "Font"),
                 selection: binding(\.editorFont, write: controller.setEditorFont)
             ) {
-                ForEach(EditorFont.allCases, id: \.self) { font in
-                    Text(font.title).tag(font)
+                ForEach(fontItems, id: \.self) { item in
+                    Text(item.title).tag(item.font)
                 }
             }
             LabeledContent(String(localized: "Font size")) {
@@ -59,6 +60,10 @@ struct AppearanceSettingsView: View {
                 commitDraft()
             }
         }
+    }
+
+    private var fontItems: [EditorFontMenuItem] {
+        fontMenu.items(current: controller.settings.editorFont)
     }
 
     private var stepperBinding: Binding<Int> {
@@ -120,13 +125,17 @@ extension Appearance {
     }
 }
 
-extension EditorFont {
+extension EditorFontMenuItem {
     fileprivate var title: String {
         switch self {
-        case .monospaced:
-            String(localized: "Monospaced")
-        case .proportional:
-            String(localized: "Proportional")
+        case .systemMonospaced:
+            String(localized: "System Monospaced")
+        case .systemProportional:
+            String(localized: "System Proportional")
+        case .family(let name):
+            name
+        case .missingFamily(let name):
+            String(localized: "\(name) (not installed)")
         }
     }
 }

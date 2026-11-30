@@ -8,6 +8,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let notesFolderSuggestion: () -> URL
     private let restorePanelFocus: () -> Void
     private let loginItem = LoginItemModel(service: SMAppServiceLoginItem())
+    private let fontMenu = EditorFontMenuModel(
+        loadFamilies: FixedPitchFontFamilies.load,
+        isInstalled: { EditorFontFaces.isInstalled($0) }
+    )
     private var window: SettingsWindow?
     private var activationObserver: (any NSObjectProtocol)?
 
@@ -36,6 +40,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         loginItem.refresh()
+        fontMenu.refresh()
     }
 
     // Also covers the app being deactivated, which resigns the key window
@@ -92,7 +97,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             makeTab(
                 title: String(localized: "Appearance"),
                 symbol: "paintbrush",
-                view: AppearanceSettingsView(controller: controller, openConfigFile: openConfigFile)
+                view: AppearanceSettingsView(
+                    controller: controller,
+                    fontMenu: fontMenu,
+                    openConfigFile: openConfigFile
+                )
             )
         )
         tabs.addTabViewItem(

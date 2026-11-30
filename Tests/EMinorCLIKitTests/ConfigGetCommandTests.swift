@@ -52,6 +52,19 @@ struct ConfigGetCommandTests {
         }
     }
 
+    @Test func getPrintsAFontFamilyName() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+            try fixture.writeConfig(#"{"editorFont": "JetBrains Mono"}"#)
+
+            let result = await fixture.run("get", "editorFont")
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardOutput, "JetBrains Mono\n")
+            expectSameBytes(result.standardError, "")
+        }
+    }
+
     @Test func getPrintsAnEmptyLineForAnUnsetNotesDir() async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)

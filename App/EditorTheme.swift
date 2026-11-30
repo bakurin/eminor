@@ -1,4 +1,5 @@
 import AppKit
+import EMinorAppCore
 import EMinorCore
 
 @MainActor
@@ -15,11 +16,17 @@ final class EditorTheme {
     let baseAttributes: [NSAttributedString.Key: Any]
     private let editorFont: EditorFont
     private let pointSize: CGFloat
+    private let usesInstalledFamily: Bool
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]
 
     init(font: EditorFont, size: Int) {
         editorFont = font
         pointSize = CGFloat(size)
+        if case .family(let name) = font {
+            usesInstalledFamily = EditorFontFaces.isInstalled(name)
+        } else {
+            usesInstalledFamily = false
+        }
         baseAttributes = Self.makeAttributes(
             font: Self.textFont(editorFont: font, size: CGFloat(size)),
             color: .textColor,
@@ -61,8 +68,9 @@ final class EditorTheme {
         let heading = Self.headingScales.first { kinds.contains($0.kinds) }
         let scale = heading?.scale ?? 1.0
         let size = pointSize * scale
+        // Code stays monospaced under the proportional font; otherwise it follows the text font
         let base: NSFont =
-            isCode
+            isCode && editorFont == .proportional
             ? .monospacedSystemFont(ofSize: size, weight: .regular)
             : Self.textFont(editorFont: editorFont, size: size)
 
@@ -75,6 +83,9 @@ final class EditorTheme {
         }
         if traits.isEmpty {
             return base
+        }
+        if usesInstalledFamily {
+            return EditorFontFaces.font(base, addingSymbolicTraits: traits)
         }
         let descriptor = base.fontDescriptor.withSymbolicTraits(base.fontDescriptor.symbolicTraits.union(traits))
         return NSFont(descriptor: descriptor, size: size) ?? base
@@ -125,6 +136,8 @@ final class EditorTheme {
         switch editorFont {
         case .monospaced: .monospacedSystemFont(ofSize: size, weight: .regular)
         case .proportional: .systemFont(ofSize: size)
+        case .family(let name):
+            EditorFontFaces.font(family: name, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
         }
     }
 

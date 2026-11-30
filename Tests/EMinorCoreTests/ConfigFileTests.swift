@@ -333,6 +333,9 @@ struct ConfigFileTests {
         (.hideOnDeactivate, "false", .bool(false)),
         (.editorFont, "monospaced", .string("monospaced")),
         (.editorFont, "proportional", .string("proportional")),
+        (.editorFont, "JetBrains Mono", .string("JetBrains Mono")),
+        (.editorFont, "Monospaced", .string("Monospaced")),
+        (.editorFont, "serif", .string("serif")),
         (.alwaysOnTop, "true", .bool(true)),
         (.alwaysOnTop, "false", .bool(false)),
         (.hideScrollBars, "true", .bool(true)),
@@ -372,6 +375,17 @@ struct ConfigFileTests {
         #expect(settings.inactiveOpacity == 80)
         #expect(!settings.hidesScrollBars)
         #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: ["Ame\u{0301}lie \u{65E5}\u{672C}", " Menlo ", "JetBrains Mono"])
+    func familyNameSurvivesSetSerializeAndParseByteForByte(name: String) throws {
+        var file = ConfigFile()
+        try file.set(.editorFont, to: name)
+        let reparsed = try ConfigFile(parsing: file.serialized())
+        let settings = UserSettings(file: reparsed, homeDirectory: Self.home)
+        #expect(settings.editorFont == .family(name))
+        expectSameBytes(settings.editorFont.rawValue, name)
+        expectSameBytes(try utf8String(file.serialized()), try utf8String(reparsed.serialized()))
     }
 
     @Test func emptyHotkeyIsStoredAndDisablesShortcut() throws {
@@ -415,8 +429,6 @@ struct ConfigFileTests {
         (.hideOnDeactivate, "yes"),
         (.hideOnDeactivate, "1"),
         (.hideOnDeactivate, ""),
-        (.editorFont, "Monospaced"),
-        (.editorFont, "serif"),
         (.editorFont, ""),
         (.alwaysOnTop, "yes"),
         (.alwaysOnTop, "TRUE"),

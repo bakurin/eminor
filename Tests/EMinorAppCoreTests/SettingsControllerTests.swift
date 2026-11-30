@@ -97,6 +97,16 @@
             }
         }
 
+        @Test func launchAppliesAFamilyAlreadyInTheFile() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try fixture.write("{\"version\": 1, \"editorFont\": \"JetBrains Mono\"}")
+                await fixture.controller.reload()
+                #expect(fixture.controller.settings.editorFont == .family("JetBrains Mono"))
+                #expect(fixture.applier.calls.contains(panel(editorFont: .family("JetBrains Mono"))))
+            }
+        }
+
         @Test func launchWithoutNotesDirClosesTheFolder() async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)

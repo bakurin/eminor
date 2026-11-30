@@ -116,6 +116,45 @@
         // MARK: Values
 
         @Test
+        private func familyEditorFontIsWrittenAndApplied() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1}")
+                try await fixture.controller.setEditorFont(.family("JetBrains Mono"))
+                let written = try JSONSerialization.jsonObject(with: fixture.contents()) as? [String: Any]
+                #expect(written?["editorFont"] as? String == "JetBrains Mono")
+                #expect(fixture.controller.settings.editorFont == .family("JetBrains Mono"))
+                #expect(
+                    fixture.applier.calls == [
+                        .panel(
+                            PanelSettings(
+                                appearance: .system,
+                                editorFont: .family("JetBrains Mono"),
+                                fontSize: 14,
+                                hidesOnDeactivate: false,
+                                isAlwaysOnTop: true,
+                                hidesScrollBars: true,
+                                inactiveOpacity: 100
+                            )
+                        )
+                    ]
+                )
+            }
+        }
+
+        @Test(arguments: [EditorFont.monospaced, .proportional, .family("Menlo"), .family("Ame\u{0301}lie")])
+        private func editorFontIsWrittenAsItsRawValue(font: EditorFont) async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1, \"editorFont\": \"Courier\"}")
+                try await fixture.controller.setEditorFont(font)
+                let written = try JSONSerialization.jsonObject(with: fixture.contents()) as? [String: Any]
+                expectSameBytes(written?["editorFont"] as? String ?? "", font.rawValue)
+                #expect(fixture.controller.settings.editorFont == font)
+            }
+        }
+
+        @Test
         private func turningAlwaysOnTopBackOnWritesTrue() async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)

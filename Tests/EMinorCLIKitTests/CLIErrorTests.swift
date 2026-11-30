@@ -70,7 +70,7 @@ struct CLIErrorTests {
         (.appearance, "appearance must be system, light or dark"),
         (.fontSize, "fontSize must be a whole number from 10 to 32"),
         (.hideOnDeactivate, "hideOnDeactivate must be true or false"),
-        (.editorFont, "editorFont must be monospaced or proportional"),
+        (.editorFont, "editorFont must be monospaced, proportional or a font family name"),
         (.alwaysOnTop, "alwaysOnTop must be true or false"),
         (.inactiveOpacity, "inactiveOpacity must be a whole number from 20 to 100"),
         (.hideScrollBars, "hideScrollBars must be true or false"),

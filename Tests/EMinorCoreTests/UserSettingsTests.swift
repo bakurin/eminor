@@ -98,6 +98,17 @@ struct UserSettingsTests {
         #expect(settings.warnings.isEmpty)
     }
 
+    @Test(arguments: [
+        "JetBrains Mono", " Menlo ", "Ame\u{0301}lie \u{65E5}\u{672C}", "Monospaced",
+    ])
+    func familyNameIsReadVerbatim(name: String) throws {
+        let settings = try settings(["editorFont": .string(name)])
+        #expect(settings.editorFont == .family(name))
+        expectSameBytes(settings.editorFont.rawValue, name)
+        #expect(settings.source(of: .editorFont) == .file)
+        #expect(settings.warnings.isEmpty)
+    }
+
     @Test func emptyHotkeyDisablesShortcut() throws {
         let settings = try settings(["hotkey": .string("")])
         #expect(settings.hotkey == nil)
@@ -190,8 +201,7 @@ struct UserSettingsTests {
         (.hideOnDeactivate, .string("true")),
         (.hideOnDeactivate, .integer(1)),
         (.hideOnDeactivate, .integer(0)),
-        (.editorFont, .string("Monospaced")),
-        (.editorFont, .string("serif")),
+        (.editorFont, .string("")),
         (.editorFont, .bool(true)),
         (.alwaysOnTop, .string("true")),
         (.alwaysOnTop, .integer(1)),
@@ -322,7 +332,7 @@ struct UserSettingsTests {
         let settings = try settings(
             """
             {
-              "editorFont": "serif",
+              "editorFont": "",
               "fontSize": 99,
               "version": 3,
               "notesDir": "relative",

@@ -54,7 +54,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Live reload
 
-- [ ] `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` each apply without a restart
+- [ ] `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `editorFont "<family>"`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` each apply without a restart
 - [ ] editing `config.json` in an editor that writes in place, and saving it from vim, applies once and does not close the notes folder
 - [ ] with `~/.config/eminor/config.json` a symbolic link (dotfiles), changes to the target apply
 - [ ] breaking the JSON shows the warning in the menu and keeps the current settings; fixing it applies the changes
@@ -96,6 +96,15 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] Increase Contrast keeps the highlight colours readable
 - [ ] headings scale down by level and are bold; markers (`#`, `**`, `>`, backticks, link brackets) stay dimmed inside headings and links
 - [ ] with the proportional font, code stays monospaced
+- [ ] `eminor config set editorFont "<family>"` with an installed monospaced family draws prose and code in it
+- [ ] in a family with all four faces, bold, italic and bold italic (`***text***`) use those faces
+- [ ] in a family with a bold face but no bold italic, `***text***` shows bold
+- [ ] in a family without an italic face, `*text*` shows the regular face
+- [ ] a family that is not installed draws in the system monospaced font, shows no warning and leaves `config.json` unchanged
+- [ ] `eminor config set editorFont menlo` draws the system monospaced font (family names match exactly)
+- [ ] after installing a previously missing family, the next launch draws it
+- [ ] after installing a previously missing family, changing the Font setting (even to the same family) draws it without a restart
+- [ ] headings, bold and italic still render with both system fonts
 - [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history
 - [ ] undo after typing restores the text and its styling; deleting a heading's `#` and typing gives plain text; pressing Return at the end of a heading and typing gives plain text
 - [ ] every line of an indented or list-nested quote is indented alike
@@ -188,6 +197,14 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `Esc` and `⌘W` close the window
 - [ ] `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field
 - [ ] VoiceOver reads every control
+- [ ] the Font pop-up shows "System Monospaced" and "System Proportional", then only fixed-pitch families, sorted ignoring case
+- [ ] a font installed while the window is closed appears in the Font pop-up after reopening the window
+- [ ] a configured family that is not installed shows as "<family> (not installed)" and stays selected
+- [ ] `eminor config set editorFont menlo` shows "menlo (not installed)" in the Font pop-up
+- [ ] an installed family never shows "(not installed)", not even right after launch
+- [ ] a proportional family set through the CLI (`Helvetica`) shows under its name and is selected
+- [ ] picking a Font entry applies to the panel immediately
+- [ ] VoiceOver reads the Font pop-up label
 
 ## Command-line tool
 

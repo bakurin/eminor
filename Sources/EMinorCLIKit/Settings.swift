@@ -32,7 +32,7 @@ enum Settings {
         case .hideOnDeactivate:
             "hideOnDeactivate must be true or false"
         case .editorFont:
-            "editorFont must be monospaced or proportional"
+            "editorFont must be monospaced, proportional or a font family name"
         case .alwaysOnTop:
             "alwaysOnTop must be true or false"
         case .inactiveOpacity:

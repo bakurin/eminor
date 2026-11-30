@@ -189,6 +189,24 @@ struct ConfigListCommandTests {
         }
     }
 
+    @Test func listReportsAFontFamilyNameAsAFileValueInTextAndJSON() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+            try fixture.writeConfig(#"{"editorFont": "JetBrains Mono"}"#)
+
+            let text = await fixture.run("list")
+            let json = await fixture.run("list", "--json")
+
+            #expect(text.exitCode == 0)
+            #expect(text.standardOutput.contains("editorFont  JetBrains Mono  (file)\n"))
+            expectSameBytes(text.standardError, "")
+            #expect(json.exitCode == 0)
+            let object = try #require(try json.decodedStandardOutput() as? [String: [String: Any]])
+            #expect(object["editorFont"]?["value"] as? String == "JetBrains Mono")
+            #expect(object["editorFont"]?["source"] as? String == "file")
+        }
+    }
+
     @Test func listAsJSONWritesTheExactBytes() async throws {
         try await withTemporaryRoot { root in
             var fixture = try ConfigFixture(root: root)

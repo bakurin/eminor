@@ -376,4 +376,45 @@
             openSystemSettingsCount += 1
         }
     }
+
+    // Stands in for the font family loader: each call suspends until the test finishes that call, so results can
+    // arrive in any order without blocking threads
+    final class ControlledFontFamilyLoader: Sendable {
+        private struct State {
+            var continuations: [CheckedContinuation<[String], Never>] = []
+        }
+
+        private let state = Mutex(State())
+        private let calls: AsyncStream<Void>
+        private let called: AsyncStream<Void>.Continuation
+
+        init() {
+            (calls, called) = AsyncStream.makeStream()
+        }
+
+        func load() async -> [String] {
+            await withCheckedContinuation { continuation in
+                state.withLock { $0.continuations.append(continuation) }
+                called.yield()
+            }
+        }
+
+        // Returns once the loader has been called at least `times` times
+        func waitUntilCalled(times: Int) async {
+            var iterator = calls.makeAsyncIterator()
+            var seen = 0
+            while seen < times {
+                guard await iterator.next() != nil else {
+                    return
+                }
+                seen += 1
+            }
+        }
+
+        // `call` is the zero-based index of the call, in the order the loader was called
+        func resume(call: Int, with families: [String]) {
+            let continuation = state.withLock { $0.continuations[call] }
+            continuation.resume(returning: families)
+        }
+    }
 #endif
