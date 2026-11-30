@@ -21,16 +21,8 @@ struct SwitcherView: View {
                 }
                 Divider()
                 results
-                if let title = model.createTitle, !model.results.isEmpty {
-                    Divider()
-                    createHint(title: title)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                }
+                Divider()
+                SwitcherHintBar(hints: model.hints)
             }
             .background(Color(nsColor: .windowBackgroundColor))
             .onChange(of: focus.request, initial: true) { isSearchFocused = true }
@@ -61,22 +53,12 @@ struct SwitcherView: View {
 
     @ViewBuilder private var results: some View {
         if model.results.isEmpty {
-            Group {
-                if let title = model.createTitle {
-                    createHint(title: title)
-                } else {
-                    Text("No notes")
-                }
-            }
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Text(model.query.isEmpty ? String(localized: "No notes") : String(localized: "No matching notes"))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             list
         }
-    }
-
-    private func createHint(title: String) -> Text {
-        Text("⌘↵ Create “\(title)”")
     }
 
     private var list: some View {

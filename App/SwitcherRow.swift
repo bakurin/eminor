@@ -60,7 +60,7 @@ struct SwitcherRow: View {
     private func tagEditor(_ field: TagField) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             TextField(
-                String(localized: "Tags"),
+                String(localized: "Tags, separated by spaces"),
                 text: Binding(get: { field.text }, set: { setTagText($0) })
             )
             .textFieldStyle(.roundedBorder)

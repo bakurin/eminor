@@ -22,6 +22,11 @@
             SearchQuery(query).title
         }
 
+        /// The key hints for the current state of the switcher.
+        public var hints: [SwitcherHint] {
+            SwitcherHint.hints(isEditingTags: tagField != nil, hasResults: !results.isEmpty, createTitle: createTitle)
+        }
+
         @ObservationIgnored let session: EditorSession
         @ObservationIgnored private var store: FolderStore?
         @ObservationIgnored private var ranking: SwitcherRanking?

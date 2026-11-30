@@ -28,6 +28,33 @@
             try writeNoteFile("new.md", "# Newest\n", in: root, modified: Self.modified(3_000))
         }
 
+        // MARK: Hints
+
+        @Test func hintsFollowTheResultsTheQueryAndTheTagField() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                #expect(model.hints == [.open, .editTags, .close])
+
+                model.setQuery("zzzz")
+                #expect(model.results.isEmpty)
+                #expect(model.hints == [.close, .create(title: "zzzz")])
+
+                model.setQuery("")
+                model.beginTagEdit()
+                #expect(model.hints == [.save, .cancel])
+            }
+        }
+
+        @Test func hintsWithoutResultsOrQueryOnlyClose() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            let model = SwitcherModel(session: session)
+
+            #expect(model.hints == [.close])
+        }
+
         // MARK: Presentation
 
         @Test func toggleOpensWithAnEmptyQueryAndResultsByUpdated() async throws {

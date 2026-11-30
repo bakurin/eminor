@@ -154,7 +154,16 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field deletes to the field's line start and trashes nothing
 - [ ] while the tag field is open, a click on the field or on another row changes nothing and does not beep
 - [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
-- [ ] the create hint stays below the list whenever the query has text words; a failed create shows its message under the search field even with results listed
+- [ ] a failed create shows its message under the search field even with results listed
+- [ ] the hint bar is shown below the list (and below the empty state) whenever the switcher is open
+- [ ] hint bar with results and no text words: `↵ Open`, `⌘T Tags`, `Esc Close`
+- [ ] hint bar with results and text words: the same plus `⌘↵ Create “query”` last
+- [ ] hint bar without results: `Esc Close`, plus the create hint when the query has text words
+- [ ] hint bar while the tag field is open: `↵ Save`, `Esc Cancel` only
+- [ ] at the 320 pt minimum width a long create title is cut with an ellipsis and the fixed keys stay readable
+- [ ] VoiceOver reads the hint bar as one element with spelled-out keys ("Return, Open", "Command Return, Create ...")
+- [ ] an empty folder or empty query without results shows "No notes"; a query without matches shows "No matching notes"
+- [ ] the empty tag field shows the placeholder "Tags, separated by spaces"; VoiceOver still reads it as "Tags"
 - [ ] switching the notes folder in the menu while the switcher is open closes it
 
 ## Saving
