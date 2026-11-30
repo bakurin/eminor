@@ -98,10 +98,10 @@
 - Modify: `docs/spec/settings.md`
 - Modify: `docs/spec/app.md`
 
-- [ ] `settings.md` Values: family names match installed families exactly and case-sensitively; `"menlo"` is "not installed under this exact name" even though Menlo is
-- [ ] `settings.md` Settings window: an installed family that is not fixed-pitch, when it is the configured value, is listed under its own name and selected; it is not offered otherwise
-- [ ] `app.md` Fonts: "not installed" uses the same exact match; a font installed while the app runs is used from the next launch or the next font setting change; bold/italic fall back to the closest face the family has
-- [ ] commit `docs: clarify editor font family matching and listing`
+- [x] `settings.md` Values: family names match installed families exactly and case-sensitively; `"menlo"` is "not installed under this exact name" even though Menlo is
+- [x] `settings.md` Settings window: an installed family that is not fixed-pitch, when it is the configured value, is listed under its own name and selected; it is not offered otherwise
+- [x] `app.md` Fonts: "not installed" uses the same exact match; a font installed while the app runs is used from the next launch or the next font setting change; bold/italic fall back to the closest face the family has
+- [x] commit `docs: clarify editor font family matching and listing`
 
 ### Task 2: Accept font family names in the core
 
@@ -115,14 +115,14 @@
 - Modify: `App/Settings/AppearanceSettingsView.swift`
 - Modify: `App/EditorTheme.swift`
 
-- [ ] add `case family(String)` with the manual `RawRepresentable` conformance and contract doc comment; drop `CaseIterable`
-- [ ] fix compile fallout in `App/` with the smallest change that keeps behaviour (`AppearanceSettingsView` lists the two system entries until Task 8; `EditorTheme` treats `.family` as monospaced until Task 7)
-- [ ] `EditorFontTests`: replace `rawValuesAreTheSpecSpellings` with parameterized round trips (`"monospaced"`, `"proportional"`, `"JetBrains Mono"`, `"Monospaced"` → family, `" Menlo "` kept as written, non-ASCII name byte-exact with `expectSameBytes`); `""` → `nil`
-- [ ] `UserSettingsTests`: `"serif"` and `"Monospaced"` move to the valid cases as `.family`; `""` stays invalid; the warning-order test uses `""` for `editorFont`
-- [ ] `ConfigFileTests`: `set(.editorFont, to: "JetBrains Mono")` stores the string as written; `"Monospaced"` and `"serif"` leave the invalid list, `""` stays
-- [ ] `ConfigSetCommandTests.swift:81`: the invalid `editorFont` row uses `""` (message unchanged until Task 3)
-- [ ] `SettingsControllerWriteTests`: `setEditorFont(.family("JetBrains Mono"))` writes `"JetBrains Mono"` and applies it to `PanelSettings`
-- [ ] run tests, lint, `make project` and the app build - must pass before task 3
+- [x] add `case family(String)` with the manual `RawRepresentable` conformance and contract doc comment; drop `CaseIterable`
+- [x] fix compile fallout in `App/` with the smallest change that keeps behaviour (`AppearanceSettingsView` lists the two system entries until Task 8; `EditorTheme` treats `.family` as monospaced until Task 7)
+- [x] `EditorFontTests`: replace `rawValuesAreTheSpecSpellings` with parameterized round trips (`"monospaced"`, `"proportional"`, `"JetBrains Mono"`, `"Monospaced"` → family, `" Menlo "` kept as written, non-ASCII name byte-exact with `expectSameBytes`); `""` → `nil`
+- [x] `UserSettingsTests`: `"serif"` and `"Monospaced"` move to the valid cases as `.family`; `""` stays invalid; the warning-order test uses `""` for `editorFont`
+- [x] `ConfigFileTests`: `set(.editorFont, to: "JetBrains Mono")` stores the string as written; `"Monospaced"` and `"serif"` leave the invalid list, `""` stays
+- [x] `ConfigSetCommandTests.swift:81`: the invalid `editorFont` row uses `""` (message unchanged until Task 3)
+- [x] `SettingsControllerWriteTests`: `setEditorFont(.family("JetBrains Mono"))` writes `"JetBrains Mono"` and applies it to `PanelSettings`
+- [x] run tests, lint, `make project` and the app build - must pass before task 3
 
 ### Task 3: Explain font family names in the CLI
 
@@ -133,11 +133,11 @@
 - Modify: `Tests/EMinorCLIKitTests/ConfigGetCommandTests.swift`
 - Modify: `Tests/EMinorCLIKitTests/ConfigListCommandTests.swift`
 
-- [ ] update `rules(of: .editorFont)`
-- [ ] update the expected message in `CLIErrorTests.swift:73` and `ConfigSetCommandTests.swift:81`
-- [ ] `config set editorFont "JetBrains Mono"` writes the family
-- [ ] `config get editorFont` and `config list` (text and `--json`) report a family name with source `file`
-- [ ] run tests and lint - must pass before task 4
+- [x] update `rules(of: .editorFont)`
+- [x] update the expected message in `CLIErrorTests.swift:73` and `ConfigSetCommandTests.swift:81`
+- [x] `config set editorFont "JetBrains Mono"` writes the family
+- [x] `config get editorFont` and `config list` (text and `--json`) report a family name with source `file`
+- [x] run tests and lint - must pass before task 4
 
 ### Task 4: Resolve family fonts and faces
 
@@ -145,9 +145,9 @@
 - Create: `Sources/EMinorAppCore/EditorFontFaces.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorFontFacesTests.swift`
 
-- [ ] add `EditorFontFaces` as described in Technical Details, inside `#if os(macOS)`
-- [ ] tests: `"Menlo"` resolves to Menlo at the requested size; `"menlo"`, `"MENLO"` and `"No Such Font"` resolve to `nil` and are not installed; Menlo with bold+italic gives a bold italic Menlo face; Menlo with bold gives a bold Menlo face; Monaco (one face) with bold and with bold+italic returns the regular Monaco face
-- [ ] run tests and lint - must pass before task 5
+- [x] add `EditorFontFaces` as described in Technical Details, inside `#if os(macOS)`
+- [x] tests: `"Menlo"` resolves to Menlo at the requested size; `"menlo"`, `"MENLO"` and `"No Such Font"` resolve to `nil` and are not installed; Menlo with bold+italic gives a bold italic Menlo face; Menlo with bold gives a bold Menlo face; Monaco (one face) with bold and with bold+italic returns the regular Monaco face
+- [x] run tests and lint - must pass before task 5
 
 ### Task 5: List the fixed-pitch font families
 
@@ -155,9 +155,9 @@
 - Create: `Sources/EMinorAppCore/FixedPitchFontFamilies.swift`
 - Create: `Tests/EMinorAppCoreTests/FixedPitchFontFamiliesTests.swift`
 
-- [ ] add `FixedPitchFontFamilies` with the `@concurrent` Core Text `load()`, inside `#if os(macOS)`
-- [ ] tests: `load()` contains Menlo and Monaco, not Helvetica, and has no duplicates
-- [ ] run tests and lint - must pass before task 6
+- [x] add `FixedPitchFontFamilies` with the `@concurrent` Core Text `load()`, inside `#if os(macOS)`
+- [x] tests: `load()` contains Menlo and Monaco, not Helvetica, and has no duplicates
+- [x] run tests and lint - must pass before task 6
 
 ### Task 6: Decide the Font pop-up entries
 
@@ -168,11 +168,11 @@
 - Create: `Tests/EMinorAppCoreTests/EditorFontMenuModelTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 
-- [ ] add `EditorFontMenuItem`, `EditorFontMenu.items(current:isCurrentInstalled:fixedPitchFamilies:)` and `EditorFontMenuModel` with `refresh()` and `waitUntilIdle()`, inside `#if os(macOS)`
-- [ ] parameterized tests for `items`: system entries first; families sorted ignoring case (`"anonymous Pro"` before `"Menlo"`); current fixed-pitch family listed once; current family not installed added as `.missingFamily` in sorted position; current installed proportional family added as `.family`; family names differing only in case are distinct; with an empty family list the current family is still listed; every item's `font` round-trips through `rawValue`
-- [ ] add `ControlledFontFamilyLoader` to the test target's `TestSupport.swift`: each call suspends on a continuation stored under a `Mutex`; the test awaits `waitUntilCalled(times:)` and finishes a call with `resume(call:with:)`
-- [ ] model tests: the family list is empty before the first load; after `refresh()` and `waitUntilIdle()` it holds the loader's result; with two refreshes in flight, resuming the second then the first leaves the second's result
-- [ ] run tests and lint - must pass before task 7
+- [x] add `EditorFontMenuItem`, `EditorFontMenu.items(current:isCurrentInstalled:fixedPitchFamilies:)` and `EditorFontMenuModel` with `refresh()` and `waitUntilIdle()`, inside `#if os(macOS)`
+- [x] parameterized tests for `items`: system entries first; families sorted ignoring case (`"anonymous Pro"` before `"Menlo"`); current fixed-pitch family listed once; current family not installed added as `.missingFamily` in sorted position; current installed proportional family added as `.family`; family names differing only in case are distinct; with an empty family list the current family is still listed; every item's `font` round-trips through `rawValue`
+- [x] add `ControlledFontFamilyLoader` to the test target's `TestSupport.swift`: each call suspends on a continuation stored under a `Mutex`; the test awaits `waitUntilCalled(times:)` and finishes a call with `resume(call:with:)`
+- [x] model tests: the family list is empty before the first load; after `refresh()` and `waitUntilIdle()` it holds the loader's result; with two refreshes in flight, resuming the second then the first leaves the second's result
+- [x] run tests and lint - must pass before task 7
 
 ### Task 7: Draw the editor in the configured family
 
@@ -180,11 +180,11 @@
 - Modify: `App/EditorTheme.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] resolve `.family` through `EditorFontFaces.font(family:size:)` with the monospaced fallback
-- [ ] code spans use the text font except under `.proportional`
-- [ ] bold/italic for a family through `EditorFontFaces.font(_:adding:)`; system fonts keep their current path
-- [ ] checklist rows: a family draws prose and code; bold, italic and bold italic in a family with all four faces; a family with bold but no bold italic shows bold for `***text***`; a family without italic shows regular for `*text*`; a missing family falls back to the system monospaced font with no warning and the file unchanged; `editorFont "menlo"` draws the system monospaced font; after installing a missing family, the next launch draws it; `"proportional"` keeps code monospaced (existing row); headings, bold and italic still render for both system fonts
-- [ ] run tests, lint, `make project` and the app build - must pass before task 8
+- [x] resolve `.family` through `EditorFontFaces.font(family:size:)` with the monospaced fallback
+- [x] code spans use the text font except under `.proportional`
+- [x] bold/italic for a family through `EditorFontFaces.font(_:adding:)`; system fonts keep their current path
+- [x] checklist rows: a family draws prose and code; bold, italic and bold italic in a family with all four faces; a family with bold but no bold italic shows bold for `***text***`; a family without italic shows regular for `*text*`; a missing family falls back to the system monospaced font with no warning and the file unchanged; `editorFont "menlo"` draws the system monospaced font; after installing a missing family, the next launch draws it; `"proportional"` keeps code monospaced (existing row); headings, bold and italic still render for both system fonts
+- [x] run tests, lint, `make project` and the app build - must pass before task 8
 
 ### Task 8: Offer installed fixed-pitch families in Settings
 
@@ -193,25 +193,25 @@
 - Modify: `App/Settings/SettingsWindowController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `SettingsWindowController` owns an `EditorFontMenuModel` built with `FixedPitchFontFamilies.load`, passes it to `AppearanceSettingsView` and calls `refresh()` in `windowDidBecomeKey`
-- [ ] the Font `Picker` lists `EditorFontMenu.items` with localized titles, `isCurrentInstalled` from `EditorFontFaces.isInstalled`; selecting writes through `setEditorFont`
-- [ ] remove the `EditorFont.title` extension that listed the old cases
-- [ ] checklist rows: the pop-up shows "System Monospaced" and "System Proportional", then fixed-pitch families only, sorted ignoring case; a font installed while the window is closed appears on reopen; a missing family shows "(not installed)" and stays selected; `"menlo"` shows "(not installed)"; an installed family never shows "(not installed)", not even right after launch; a CLI-set proportional family shows under its name; picking an entry applies immediately; `eminor config set editorFont "<family>"` applies without a restart (extend row 57); VoiceOver reads the pop-up label
-- [ ] run tests, lint, `make project` and the app build - must pass before task 9
+- [x] `SettingsWindowController` owns an `EditorFontMenuModel` built with `FixedPitchFontFamilies.load`, passes it to `AppearanceSettingsView` and calls `refresh()` in `windowDidBecomeKey`
+- [x] the Font `Picker` lists `EditorFontMenu.items` with localized titles, `isCurrentInstalled` from `EditorFontFaces.isInstalled`; selecting writes through `setEditorFont`
+- [x] remove the `EditorFont.title` extension that listed the old cases
+- [x] checklist rows: the pop-up shows "System Monospaced" and "System Proportional", then fixed-pitch families only, sorted ignoring case; a font installed while the window is closed appears on reopen; a missing family shows "(not installed)" and stays selected; `"menlo"` shows "(not installed)"; an installed family never shows "(not installed)", not even right after launch; a CLI-set proportional family shows under its name; picking an entry applies immediately; `eminor config set editorFont "<family>"` applies without a restart (extend row 57); VoiceOver reads the pop-up label
+- [x] run tests, lint, `make project` and the app build - must pass before task 9
 
 ### Task 9: Verify acceptance criteria
 
-- [ ] every Overview bullet is implemented
-- [ ] edge cases: `""` invalid; reserved words case-sensitive; family names case-sensitive in both the editor and Settings; missing family never rewrites the file; older-build compatibility unchanged (no version bump)
-- [ ] full suite: `swift build && swift test && swift format lint --strict --recursive Sources Tests App`
-- [ ] `make project && xcodebuild -scheme EMinor -configuration Debug build`
+- [x] every Overview bullet is implemented
+- [x] edge cases: `""` invalid; reserved words case-sensitive; family names case-sensitive in both the editor and Settings; missing family never rewrites the file; older-build compatibility unchanged (no version bump)
+- [x] full suite: `swift build && swift test && swift format lint --strict --recursive Sources Tests App`
+- [x] `make project && xcodebuild -scheme EMinor -configuration Debug build`
 
 ### Task 10: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: add `EditorFontFaces`, `FixedPitchFontFamilies`, `EditorFontMenu` and `EditorFontMenuModel` to the module table (`:22`) and "Built so far" (`:25`), and describe the font list refresh next to the Settings window description (`:157`)
-- [ ] `Tests/AGENTS.md`: list `ControlledFontFamilyLoader` with the `EMinorAppCoreTests` fakes, and note that `EditorFontFacesTests` and `FixedPitchFontFamiliesTests` use the Mac's installed system fonts
-- [ ] update `AGENTS.md` only if a new convention came up
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: add `EditorFontFaces`, `FixedPitchFontFamilies`, `EditorFontMenu` and `EditorFontMenuModel` to the module table (`:22`) and "Built so far" (`:25`), and describe the font list refresh next to the Settings window description (`:157`)
+- [x] `Tests/AGENTS.md`: list `ControlledFontFamilyLoader` with the `EMinorAppCoreTests` fakes, and note that `EditorFontFacesTests` and `FixedPitchFontFamiliesTests` use the Mac's installed system fonts
+- [x] update `AGENTS.md` only if a new convention came up
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
