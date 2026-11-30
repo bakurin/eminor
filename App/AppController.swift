@@ -17,6 +17,7 @@ final class AppController {
 
     @ObservationIgnored private let session: EditorSession
     @ObservationIgnored private let panel: PanelController
+    @ObservationIgnored private let overlays: PanelOverlays
     @ObservationIgnored private let handler: AppControlHandler
     @ObservationIgnored private let homeDirectory: URL
     @ObservationIgnored private var notesDirectory: URL?
@@ -35,7 +36,13 @@ final class AppController {
         homeDirectory = FileManager.default.homeDirectoryForCurrentUser
         let session = EditorSession(clock: ContinuousClock(), uiState: UserDefaultsUIState())
         let switcherModel = SwitcherModel(session: session)
-        let panel = PanelController(session: session, switcher: switcherModel)
+        let overlays = PanelOverlays(
+            session: session,
+            switcher: switcherModel,
+            noteInfo: NoteInfoModel(session: session)
+        )
+        let panel = PanelController(session: session, overlays: overlays)
+        self.overlays = overlays
         self.session = session
         self.panel = panel
         self.switcherModel = switcherModel
@@ -93,7 +100,7 @@ final class AppController {
     }
 
     func newNote() {
-        switcherModel.dismiss()
+        overlays.dismissAll()
         Task {
             do {
                 try await session.newNote()

@@ -166,6 +166,23 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the empty tag field shows the placeholder "Tags, separated by spaces"; VoiceOver still reads it as "Tags"
 - [ ] switching the notes folder in the menu while the switcher is open closes it
 
+Note info:
+
+- [ ] `⌘I` and the action menu's Note Info open the overlay over the editor; `⌘I` again closes it; the menu item is checked while it is open and disabled without a note
+- [ ] the overlay shows the title, then Folder ("Notes folder" for the root), File with "Show in Finder", Created, Updated with the relative time, Tags with a leading `#` or "None", and ID or "None"; values are selectable
+- [ ] `Esc` closes the overlay without hiding the panel; the next `Esc` hides it
+- [ ] `⌘P` from the overlay opens the switcher and closes the overlay; `⌘I` from the switcher closes it and opens the overlay; with the tag field open, the uncommitted tags are discarded
+- [ ] typing, `⌘T` and `⌘↵` change nothing while the overlay is open; the editor never takes the keyboard
+- [ ] `⌘Z` and `⇧⌘Z` change nothing while the overlay is open; after closing it they undo the editor as before
+- [ ] `⌃X` and Move to Trash from the menu close the overlay; `⌘N` and `eminor note open` close it
+- [ ] after an edit and before autosave, the overlay shows "Unsaved changes"; once saved the status goes away and Updated shows the new time
+- [ ] `eminor note tag` on the open note updates the Tags row while the overlay is open
+- [ ] a conflict note shows "Conflict note"; a conflict save shows "Conflict saved as <file>"; invalid frontmatter shows "Invalid frontmatter"
+- [ ] a new note without a file shows only "Not saved yet"; a note deleted elsewhere shows only "Deleted elsewhere; the text is kept in the editor"
+- [ ] "Show in Finder" selects the file in Finder
+- [ ] hiding and showing the panel with the hotkey while the overlay is open leaves no overlay open
+- [ ] VoiceOver reads the heading, the status lines and each row; the overlay is readable in dark appearance
+
 ## Saving
 
 - [ ] autosave happens after a pause in typing

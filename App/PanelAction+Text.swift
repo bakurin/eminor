@@ -5,6 +5,7 @@ extension PanelAction {
         switch self {
         case .newNote: String(localized: "New Note")
         case .openNote: String(localized: "Open Note…")
+        case .noteInfo: String(localized: "Note Info")
         case .moveToTrash: String(localized: "Move to Trash")
         case .openSettings: String(localized: "Settings…")
         case .hidePanel: String(localized: "Hide Panel")

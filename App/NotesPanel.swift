@@ -33,11 +33,12 @@ final class NotesPanel: NSPanel {
     // The switcher's shortcuts return whether the switcher consumed them; a closed switcher leaves them to the editor
     var onEditTags: (@MainActor () -> Bool)?
     var onCreateFromQuery: (@MainActor () -> Bool)?
+    var isOverlayPresented: (@MainActor () -> Bool)?
     var onClose: (@MainActor () -> Void)?
-    // Returns whether the switcher consumed the key; a closed switcher leaves it to the focused view
-    var onSwitcherKey: (@MainActor (SwitcherKey) -> Bool)?
+    // Returns whether an open overlay consumed the key; without one the key goes to the focused view
+    var onOverlayKey: (@MainActor (OverlayKey) -> Bool)?
 
-    enum SwitcherKey {
+    enum OverlayKey {
         case up
         case down
         case enter
@@ -81,19 +82,30 @@ final class NotesPanel: NSPanel {
         case ("a", false):
             return firstResponder?.tryToPerform(#selector(NSText.selectAll(_:)), with: self) ?? false
         case ("z", false):
-            firstResponder?.undoManager?.undo()
+            performUndoRedo { $0.undo() }
         case ("z", true):
-            firstResponder?.undoManager?.redo()
+            performUndoRedo { $0.redo() }
         default:
             return super.performKeyEquivalent(with: event)
         }
         return true
     }
 
-    // A text field's field editor consumes the arrows and Return and sends Esc up as cancelOperation, so the switcher
+    // The hidden editor registers its edits with the window's undo manager, which an overlay's views share; only a
+    // field editor may undo while an overlay is open
+    private func performUndoRedo(_ action: (UndoManager) -> Void) {
+        if isOverlayPresented?() == true, (firstResponder as? NSTextView)?.isFieldEditor != true {
+            return
+        }
+        if let undoManager = firstResponder?.undoManager {
+            action(undoManager)
+        }
+    }
+
+    // A text field's field editor consumes the arrows and Return and sends Esc up as cancelOperation, so an open overlay
     // sees these keys before any view does
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, let key = switcherKey(for: event), onSwitcherKey?(key) == true {
+        if event.type == .keyDown, let key = overlayKey(for: event), onOverlayKey?(key) == true {
             return
         }
         // Taken before any view sees the key, so a focused text view's own ⌃ bindings never run for a panel shortcut
@@ -133,7 +145,7 @@ final class NotesPanel: NSPanel {
         (firstResponder as? NSTextView)?.hasMarkedText() ?? false
     }
 
-    private func switcherKey(for event: NSEvent) -> SwitcherKey? {
+    private func overlayKey(for event: NSEvent) -> OverlayKey? {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([
             .numericPad, .function,
         ])

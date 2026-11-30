@@ -335,9 +335,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         }
         switch banner {
         case .saveFailed:
-            bannerView.show(
-                message: String(localized: "The note could not be saved. It will be tried again on the next edit.")
-            )
+            bannerView.show(message: NoteInfoStatus.saveFailed.text)
         case .conflictSaved(let path):
             bannerView.show(
                 message: String(localized: "The note changed elsewhere. The other version is kept in a conflict note."),

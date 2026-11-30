@@ -7,18 +7,32 @@ import SwiftUI
 final class PanelContentViewController: NSViewController {
     let editor: EditorViewController
     private let session: EditorSession
-    private let switcher: SwitcherModel
+    private let overlays: PanelOverlays
     private let hostingView: NSHostingView<SwitcherView>
+    private let noteInfoHostingView: NSHostingView<NoteInfoView>
     private let switcherFocus: SwitcherFocus
 
-    init(session: EditorSession, switcher: SwitcherModel, editor: EditorViewController) {
+    private var switcher: SwitcherModel { overlays.switcher }
+    private var noteInfo: NoteInfoModel { overlays.noteInfo }
+
+    init(session: EditorSession, overlays: PanelOverlays, editor: EditorViewController) {
         self.session = session
-        self.switcher = switcher
+        self.overlays = overlays
         self.editor = editor
         let focus = SwitcherFocus()
         switcherFocus = focus
         hostingView = NSHostingView(
-            rootView: SwitcherView(model: switcher, focus: focus, hidesScrollBars: UserSettings.defaultHidesScrollBars)
+            rootView: SwitcherView(
+                model: overlays.switcher,
+                focus: focus,
+                hidesScrollBars: UserSettings.defaultHidesScrollBars
+            )
+        )
+        noteInfoHostingView = NSHostingView(
+            rootView: NoteInfoView(
+                model: overlays.noteInfo,
+                revealNote: { [weak editor] path in editor?.revealNote?(path) }
+            )
         )
         super.init(nibName: nil, bundle: nil)
     }
@@ -39,16 +53,22 @@ final class PanelContentViewController: NSViewController {
         if switcher.isPresented {
             view.window?.makeFirstResponder(hostingView)
             switcherFocus.requestSearchField()
+        } else if noteInfo.isPresented {
+            // Never the text view, so typing cannot change the note; the window itself takes the keys when the
+            // hosting view declines
+            if view.window?.makeFirstResponder(noteInfoHostingView) != true {
+                view.window?.makeFirstResponder(nil)
+            }
         } else if let target = editor.focusTarget {
             view.window?.makeFirstResponder(target)
         }
     }
 
-    var isSwitcherFocused: Bool {
+    var isOverlayFocused: Bool {
         guard let responder = view.window?.firstResponder as? NSView else {
             return false
         }
-        return responder.isDescendant(of: hostingView)
+        return responder.isDescendant(of: hostingView) || responder.isDescendant(of: noteInfoHostingView)
     }
 
     override func loadView() {
@@ -60,8 +80,12 @@ final class PanelContentViewController: NSViewController {
         // to the closed switcher's empty view
         hostingView.sizingOptions = []
         hostingView.isHidden = true
+        noteInfoHostingView.translatesAutoresizingMaskIntoConstraints = false
+        noteInfoHostingView.sizingOptions = []
+        noteInfoHostingView.isHidden = true
         view.addSubview(editor.view)
         view.addSubview(hostingView)
+        view.addSubview(noteInfoHostingView)
         NSLayoutConstraint.activate([
             editor.view.topAnchor.constraint(equalTo: view.topAnchor),
             editor.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -71,6 +95,10 @@ final class PanelContentViewController: NSViewController {
             hostingView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             hostingView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             hostingView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            noteInfoHostingView.topAnchor.constraint(equalTo: view.topAnchor),
+            noteInfoHostingView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            noteInfoHostingView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            noteInfoHostingView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         startObserving()
     }
@@ -80,21 +108,33 @@ final class PanelContentViewController: NSViewController {
     private func startObserving() {
         let session = session
         let switcher = switcher
+        let noteInfo = noteInfo
         // The tasks end with the app: the controller and the session live as long as the panel
         Task { [weak self] in
             for await isPresented in Observations({ switcher.isPresented }) {
-                self?.presentationChanged(isPresented)
+                self?.hostingView.isHidden = !isPresented
+                self?.focus()
             }
         }
+        Task { [weak self] in
+            for await isPresented in Observations({ noteInfo.isPresented }) {
+                self?.noteInfoHostingView.isHidden = !isPresented
+                self?.focus()
+            }
+        }
+        // The switcher rebuilds its rows from the index, so it must not refresh on every edit or banner change like the
+        // note info does
         Task {
             for await _ in Observations({ (session.indexRevision, session.shownNoteRevision) }) {
                 await switcher.sessionDidChange()
             }
         }
-    }
-
-    private func presentationChanged(_ isPresented: Bool) {
-        hostingView.isHidden = !isPresented
-        focus()
+        Task {
+            for await _ in Observations({
+                (session.indexRevision, session.shownNoteRevision, session.content, session.banner)
+            }) {
+                await noteInfo.sessionDidChange()
+            }
+        }
     }
 }

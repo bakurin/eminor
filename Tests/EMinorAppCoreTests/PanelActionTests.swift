@@ -7,6 +7,7 @@
         @Test(arguments: [
             (action: PanelAction.newNote, shortcut: PanelShortcut.command("n")),
             (action: PanelAction.openNote, shortcut: PanelShortcut.command("p")),
+            (action: PanelAction.noteInfo, shortcut: PanelShortcut.command("i")),
             (action: PanelAction.moveToTrash, shortcut: PanelShortcut.control("x")),
             (action: PanelAction.openSettings, shortcut: PanelShortcut.command(",")),
             (action: PanelAction.hidePanel, shortcut: PanelShortcut.command("w")),

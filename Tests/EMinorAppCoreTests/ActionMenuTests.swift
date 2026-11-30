@@ -19,11 +19,18 @@
 
         @Test
         func defaultEntriesHaveFixedOrderAndSeparators() {
-            let entries = ActionMenu.entries(hasFolder: true, canTrashCurrent: true, isSwitcherPresented: false)
+            let entries = ActionMenu.entries(
+                hasFolder: true,
+                hasNote: true,
+                canTrashCurrent: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false
+            )
             #expect(
                 entries == [
                     item(.newNote),
                     item(.openNote),
+                    item(.noteInfo),
                     .separator,
                     item(.moveToTrash),
                     .separator,
@@ -48,8 +55,10 @@
         ) {
             let entries = ActionMenu.entries(
                 hasFolder: hasFolder,
+                hasNote: true,
                 canTrashCurrent: canTrash,
-                isSwitcherPresented: false
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false
             )
             #expect(entry(.newNote, in: entries) == item(.newNote, isEnabled: newNote))
             #expect(entry(.openNote, in: entries) == item(.openNote, isEnabled: openNote))
@@ -62,10 +71,41 @@
         func openNoteIsCheckedWhileTheSwitcherIsOpen(isSwitcherPresented: Bool) {
             let entries = ActionMenu.entries(
                 hasFolder: true,
+                hasNote: true,
                 canTrashCurrent: true,
-                isSwitcherPresented: isSwitcherPresented
+                isSwitcherPresented: isSwitcherPresented,
+                isNoteInfoPresented: false
             )
             #expect(entry(.openNote, in: entries) == item(.openNote, isChecked: isSwitcherPresented))
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, hasNote: true, enabled: true),
+            (hasFolder: true, hasNote: false, enabled: false),
+            (hasFolder: false, hasNote: true, enabled: false),
+            (hasFolder: false, hasNote: false, enabled: false),
+        ])
+        func noteInfoNeedsAFolderAndANote(hasFolder: Bool, hasNote: Bool, enabled: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: hasFolder,
+                hasNote: hasNote,
+                canTrashCurrent: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false
+            )
+            #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isEnabled: enabled))
+        }
+
+        @Test(arguments: [true, false])
+        func noteInfoIsCheckedWhileItIsOpen(isNoteInfoPresented: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: true,
+                hasNote: true,
+                canTrashCurrent: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: isNoteInfoPresented
+            )
+            #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isChecked: isNoteInfoPresented))
         }
     }
 #endif

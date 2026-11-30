@@ -8,7 +8,7 @@ final class PanelController: PanelControlling {
     private let panel = NotesPanel()
     private let editor: EditorViewController
     private let content: PanelContentViewController
-    private let switcher: SwitcherModel
+    private let overlays: PanelOverlays
     private let actionMenu = ActionMenuController()
     private var hidesOnDeactivate = false
     private var inactiveOpacity = 100
@@ -23,11 +23,13 @@ final class PanelController: PanelControlling {
 
     private static let fadeDuration: TimeInterval = 0.15
 
-    init(session: EditorSession, switcher: SwitcherModel) {
+    private var switcher: SwitcherModel { overlays.switcher }
+
+    init(session: EditorSession, overlays: PanelOverlays) {
         self.session = session
-        self.switcher = switcher
+        self.overlays = overlays
         editor = EditorViewController(session: session)
-        content = PanelContentViewController(session: session, switcher: switcher, editor: editor)
+        content = PanelContentViewController(session: session, overlays: overlays, editor: editor)
         panel.contentViewController = content
         panel.addTitlebarAccessoryViewController(actionMenu.accessory)
         actionMenu.onClick = { [weak self] in self?.showActionMenu() }
@@ -35,8 +37,9 @@ final class PanelController: PanelControlling {
         panel.onAction = { [weak self] action in self?.perform(action) }
         panel.onEditTags = { [weak self] in self?.editTags() ?? false }
         panel.onCreateFromQuery = { [weak self] in self?.createNoteFromQuery() ?? false }
+        panel.isOverlayPresented = { [weak self] in self?.overlays.isAnyPresented ?? false }
         panel.onClose = { [weak self] in self?.hide() }
-        panel.onSwitcherKey = { [weak self] key in self?.handleSwitcherKey(key) ?? false }
+        panel.onOverlayKey = { [weak self] key in self?.handleOverlayKey(key) ?? false }
         editor.requestHide = { [weak self] in self?.hide() }
         let center = NotificationCenter.default
         // Both notifications are posted on the main queue, so the main actor isolation assumed below holds
@@ -138,7 +141,7 @@ final class PanelController: PanelControlling {
             bringToFront()
             updateOpacity()
         }
-        if switcher.isPresented, content.isSwitcherFocused {
+        if overlays.isAnyPresented, content.isOverlayFocused {
             return
         }
         content.focus()
@@ -146,7 +149,7 @@ final class PanelController: PanelControlling {
 
     func hide() {
         actionMenu.cancelTracking()
-        switcher.dismiss()
+        overlays.dismissAll()
         panel.orderOut(nil)
         Task { await session.saveNow() }
     }
@@ -166,7 +169,9 @@ final class PanelController: PanelControlling {
         case .newNote:
             createNote()
         case .openNote:
-            toggleSwitcher()
+            Task { [overlays] in await overlays.toggleSwitcher() }
+        case .noteInfo:
+            Task { [overlays] in await overlays.toggleNoteInfo() }
         case .moveToTrash:
             trashCurrent()
         case .openSettings:
@@ -184,11 +189,20 @@ final class PanelController: PanelControlling {
         showActionMenu()
     }
 
+    private var hasNote: Bool {
+        if case .note = session.content {
+            return true
+        }
+        return false
+    }
+
     private func showActionMenu() {
         let entries = ActionMenu.entries(
             hasFolder: session.content != .noFolder,
+            hasNote: hasNote,
             canTrashCurrent: session.canTrashCurrent,
-            isSwitcherPresented: switcher.isPresented
+            isSwitcherPresented: switcher.isPresented,
+            isNoteInfoPresented: overlays.noteInfo.isPresented
         )
         let chosen = actionMenu.popUp(entries: entries)
         updateOpacity()
@@ -204,29 +218,25 @@ final class PanelController: PanelControlling {
         }
     }
 
-    private func toggleSwitcher() {
-        Task { [switcher] in
-            await switcher.toggle()
-        }
-    }
-
-    private func handleSwitcherKey(_ key: NotesPanel.SwitcherKey) -> Bool {
-        guard switcher.isPresented else {
+    private func handleOverlayKey(_ key: NotesPanel.OverlayKey) -> Bool {
+        guard overlays.isAnyPresented else {
             return false
         }
         switch key {
-        case .up:
+        case .escape:
+            return overlays.handleEscape()
+        case .up where switcher.isPresented:
             switcher.moveSelection(by: -1)
-        case .down:
+        case .down where switcher.isPresented:
             switcher.moveSelection(by: 1)
-        case .enter:
+        case .enter where switcher.isPresented:
             if switcher.tagField == nil {
                 openSelectedNote()
             } else {
                 Task { [switcher] in await switcher.commitTagEdit() }
             }
-        case .escape:
-            _ = switcher.handleEscape()
+        default:
+            return false
         }
         return true
     }
@@ -267,7 +277,7 @@ final class PanelController: PanelControlling {
 
     private func createNote() {
         // A new note that is already shown does not change the shown note, so the switcher is closed here
-        switcher.dismiss()
+        overlays.dismissAll()
         Task { [session] in
             do {
                 try await session.newNote()

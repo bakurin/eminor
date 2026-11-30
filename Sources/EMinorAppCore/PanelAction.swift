@@ -3,6 +3,7 @@
     public enum PanelAction: CaseIterable, Sendable {
         case newNote
         case openNote
+        case noteInfo
         case moveToTrash
         case openSettings
         case hidePanel
@@ -11,6 +12,7 @@
             switch self {
             case .newNote: .command("n")
             case .openNote: .command("p")
+            case .noteInfo: .command("i")
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")

@@ -17,13 +17,21 @@
         /// Without a folder there is no editor, so New Note, Open Note… and Move to Trash are disabled. Move to Trash
         /// is also disabled when there is nothing to move to the trash. Open Note… is checked while the switcher is
         /// open.
-        public static func entries(hasFolder: Bool, canTrashCurrent: Bool, isSwitcherPresented: Bool) -> [Entry] {
+        /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
+        public static func entries(
+            hasFolder: Bool,
+            hasNote: Bool,
+            canTrashCurrent: Bool,
+            isSwitcherPresented: Bool,
+            isNoteInfoPresented: Bool
+        ) -> [Entry] {
             func item(_ action: PanelAction, isEnabled: Bool = true, isChecked: Bool = false) -> Entry {
                 .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
             }
             return [
                 item(.newNote, isEnabled: hasFolder),
                 item(.openNote, isEnabled: hasFolder, isChecked: isSwitcherPresented),
+                item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 .separator,
                 item(.moveToTrash, isEnabled: hasFolder && canTrashCurrent),
                 .separator,
