@@ -98,10 +98,10 @@
 - Modify: `Sources/EMinorAppCore/SwitcherModel.swift`
 - Create: `Tests/EMinorAppCoreTests/SwitcherHintTests.swift`
 
-- [ ] add `SwitcherHint` with a pure `static func hints(isEditingTags:hasResults:createTitle:)` (no user-facing strings)
-- [ ] add `SwitcherModel.hints` forwarding its state to it
-- [ ] write parameterized tests for the function: no results and no title, results without title, results with title, no results with title, editing tags (with and without title)
-- [ ] run `swift build`, `swift test`, format lint - must pass before Task 2
+- [x] add `SwitcherHint` with a pure `static func hints(isEditingTags:hasResults:createTitle:)` (no user-facing strings)
+- [x] add `SwitcherModel.hints` forwarding its state to it
+- [x] write parameterized tests for the function: no results and no title, results without title, results with title, no results with title, editing tags (with and without title)
+- [x] run `swift build`, `swift test`, format lint - must pass before Task 2
 
 ### Task 2: Draw the hint bar, the empty state and the tag placeholder
 
@@ -112,12 +112,12 @@
 - Modify: `App/SwitcherRow.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] map each `SwitcherHint` to `String(localized:)` display text and a spelled-out accessibility text ("Return, Open", "Command Return, Create …")
-- [ ] replace the footer and the centred create hint in `SwitcherView` with the hint bar: one line, `.caption`, secondary colour, tail truncation, one combined accessibility label, always shown while the switcher is open
-- [ ] empty list: "No notes" for an empty query, "No matching notes" otherwise
-- [ ] tag field: placeholder "Tags, separated by spaces", accessibility label stays "Tags"
-- [ ] checklist: rewrite the row "the create hint stays below the list whenever the query has text words" (`app-checklist.md:156`); add rows for each hint-bar state, truncation at 320 pt, VoiceOver, the empty-list texts, the tag placeholder
-- [ ] build the app, format lint - must pass before Task 3
+- [x] map each `SwitcherHint` to `String(localized:)` display text and a spelled-out accessibility text ("Return, Open", "Command Return, Create …")
+- [x] replace the footer and the centred create hint in `SwitcherView` with the hint bar: one line, `.caption`, secondary colour, tail truncation, one combined accessibility label, always shown while the switcher is open
+- [x] empty list: "No notes" for an empty query, "No matching notes" otherwise
+- [x] tag field: placeholder "Tags, separated by spaces", accessibility label stays "Tags"
+- [x] checklist: rewrite the row "the create hint stays below the list whenever the query has text words" (`app-checklist.md:156`); add rows for each hint-bar state, truncation at 320 pt, VoiceOver, the empty-list texts, the tag placeholder
+- [x] build the app, format lint - must pass before Task 3
 
 ### Task 3: Read the shown note's details from the session
 
@@ -126,11 +126,11 @@
 - Modify: `Sources/EMinorAppCore/EditorSession.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorSessionDetailsTests.swift`
 
-- [ ] add `ShownNoteDetails` and `shownNoteDetails() async -> ShownNoteDetails`, enqueued on the session's serial chain; the snapshot is built inside that one step
-- [ ] refresh through `store.refresh(_:)`; a refresh error yields `.unavailable` (handled explicitly, or `try?` with the comment AGENTS.md requires); `isReadable == false` also yields `.unavailable`
-- [ ] the contract states that the call never bumps `indexRevision`
-- [ ] write tests: summary after open and after save; after an outside change and reload (tags and `updated` are the new ones); `.noFile` for a new note; `.deletedElsewhere` for a deleted note, also after a refused leave; `.unavailable` for invalid UTF-8 written to the open note's file; `indexRevision` unchanged by the call; `isDirty` and banner in the snapshot
-- [ ] run `swift build`, `swift test`, format lint - must pass before Task 4
+- [x] add `ShownNoteDetails` and `shownNoteDetails() async -> ShownNoteDetails`, enqueued on the session's serial chain; the snapshot is built inside that one step
+- [x] refresh through `store.refresh(_:)`; a refresh error yields `.unavailable` (handled explicitly, or `try?` with the comment AGENTS.md requires); `isReadable == false` also yields `.unavailable`
+- [x] the contract states that the call never bumps `indexRevision`
+- [x] write tests: summary after open and after save; after an outside change and reload (tags and `updated` are the new ones); `.noFile` for a new note; `.deletedElsewhere` for a deleted note, also after a refused leave; `.unavailable` for invalid UTF-8 written to the open note's file; `indexRevision` unchanged by the call; `isDirty` and banner in the snapshot
+- [x] run `swift build`, `swift test`, format lint - must pass before Task 4
 
 ### Task 4: Build note info content in NoteInfoModel
 
@@ -139,12 +139,12 @@
 - Create: `Sources/EMinorAppCore/NoteInfoModel.swift`
 - Create: `Tests/EMinorAppCoreTests/NoteInfoModelTests.swift`
 
-- [ ] add `NoteInfoStatus` and `NoteInfoModel` with `isPresented`, `content: Content?`, `present() async`, `dismiss()`, `refresh() async`, `sessionDidChange() async`
-- [ ] `present()` fetches the first snapshot, then sets `isPresented`; `dismiss()` clears `content`
-- [ ] `refresh()` maps `shownNoteDetails()` and drops results of an older refresh or of a dismissed presentation (generation guard)
-- [ ] `sessionDidChange()` does nothing while closed; otherwise closes on another note shown, refreshes on anything else, stays open on a reload of the same note
-- [ ] write tests (`.serialized` suite where `makeReadOnly` is used): every `Content` case and status (conflict note, invalid frontmatter, unsaved changes, save failed, leave refused, unsaved changes hidden while the save failed, conflict saved, deleted elsewhere, not saved, unavailable); reload updates the rows; close on another note; overlapping refreshes keep the newest; a closed model reads no files (`RecordingFileAccess`); reopening never shows the previous note's content
-- [ ] run `swift build`, `swift test`, format lint - must pass before Task 5
+- [x] add `NoteInfoStatus` and `NoteInfoModel` with `isPresented`, `content: Content?`, `present() async`, `dismiss()`, `refresh() async`, `sessionDidChange() async`
+- [x] `present()` fetches the first snapshot, then sets `isPresented`; `dismiss()` clears `content`
+- [x] `refresh()` maps `shownNoteDetails()` and drops results of an older refresh or of a dismissed presentation (generation guard)
+- [x] `sessionDidChange()` does nothing while closed; otherwise closes on another note shown, refreshes on anything else, stays open on a reload of the same note
+- [x] write tests (`.serialized` suite where `makeReadOnly` is used): every `Content` case and status (conflict note, invalid frontmatter, unsaved changes, save failed, leave refused, unsaved changes hidden while the save failed, conflict saved, deleted elsewhere, not saved, unavailable); reload updates the rows; close on another note; overlapping refreshes keep the newest; a closed model reads no files (`RecordingFileAccess`); reopening never shows the previous note's content
+- [x] run `swift build`, `swift test`, format lint - must pass before Task 5
 
 ### Task 5: Add the Note Info action and menu item
 
@@ -156,11 +156,11 @@
 - Modify: `Tests/EMinorAppCoreTests/PanelActionTests.swift`
 - Modify: `Tests/EMinorAppCoreTests/ActionMenuTests.swift`
 
-- [ ] add `PanelAction.noteInfo` with `⌘I`
-- [ ] `ActionMenu.entries` gains `hasNote:` and `isNoteInfoPresented:`; Note Info after Open Note…, disabled without a folder or a note, checked while open
-- [ ] add the "Note Info" title; add the `perform` case and pass the new menu state (beeps until Task 7 wires it)
-- [ ] write tests: shortcut table row for `.noteInfo`, menu order, enabled/disabled/checked states
-- [ ] run `swift build`, `swift test`, format lint, build the app - must pass before Task 6
+- [x] add `PanelAction.noteInfo` with `⌘I`
+- [x] `ActionMenu.entries` gains `hasNote:` and `isNoteInfoPresented:`; Note Info after Open Note…, disabled without a folder or a note, checked while open
+- [x] add the "Note Info" title; add the `perform` case and pass the new menu state (beeps until Task 7 wires it)
+- [x] write tests: shortcut table row for `.noteInfo`, menu order, enabled/disabled/checked states
+- [x] run `swift build`, `swift test`, format lint, build the app - must pass before Task 6
 
 ### Task 6: Coordinate overlays in EMinorAppCore
 
@@ -168,9 +168,9 @@
 - Create: `Sources/EMinorAppCore/PanelOverlays.swift`
 - Create: `Tests/EMinorAppCoreTests/PanelOverlaysTests.swift`
 
-- [ ] add `PanelOverlays` holding `SwitcherModel` and `NoteInfoModel`: `toggleSwitcher() async` closes Info first; `toggleNoteInfo() async` closes the switcher first (discarding an uncommitted tag field, as `⌘P` does) and does nothing without a note; `dismissAll()`; `handleEscape()` (tag field, then switcher, then Info; `false` when nothing was open); `isAnyPresented`
-- [ ] write tests: exclusivity both ways, `⌘I` with the tag field open discards it, toggling closes, `Esc` order, `Esc` with nothing open, `toggleNoteInfo` without a note, `dismissAll`
-- [ ] run `swift build`, `swift test`, format lint - must pass before Task 7
+- [x] add `PanelOverlays` holding `SwitcherModel` and `NoteInfoModel`: `toggleSwitcher() async` closes Info first; `toggleNoteInfo() async` closes the switcher first (discarding an uncommitted tag field, as `⌘P` does) and does nothing without a note; `dismissAll()`; `handleEscape()` (tag field, then switcher, then Info; `false` when nothing was open); `isAnyPresented`
+- [x] write tests: exclusivity both ways, `⌘I` with the tag field open discards it, toggling closes, `Esc` order, `Esc` with nothing open, `toggleNoteInfo` without a note, `dismissAll`
+- [x] run `swift build`, `swift test`, format lint - must pass before Task 7
 
 ### Task 7: Show the Note Info overlay in the panel
 
@@ -182,25 +182,25 @@
 - Modify: `App/AppController.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `NoteInfoView`: title heading; status lines; rows Folder ("Notes folder" for the root), File with "Show in Finder" through the existing `onRevealNote` path, Created and Updated as medium date and short time (Updated also relative), Tags with a leading `#` or "None", ID or "None"; `.notSaved`, `.deletedElsewhere` and `.unavailable` texts; selectable values; follows appearance
-- [ ] host it in a second `NSHostingView`; observe `isPresented`; first responder is the Info hosting view (fallback: `makeFirstResponder(nil)`, the window), never the text view; extend `focus()`, `show()` and the focused-overlay check to Info; forward `indexRevision`, `shownNoteRevision`, `content` and `banner` changes to `NoteInfoModel`
-- [ ] route through `PanelOverlays` only: `.noteInfo` and `.openNote` actions; `.escape` goes to `overlays.handleEscape()` when any overlay is open, while `.up`, `.down` and `.enter` still need the switcher; replace `switcher.dismiss()` at `PanelController.swift:150`, `:271` and `AppController.swift:96` with `dismissAll()`
-- [ ] create `NoteInfoModel` and `PanelOverlays` in `AppController` next to the switcher model
-- [ ] checklist rows: `⌘I` and the menu item open/close; `Esc` closes Info without hiding the panel; `⌘P` from Info and `⌘I` from the switcher (with the tag field open, the uncommitted tags are discarded); typing, `⌘T` and `⌘↵` change nothing while Info is open; `⌃X` and Move to Trash from the menu close Info; edit then open Info before autosave shows "Unsaved changes", which turns into the new Updated time; `eminor note tag` on the open note updates the Tags row; conflict, deleted-elsewhere and new notes; Show in Finder; hotkey hide/show with Info open; VoiceOver; dark mode
-- [ ] build the app, `swift test`, format lint - must pass before Task 8
+- [x] `NoteInfoView`: title heading; status lines; rows Folder ("Notes folder" for the root), File with "Show in Finder" through the existing `onRevealNote` path, Created and Updated as medium date and short time (Updated also relative), Tags with a leading `#` or "None", ID or "None"; `.notSaved`, `.deletedElsewhere` and `.unavailable` texts; selectable values; follows appearance
+- [x] host it in a second `NSHostingView`; observe `isPresented`; first responder is the Info hosting view (fallback: `makeFirstResponder(nil)`, the window), never the text view; extend `focus()`, `show()` and the focused-overlay check to Info; forward `indexRevision`, `shownNoteRevision`, `content` and `banner` changes to `NoteInfoModel`
+- [x] route through `PanelOverlays` only: `.noteInfo` and `.openNote` actions; `.escape` goes to `overlays.handleEscape()` when any overlay is open, while `.up`, `.down` and `.enter` still need the switcher; replace `switcher.dismiss()` at `PanelController.swift:150`, `:271` and `AppController.swift:96` with `dismissAll()`
+- [x] create `NoteInfoModel` and `PanelOverlays` in `AppController` next to the switcher model
+- [x] checklist rows: `⌘I` and the menu item open/close; `Esc` closes Info without hiding the panel; `⌘P` from Info and `⌘I` from the switcher (with the tag field open, the uncommitted tags are discarded); typing, `⌘T` and `⌘↵` change nothing while Info is open; `⌃X` and Move to Trash from the menu close Info; edit then open Info before autosave shows "Unsaved changes", which turns into the new Updated time; `eminor note tag` on the open note updates the Tags row; conflict, deleted-elsewhere and new notes; Show in Finder; hotkey hide/show with Info open; VoiceOver; dark mode
+- [x] build the app, `swift test`, format lint - must pass before Task 8
 
 ### Task 8: Verify acceptance criteria
 
-- [ ] verify every bullet of `docs/spec/app.md` "Note info" and the switcher hint bar maps to a test or a checklist row
-- [ ] run `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
-- [ ] build the app with `xcodebuild -scheme EMinor -configuration Debug build`
+- [x] verify every bullet of `docs/spec/app.md` "Note info" and the switcher hint bar maps to a test or a checklist row
+- [x] run `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
+- [x] build the app with `xcodebuild -scheme EMinor -configuration Debug build`
 
 ### Task 9: [Final] Update documentation
 
-- [ ] `docs/spec/app.md` status line lists the hint bar and Note Info as implemented
-- [ ] `docs/architecture.md`: add `SwitcherHint`, `NoteInfoModel`, `PanelOverlays` and `NoteInfoView`
-- [ ] update `AGENTS.md` only if a new convention emerged
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/spec/app.md` status line lists the hint bar and Note Info as implemented
+- [x] `docs/architecture.md`: add `SwitcherHint`, `NoteInfoModel`, `PanelOverlays` and `NoteInfoView`
+- [x] update `AGENTS.md` only if a new convention emerged (no new convention)
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator at the end of the run)
 
 ## Post-Completion
 
