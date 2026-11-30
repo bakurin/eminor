@@ -216,10 +216,14 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 - [ ] when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
 - [ ] the recorder is reachable and activated with the keyboard (Space or Return) and VoiceOver reads its label and value
 
-## Hidden scroll bars
+## Scroll bars
 
-- [ ] with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
-- [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection still scroll
+- [ ] on (default), with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
+- [ ] off, with "Show scroll bars: Always": scroll bars appear in both on content that overflows, and no empty track on a short note
+- [ ] off, with "Show scroll bars: When scrolling": scroll bars appear only while scrolling
+- [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection scroll in both states
+- [ ] toggling while the switcher is open with a query keeps the query, the selection and the search field focus
+- [ ] `eminor config set hideScrollBars false` applies live, and the Settings toggle follows
 
 ## Always on top
 

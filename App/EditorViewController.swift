@@ -100,6 +100,13 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         folderNoticeView.show(message: message)
     }
 
+    func setHidesScrollBars(_ hidesScrollBars: Bool) {
+        guard scrollView.hasVerticalScroller == hidesScrollBars else {
+            return
+        }
+        scrollView.hasVerticalScroller = !hidesScrollBars
+    }
+
     func configure(font: EditorFont, size: Int) {
         theme = EditorTheme(font: font, size: size)
         resetTypingAttributes()
@@ -164,7 +171,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             object: textView
         )
         scrollView.documentView = textView
-        scrollView.hasVerticalScroller = false
+        scrollView.hasVerticalScroller = !UserSettings.defaultHidesScrollBars
+        scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
     }

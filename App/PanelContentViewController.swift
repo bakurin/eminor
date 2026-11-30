@@ -1,5 +1,6 @@
 import AppKit
 import EMinorAppCore
+import EMinorCore
 import SwiftUI
 
 @MainActor
@@ -16,13 +17,22 @@ final class PanelContentViewController: NSViewController {
         self.editor = editor
         let focus = SwitcherFocus()
         switcherFocus = focus
-        hostingView = NSHostingView(rootView: SwitcherView(model: switcher, focus: focus))
+        hostingView = NSHostingView(
+            rootView: SwitcherView(model: switcher, focus: focus, hidesScrollBars: UserSettings.defaultHidesScrollBars)
+        )
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("PanelContentViewController is created in code only")
+    }
+
+    func setHidesScrollBars(_ hidesScrollBars: Bool) {
+        guard hostingView.rootView.hidesScrollBars != hidesScrollBars else {
+            return
+        }
+        hostingView.rootView = SwitcherView(model: switcher, focus: switcherFocus, hidesScrollBars: hidesScrollBars)
     }
 
     func focus() {

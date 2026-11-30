@@ -50,6 +50,19 @@ struct PanelSettingsView: View {
                     }
                 )
             )
+            Toggle(
+                String(localized: "Hide scroll bars"),
+                isOn: Binding(
+                    get: { controller.settings.hidesScrollBars },
+                    set: { value in
+                        Task {
+                            errorMessage = await SettingsChange.perform { () async throws(SettingsChangeError) in
+                                try await controller.setHidesScrollBars(value)
+                            }
+                        }
+                    }
+                )
+            )
             opacitySlider
         }
         .onChange(of: controller.settings.inactiveOpacity, initial: true) {

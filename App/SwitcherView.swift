@@ -6,6 +6,7 @@ import SwiftUI
 struct SwitcherView: View {
     let model: SwitcherModel
     let focus: SwitcherFocus
+    let hidesScrollBars: Bool
     @FocusState private var isSearchFocused: Bool
 
     var body: some View {
@@ -100,7 +101,7 @@ struct SwitcherView: View {
                     }
                 }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(hidesScrollBars ? .never : .automatic)
             .onChange(of: model.selectedPath) { _, path in
                 if let path {
                     proxy.scrollTo(path)

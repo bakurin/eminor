@@ -114,6 +114,8 @@ final class PanelController: PanelControlling {
             editor.configure(font: style.font, size: style.size)
             appliedEditorStyle = style
         }
+        editor.setHidesScrollBars(settings.hidesScrollBars)
+        content.setHidesScrollBars(settings.hidesScrollBars)
         panel.isFloatingPanel = settings.isAlwaysOnTop
         hidesOnDeactivate = settings.hidesOnDeactivate
         inactiveOpacity = settings.inactiveOpacity
