@@ -1,0 +1,65 @@
+#if os(macOS)
+    /// Owns the switcher and the note info and keeps at most one of them open.
+    ///
+    /// The panel goes through this type for every overlay open, close and `Esc`, so the two never show together.
+    @MainActor
+    public final class PanelOverlays {
+        public let switcher: SwitcherModel
+        public let noteInfo: NoteInfoModel
+
+        /// Whether the switcher or the note info is open.
+        public var isAnyPresented: Bool {
+            switcher.isPresented || noteInfo.isPresented
+        }
+
+        private let session: EditorSession
+
+        public init(session: EditorSession, switcher: SwitcherModel, noteInfo: NoteInfoModel) {
+            self.session = session
+            self.switcher = switcher
+            self.noteInfo = noteInfo
+        }
+
+        // MARK: Public API
+
+        /// Opens the switcher, or closes it when it is open. An open note info is closed first.
+        public func toggleSwitcher() async {
+            noteInfo.dismiss()
+            await switcher.toggle()
+        }
+
+        /// Opens the note info, or closes it when it is open. An open switcher is closed first, and its
+        /// uncommitted tags are discarded. A second toggle while the first is still opening it cancels the opening.
+        /// Does nothing when the editor shows no note.
+        public func toggleNoteInfo() async {
+            if noteInfo.isPresented || noteInfo.isOpening {
+                noteInfo.dismiss()
+                return
+            }
+            guard case .note = session.content else {
+                return
+            }
+            switcher.dismiss()
+            await noteInfo.present()
+        }
+
+        public func dismissAll() {
+            switcher.dismiss()
+            noteInfo.dismiss()
+        }
+
+        /// Closes the tag field, else the switcher, else the note info.
+        ///
+        /// - Returns: `false` when nothing was open, so the caller hides the panel instead.
+        public func handleEscape() -> Bool {
+            if switcher.handleEscape() {
+                return true
+            }
+            guard noteInfo.isPresented else {
+                return false
+            }
+            noteInfo.dismiss()
+            return true
+        }
+    }
+#endif

@@ -1,0 +1,184 @@
+#if os(macOS)
+    import EMinorCore
+    import EMinorTestSupport
+    import Foundation
+    import Testing
+
+    @testable import EMinorAppCore
+
+    @MainActor
+    @Suite(.serialized)
+    struct PanelOverlaysTests {
+        private static let past = Date(timeIntervalSince1970: 1_000)
+
+        private func makeOverlays(in root: URL) async throws -> PanelOverlays {
+            try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
+            let fixture = await SessionFixture(root: root)
+            try await fixture.session.open(try NotePath("acme.md"))
+            let switcher = SwitcherModel(session: fixture.session)
+            switcher.setNotesStore(fixture.store)
+            return PanelOverlays(
+                session: fixture.session,
+                switcher: switcher,
+                noteInfo: NoteInfoModel(session: fixture.session)
+            )
+        }
+
+        @Test func openingTheSwitcherClosesTheNoteInfo() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+                #expect(overlays.noteInfo.isPresented)
+
+                await overlays.toggleSwitcher()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(!overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test func openingTheNoteInfoClosesTheSwitcher() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+
+                await overlays.toggleNoteInfo()
+
+                #expect(overlays.noteInfo.isPresented)
+                #expect(!overlays.switcher.isPresented)
+            }
+        }
+
+        @Test func openingTheNoteInfoDiscardsTheTagField() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.beginTagEdit()
+                #expect(overlays.switcher.tagField != nil)
+
+                await overlays.toggleNoteInfo()
+
+                #expect(overlays.switcher.tagField == nil)
+                #expect(!overlays.switcher.isPresented)
+            }
+        }
+
+        @Test func togglingClosesAnOpenOverlay() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+                await overlays.toggleNoteInfo()
+                #expect(!overlays.isAnyPresented)
+
+                await overlays.toggleSwitcher()
+                await overlays.toggleSwitcher()
+                #expect(!overlays.isAnyPresented)
+            }
+        }
+
+        @Test func escapeClosesTheTagFieldThenTheSwitcher() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.beginTagEdit()
+
+                #expect(overlays.handleEscape())
+                #expect(overlays.switcher.tagField == nil)
+                #expect(overlays.switcher.isPresented)
+
+                #expect(overlays.handleEscape())
+                #expect(!overlays.switcher.isPresented)
+            }
+        }
+
+        @Test func escapeClosesTheNoteInfo() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+
+                #expect(overlays.handleEscape())
+                #expect(!overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test func escapeWithNothingOpenReturnsFalse() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+
+                #expect(!overlays.handleEscape())
+            }
+        }
+
+        @Test func noteInfoDoesNothingWithoutANote() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            let overlays = PanelOverlays(
+                session: session,
+                switcher: SwitcherModel(session: session),
+                noteInfo: NoteInfoModel(session: session)
+            )
+
+            await overlays.toggleNoteInfo()
+
+            #expect(!overlays.isAnyPresented)
+        }
+
+        @Test func dismissAllClosesBothOverlays() async throws {
+            try await withTemporaryRoot { root in
+                let overlays = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                #expect(overlays.isAnyPresented)
+
+                overlays.dismissAll()
+                #expect(!overlays.isAnyPresented)
+
+                await overlays.toggleNoteInfo()
+                overlays.dismissAll()
+                #expect(!overlays.isAnyPresented)
+            }
+        }
+
+        @Test func aSecondToggleWhileOpeningCancelsTheNoteInfo() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
+                let gated = GatedFileAccess()
+                let fixture = await SessionFixture(root: root, fileAccess: gated)
+                try await fixture.session.open(try NotePath("acme.md"))
+                let overlays = PanelOverlays(
+                    session: fixture.session,
+                    switcher: SwitcherModel(session: fixture.session),
+                    noteInfo: NoteInfoModel(session: fixture.session)
+                )
+                gated.holdNext(.reading)
+                let opening = Task { await overlays.toggleNoteInfo() }
+                await gated.waitUntilHeld()
+
+                await overlays.toggleNoteInfo()
+                gated.release()
+                await opening.value
+
+                #expect(!overlays.isAnyPresented)
+            }
+        }
+
+        @Test func noteInfoWithoutANoteLeavesTheSwitcherOpen() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
+                let fixture = await SessionFixture(root: root)
+                let session = EditorSession(clock: fixture.clock, uiState: fixture.uiState)
+                let switcher = SwitcherModel(session: session)
+                switcher.setNotesStore(fixture.store)
+                let overlays = PanelOverlays(
+                    session: session,
+                    switcher: switcher,
+                    noteInfo: NoteInfoModel(session: session)
+                )
+                await overlays.toggleSwitcher()
+
+                await overlays.toggleNoteInfo()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(!overlays.noteInfo.isPresented)
+            }
+        }
+    }
+#endif
