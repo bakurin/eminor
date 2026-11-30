@@ -48,8 +48,9 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 |---|---|
 | `⌘P` | Open the switcher |
 | `⌘N` | New note |
-| `⌘⌫` | Move the current note to trash |
-| `Esc` | Cancel the tag field if open, otherwise close the switcher if open, otherwise hide the panel |
+| `⌘⌫` | Move the current note to trash (not while the note info is open) |
+| `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
+| `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
 | `⌘T` | Edit the selected note's tags (in the switcher) |
 | `⌘↵` | Create a note from the query (in the switcher) |
 | `⌘W` | Hide the panel |
@@ -73,6 +74,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   |---|---|
   | New Note | `⌘N` |
   | Open Note… | `⌘P` |
+  | Note Info | `⌘I` |
   | — | |
   | Move to Trash | `⌘⌫` |
   | — | |
@@ -81,9 +83,10 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 - Choosing an item does exactly what its shortcut does, with the same rules (`⌘⌫`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the note in the editor, never on the switcher's selection
-- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does
+- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open
 - Disabled items:
-  - New Note, Open Note… and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - New Note, Open Note…, Note Info and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - Note Info while there is no note in the editor
   - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
 - `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
@@ -111,11 +114,45 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Opening the switcher shows the last list at once and rescans the folder in the background, so notes written by the CLI or other apps appear when the scan finishes (D44)
 - `↑`/`↓` move, `↵` opens the selected note and closes the switcher. A single click on a row opens it. A row whose file is gone beeps, the folder is rescanned and the switcher stays open
 - `⌘↵` creates a note from the query: the body is `# <title>` and a line break, where the title is the query's text words as typed, joined with single spaces; the query's `#tag` words become its tags. The file is created in the notes root and saved at once, then opened with the cursor on the line below the heading. A query without text words has no title and `⌘↵` beeps
+- A hint bar at the bottom of the switcher lists the keys that apply, in this order: "↵ Open" and "⌘T Edit Tags" when the list has results, "Esc Close", then "⌘↵ Create “<title>”" when the query has text words. It is always shown, in the secondary colour, and truncated at the end when the panel is too narrow, so a long title is cut before the keys. VoiceOver reads it as one label, with the keys spelled out as words
+- An empty list shows "No notes" for an empty query and "No matching notes" otherwise
 - `⌘T` turns the selected row's tags into an inline text field holding the tags separated by spaces (a leading `#` is optional)
+  - An empty field shows the placeholder "Tags, separated by spaces"
+  - While the field is open the hint bar lists "↵ Save" and "Esc Cancel" instead
   - `↵` saves, `Esc` cancels a field that has not been committed. Any invalid word is named under the field and nothing is saved
   - A failed save of the open note's tags leaves them unchanged
   - While the field is open, `↑`/`↓`, `↵` (open) and `⌘↵` do nothing
 - The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note keeps it open
+
+## Note info
+
+A read-only overview of the open note's metadata (D54).
+
+- An overlay inside the panel, over the editor, like the switcher. `⌘I` or the action menu's Note Info opens it; `⌘I` while it is open closes it. Only one overlay is open at a time: opening the note info closes the switcher, and `⌘P` closes the note info before opening the switcher
+- It shows the note's title as its heading, then these rows:
+
+  | Row | Content |
+  |---|---|
+  | Folder | the folder path relative to the notes root, or "Notes folder" for the root |
+  | File | the filename, with a "Show in Finder" button |
+  | Created | effective `created`, as a medium date and short time in the current locale and time zone |
+  | Updated | effective `updated`, same format, followed by the relative time ("2 hours ago") |
+  | Tags | the tags as written, each with a leading `#`, or "None" |
+  | ID | the 8-character short ID, as the CLI prints it (`cli.md` "JSON output"), or "None" when the note has no `id` of its own |
+
+- Effective dates follow [file-format.md](file-format.md): the frontmatter value, or the file's dates when it is missing
+- Status lines above the rows:
+  - "Conflict note" for a conflict note (`sync-and-conflicts.md`)
+  - "Invalid frontmatter" when the note's frontmatter is invalid
+  - "Unsaved changes" while an edit is waiting for autosave and the last save did not fail
+  - the save-failure text while the last save, or the last attempt to leave the note, failed
+  - "Conflict saved as <file>" after a save kept the other version in a conflict note
+- A note without a file yet shows only the status "Not saved yet", no rows. A note whose file was deleted elsewhere shows only "Deleted elsewhere; the text is kept in the editor", no rows
+- The rows come from the note's file as it is now: opening the info and every refresh reads its metadata again. When the file cannot be read or is not valid UTF-8, the info shows the title from the editor and "Details unavailable"
+- Values are selectable, so they can be copied; the info never edits the note
+- The rows update when the note is saved or reloaded while the info is open
+- `Esc` and `⌘I` close it and return the focus to the editor. It also closes when another note is shown (Move to Trash in the action menu included), on `⌘N` and when the panel hides
+- The editor never has the keyboard focus while the info is open, so typing does not change the note. `⌘T`, `⌘↵` and `⌘⌫` do nothing
 
 ## Editor
 

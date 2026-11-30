@@ -327,3 +327,9 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Supersedes:** the "hidden unconditionally, not a setting" part of D50
 - **Why:** some users want a position indicator on long notes. Off defers to the system instead of forcing bars, so the user's scroller preference stays in charge
 - **Rejected:** a three-way enum with an "always" value (fights the system preference); an editor-only scope (the switcher list would look inconsistent)
+
+## D54. Note info is a read-only overlay in the panel
+
+- **Decision:** `⌘I` and the action menu's Note Info show the open note's metadata (folder, file, effective created and updated, tags, short ID, status) in an overlay over the editor, built like the switcher. Only one overlay is open at a time. It does not edit the note; tags are still edited in the switcher
+- **Why:** the editor hides the frontmatter, so dates, tags and the ID the CLI takes were visible nowhere in the app. An overlay reuses the switcher's key handling in the non-activating panel and closes with `Esc` like it
+- **Rejected:** an `NSPopover` from the title bar (keyboard focus in a non-activating panel is unreliable, and it would need its own `Esc` handling); a permanent status strip under the editor (takes space from every note to show data needed rarely); editing tags in the info (a second tag editor; can be added later)
