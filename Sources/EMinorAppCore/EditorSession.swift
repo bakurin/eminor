@@ -305,6 +305,13 @@
             return await enqueue { await self.quitStep() }.value
         }
 
+        /// A consistent snapshot of the open note for an overlay. It runs after any in-flight save and refreshes the
+        /// note's index entry first, so a reload that did not re-index is reflected. It never changes `indexRevision`,
+        /// because observers of that value call this method.
+        public func shownNoteDetails() async -> ShownNoteDetails {
+            await enqueue { await self.shownNoteDetailsStep() }.value
+        }
+
         // Resolves when the operation chain is empty and every autosave whose deadline has passed has run
         func waitUntilIdle() async {
             while true {
@@ -874,6 +881,31 @@
         }
 
         // MARK: External changes
+
+        private func shownNoteDetailsStep() async -> ShownNoteDetails {
+            guard let current = note else {
+                return .noNote
+            }
+            if current.isDeletedElsewhere {
+                return .deletedElsewhere
+            }
+            guard let loaded = current.loaded else {
+                return .noFile
+            }
+            let title = loaded.document.title(fallback: loaded.path.filenameStem)
+            guard let store else {
+                return .unavailable(title: title)
+            }
+            do throws(StoreError) {
+                try await store.refresh(loaded.path)
+            } catch {
+                return .unavailable(title: title)
+            }
+            guard let summary = await store.summary(at: loaded.path), summary.isReadable else {
+                return .unavailable(title: title)
+            }
+            return .summary(summary, isDirty: current.isDirty, banner: banner)
+        }
 
         private func checkStep() async {
             guard let store, let current = note, let loaded = current.loaded, !current.isDeletedElsewhere else {
