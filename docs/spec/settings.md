@@ -78,7 +78,7 @@ Recorded rather than worked around:
 - `notesDir`: `~`, a path starting with `~/`, or an absolute path. It is stored as written; `~` is expanded to the home directory when the file is read. `~user/…`, relative paths and `""` are invalid: the app has no meaningful working directory
 - `hotkey`: `""` or a valid shortcut (see [Shortcut format](#shortcut-format)). `config set hotkey` stores the canonical form
 - `appearance`: exactly the listed spellings, case-sensitive (`"Dark"` is invalid)
-- `editorFont`: `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid. Neither the app nor the CLI rejects a family that is not installed; the app falls back as described in [app.md](app.md#editor) (D51)
+- `editorFont`: `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid. A family name matches installed families exactly and case-sensitively: `"menlo"` is not installed under that name even though Menlo is, so the app falls back for it. Neither the app nor the CLI rejects a family that is not installed; the app falls back as described in [app.md](app.md#editor) (D51)
 - `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
 - `hotkey`: macOS 15 and later refuse shortcuts whose only modifiers are Option or Option+Shift; the app shows a warning item for such a shortcut instead of registering it
 - `hideOnDeactivate`, `alwaysOnTop`, `hideScrollBars`: JSON `true` or `false`; `config set` accepts `true` and `false`
@@ -134,6 +134,7 @@ Recorded rather than worked around:
 
 - The Font pop-up lists "System Monospaced" and "System Proportional", then the installed fixed-pitch font families sorted by name, ignoring case. Proportional families other than the system font are not offered (D51). The list is read again each time the window opens, so a newly installed font appears without restarting the app
 - A family in `editorFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
+- An installed family that is not fixed-pitch (set through the CLI, `"Helvetica"`) is listed under its own name and selected when it is the configured value; it is not offered otherwise
 
 - When `config.json` is invalid, unreadable or has a newer `version`, a yellow banner at the top of every tab explains the problem, with "Open config file", and the controls are disabled (launch at login, "Show in Finder" and "Open config file" stay enabled)
 - "Open config file" on a missing file creates it with `{"version": 1}` first (a deliberate user action, so writing is allowed), then opens it

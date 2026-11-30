@@ -155,8 +155,8 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Fonts (D51): base size from the `fontSize` setting. The font comes from the `editorFont` setting:
   - `"monospaced"` or a family name: all text, code included, in that font
   - `"proportional"`: text in the system proportional font, code in the system monospaced font
-  - a family that is not installed: the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it
-  - bold and italic use the family's faces; a family without a bold or italic face shows the regular face
+  - a family that is not installed, matched by exact, case-sensitive name (`"menlo"` is not `"Menlo"`): the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it. A font installed while the app runs is used from the next launch or the next font setting change
+  - bold and italic use the family's own faces; a family without a requested face shows the closest one it has (bold italic, then bold, then italic, then regular)
 
 ## Code highlighting
 
