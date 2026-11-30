@@ -36,6 +36,7 @@ struct ConfigGetCommandTests {
         ("editorFont", "proportional"),
         ("alwaysOnTop", "false"),
         ("inactiveOpacity", "60"),
+        ("hideScrollBars", "false"),
     ])
     func getPrintsEachKeysTextForm(key: String, expected: String) async throws {
         try await withTemporaryRoot { root in
@@ -59,6 +60,17 @@ struct ConfigGetCommandTests {
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "\n")
+        }
+    }
+
+    @Test func getPrintsTheDefaultForAnUnsetHideScrollBars() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+
+            let result = await fixture.run("get", "hideScrollBars")
+
+            #expect(result.exitCode == 0)
+            expectSameBytes(result.standardOutput, "true\n")
         }
     }
 

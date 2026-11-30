@@ -8,6 +8,7 @@
         public let fontSize: Int
         public let hidesOnDeactivate: Bool
         public let isAlwaysOnTop: Bool
+        public let hidesScrollBars: Bool
         public let inactiveOpacity: Int
 
         public init(
@@ -16,6 +17,7 @@
             fontSize: Int,
             hidesOnDeactivate: Bool,
             isAlwaysOnTop: Bool,
+            hidesScrollBars: Bool,
             inactiveOpacity: Int
         ) {
             self.appearance = appearance
@@ -23,6 +25,7 @@
             self.fontSize = fontSize
             self.hidesOnDeactivate = hidesOnDeactivate
             self.isAlwaysOnTop = isAlwaysOnTop
+            self.hidesScrollBars = hidesScrollBars
             self.inactiveOpacity = inactiveOpacity
         }
 
@@ -33,6 +36,7 @@
                 fontSize: settings.fontSize,
                 hidesOnDeactivate: settings.hidesOnDeactivate,
                 isAlwaysOnTop: settings.isAlwaysOnTop,
+                hidesScrollBars: settings.hidesScrollBars,
                 inactiveOpacity: settings.inactiveOpacity
             )
         }

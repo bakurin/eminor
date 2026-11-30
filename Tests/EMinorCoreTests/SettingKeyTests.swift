@@ -7,7 +7,7 @@ struct SettingKeyTests {
         #expect(
             SettingKey.allCases.map(\.rawValue) == [
                 "notesDir", "hotkey", "appearance", "fontSize", "hideOnDeactivate", "editorFont",
-                "alwaysOnTop", "inactiveOpacity",
+                "alwaysOnTop", "inactiveOpacity", "hideScrollBars",
             ]
         )
     }

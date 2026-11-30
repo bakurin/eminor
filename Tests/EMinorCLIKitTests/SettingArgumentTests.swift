@@ -16,7 +16,7 @@ struct SettingArgumentTests {
 
             let message =
                 "'\(arguments[1])' is not a setting; use one of notesDir, hotkey, appearance, fontSize, "
-                + "hideOnDeactivate, editorFont, alwaysOnTop, inactiveOpacity"
+                + "hideOnDeactivate, editorFont, alwaysOnTop, inactiveOpacity, hideScrollBars"
             #expect(text.exitCode == 1)
             expectSameBytes(text.standardOutput, "")
             expectSameBytes(text.standardError, "error: \(message)\n")

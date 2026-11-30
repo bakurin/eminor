@@ -14,6 +14,7 @@ struct ConfigFixture {
           "editorFont": "proportional",
           "alwaysOnTop": false,
           "inactiveOpacity": 60,
+          "hideScrollBars": false,
           "custom": "kept"
         }
         """

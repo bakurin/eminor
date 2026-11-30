@@ -19,6 +19,7 @@ struct ConfigSetCommandTests {
         ("hideOnDeactivate", "false", .bool(false)),
         ("editorFont", "proportional", .string("proportional")),
         ("alwaysOnTop", "false", .bool(false)),
+        ("hideScrollBars", "false", .bool(false)),
         ("inactiveOpacity", "20", .integer(20)),
         ("inactiveOpacity", "100", .integer(100)),
     ])
@@ -79,6 +80,7 @@ struct ConfigSetCommandTests {
         ("hideOnDeactivate", "yes", "hideOnDeactivate must be true or false"),
         ("editorFont", "serif", "editorFont must be monospaced or proportional"),
         ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
+        ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
         ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "abc", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "80.5", "inactiveOpacity must be a whole number from 20 to 100"),

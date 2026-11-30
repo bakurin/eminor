@@ -73,6 +73,7 @@ struct CLIErrorTests {
         (.editorFont, "editorFont must be monospaced or proportional"),
         (.alwaysOnTop, "alwaysOnTop must be true or false"),
         (.inactiveOpacity, "inactiveOpacity must be a whole number from 20 to 100"),
+        (.hideScrollBars, "hideScrollBars must be true or false"),
     ])
     func settingValueErrorStatesTheKeysRules(key: SettingKey, message: String) {
         let error = SettingValueError.invalidValue(key)

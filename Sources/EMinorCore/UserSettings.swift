@@ -51,6 +51,8 @@ public struct UserSettings: Equatable, Sendable {
     public let isAlwaysOnTop: Bool
     /// The panel's opacity in percent while it is not the key window, within ``inactiveOpacityRange``.
     public let inactiveOpacity: Int
+    /// Whether the editor and the switcher never show scroll bars; when `false` the system decides.
+    public let hidesScrollBars: Bool
     /// Problems found in the file: a version warning first, then invalid values in `SettingKey.allCases` order.
     public let warnings: [SettingsWarning]
 
@@ -102,6 +104,11 @@ public struct UserSettings: Equatable, Sendable {
             default: Self.defaultInactiveOpacity,
             Self.inactiveOpacity(from: file[.inactiveOpacity])
         )
+        hidesScrollBars = resolve(
+            .hideScrollBars,
+            default: Self.defaultHidesScrollBars,
+            Self.hidesScrollBars(from: file[.hideScrollBars])
+        )
 
         var warnings: [SettingsWarning] = []
         switch file.version {
@@ -132,6 +139,8 @@ public struct UserSettings: Equatable, Sendable {
     public static let defaultFontSize = 14
     /// The inactive opacity in percent when the config sets none.
     public static let defaultInactiveOpacity = 100
+    /// Whether scroll bars are hidden when the config sets no value.
+    public static let defaultHidesScrollBars = true
 }
 
 // The per-key rules, shared with editing a document so reading and writing cannot disagree
@@ -192,6 +201,8 @@ extension UserSettings {
             alwaysOnTop(from: value).isValid
         case .inactiveOpacity:
             inactiveOpacity(from: value).isValid
+        case .hideScrollBars:
+            hidesScrollBars(from: value).isValid
         }
     }
 
@@ -235,6 +246,10 @@ extension UserSettings {
     }
 
     static func alwaysOnTop(from value: JSONValue?) -> Resolution<Bool> {
+        boolean(from: value)
+    }
+
+    static func hidesScrollBars(from value: JSONValue?) -> Resolution<Bool> {
         boolean(from: value)
     }
 

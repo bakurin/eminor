@@ -63,6 +63,8 @@ struct SettingReport: Equatable {
             value = .bool(settings.isAlwaysOnTop)
         case .inactiveOpacity:
             value = .integer(Int64(settings.inactiveOpacity))
+        case .hideScrollBars:
+            value = .bool(settings.hidesScrollBars)
         }
         let source: Source =
             switch settings.source(of: key) {

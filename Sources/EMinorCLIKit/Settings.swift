@@ -38,6 +38,8 @@ enum Settings {
         case .inactiveOpacity:
             "inactiveOpacity must be a whole number from \(UserSettings.inactiveOpacityRange.lowerBound) to "
                 + "\(UserSettings.inactiveOpacityRange.upperBound)"
+        case .hideScrollBars:
+            "hideScrollBars must be true or false"
         }
     }
 

@@ -8,4 +8,5 @@ public enum SettingKey: String, CaseIterable, Sendable {
     case editorFont
     case alwaysOnTop
     case inactiveOpacity
+    case hideScrollBars
 }

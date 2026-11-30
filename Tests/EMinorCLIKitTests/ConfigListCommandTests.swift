@@ -24,6 +24,7 @@ struct ConfigListCommandTests {
                 editorFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
+                hideScrollBars  true  (default)
 
                 """
             )
@@ -51,6 +52,7 @@ struct ConfigListCommandTests {
                 editorFont  proportional  (file)
                 alwaysOnTop  false  (file)
                 inactiveOpacity  60  (file)
+                hideScrollBars  false  (file)
 
                 """
             )
@@ -77,6 +79,7 @@ struct ConfigListCommandTests {
                 editorFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
+                hideScrollBars  true  (default)
 
                 """
             )
@@ -104,6 +107,7 @@ struct ConfigListCommandTests {
                 editorFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
+                hideScrollBars  true  (default)
 
                 """
             )
@@ -136,6 +140,7 @@ struct ConfigListCommandTests {
                 editorFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
+                hideScrollBars  true  (default)
 
                 """
             )
@@ -179,6 +184,7 @@ struct ConfigListCommandTests {
             #expect(object["editorFont"]?["value"] as? String == "monospaced")
             #expect(object["alwaysOnTop"]?["value"] as? Bool == true)
             #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
+            #expect(object["hideScrollBars"]?["value"] as? Bool == true)
             #expect(object.values.allSatisfy { $0.count == 2 })
         }
     }
@@ -213,6 +219,10 @@ struct ConfigListCommandTests {
                   "hideOnDeactivate" : {
                     "source" : "default",
                     "value" : false
+                  },
+                  "hideScrollBars" : {
+                    "source" : "default",
+                    "value" : true
                   },
                   "hotkey" : {
                     "source" : "default",

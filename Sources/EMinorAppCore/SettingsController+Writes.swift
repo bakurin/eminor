@@ -31,6 +31,11 @@
             try await write(.alwaysOnTop, isAlwaysOnTop ? "true" : "false")
         }
 
+        /// Stores whether the panel hides its scroll bars and applies it.
+        public func setHidesScrollBars(_ hidesScrollBars: Bool) async throws(SettingsChangeError) {
+            try await write(.hideScrollBars, hidesScrollBars ? "true" : "false")
+        }
+
         /// Stores the panel opacity while it is not the key window and applies it.
         ///
         /// - Throws: ``SettingsChangeError/invalidValue`` when `inactiveOpacity` is outside ``UserSettings/inactiveOpacityRange``.

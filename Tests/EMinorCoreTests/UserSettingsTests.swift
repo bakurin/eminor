@@ -17,7 +17,8 @@ struct UserSettingsTests {
           "editorFont": "monospaced",
           "hideOnDeactivate": false,
           "alwaysOnTop": true,
-          "inactiveOpacity": 100
+          "inactiveOpacity": 100,
+          "hideScrollBars": true
         }
         """
 
@@ -31,6 +32,7 @@ struct UserSettingsTests {
         "editorFont": .string("proportional"),
         "alwaysOnTop": .bool(false),
         "inactiveOpacity": .integer(55),
+        "hideScrollBars": .bool(false),
     ]
 
     // MARK: - Defaults
@@ -46,6 +48,7 @@ struct UserSettingsTests {
         #expect(settings.editorFont == .monospaced)
         #expect(settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 100)
+        #expect(settings.hidesScrollBars)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -91,6 +94,7 @@ struct UserSettingsTests {
         #expect(settings.editorFont == .proportional)
         #expect(!settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 55)
+        #expect(!settings.hidesScrollBars)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -131,6 +135,13 @@ struct UserSettingsTests {
         let settings = try settings(text)
         #expect(settings.isAlwaysOnTop == isAlwaysOnTop)
         #expect(settings.inactiveOpacity == opacity)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: [("{\"hideScrollBars\": false}", false), ("{\"hideScrollBars\": true}", true), ("{}", true)])
+    func hideScrollBarsIsReadFromFile(text: String, expected: Bool) throws {
+        let settings = try settings(text)
+        #expect(settings.hidesScrollBars == expected)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -184,6 +195,8 @@ struct UserSettingsTests {
         (.editorFont, .bool(true)),
         (.alwaysOnTop, .string("true")),
         (.alwaysOnTop, .integer(1)),
+        (.hideScrollBars, .string("false")),
+        (.hideScrollBars, .integer(0)),
         (.inactiveOpacity, .integer(19)),
         (.inactiveOpacity, .integer(101)),
         (.inactiveOpacity, .integer(1)),
@@ -368,6 +381,7 @@ struct UserSettingsTests {
         #expect(actual.editorFont == expected.editorFont, sourceLocation: sourceLocation)
         #expect(actual.isAlwaysOnTop == expected.isAlwaysOnTop, sourceLocation: sourceLocation)
         #expect(actual.inactiveOpacity == expected.inactiveOpacity, sourceLocation: sourceLocation)
+        #expect(actual.hidesScrollBars == expected.hidesScrollBars, sourceLocation: sourceLocation)
         for key in SettingKey.allCases {
             #expect(actual.source(of: key) == expected.source(of: key), sourceLocation: sourceLocation)
         }

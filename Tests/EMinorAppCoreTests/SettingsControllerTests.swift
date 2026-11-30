@@ -56,6 +56,7 @@
             fontSize: Int = 14,
             hidesOnDeactivate: Bool = false,
             isAlwaysOnTop: Bool = true,
+            hidesScrollBars: Bool = true,
             inactiveOpacity: Int = 100
         ) -> FakeSettingsApplier.Call {
             .panel(
@@ -65,6 +66,7 @@
                     fontSize: fontSize,
                     hidesOnDeactivate: hidesOnDeactivate,
                     isAlwaysOnTop: isAlwaysOnTop,
+                    hidesScrollBars: hidesScrollBars,
                     inactiveOpacity: inactiveOpacity
                 )
             )
@@ -278,6 +280,7 @@
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
+                        hidesScrollBars: true,
                         inactiveOpacity: 100
                     )
                 )
@@ -291,6 +294,7 @@
                         fontSize: 22,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
+                        hidesScrollBars: true,
                         inactiveOpacity: 100
                     )
                 )
@@ -304,6 +308,7 @@
                         fontSize: 14,
                         hidesOnDeactivate: true,
                         isAlwaysOnTop: true,
+                        hidesScrollBars: true,
                         inactiveOpacity: 100
                     )
                 )
@@ -317,6 +322,21 @@
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: false,
+                        hidesScrollBars: true,
+                        inactiveOpacity: 100
+                    )
+                )
+            ),
+            (
+                "\"hideScrollBars\": false",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        editorFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        hidesScrollBars: false,
                         inactiveOpacity: 100
                     )
                 )
@@ -330,6 +350,7 @@
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
+                        hidesScrollBars: true,
                         inactiveOpacity: 60
                     )
                 )
@@ -343,6 +364,7 @@
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
+                        hidesScrollBars: true,
                         inactiveOpacity: 100
                     )
                 )

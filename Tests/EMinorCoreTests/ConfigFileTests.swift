@@ -335,6 +335,8 @@ struct ConfigFileTests {
         (.editorFont, "proportional", .string("proportional")),
         (.alwaysOnTop, "true", .bool(true)),
         (.alwaysOnTop, "false", .bool(false)),
+        (.hideScrollBars, "true", .bool(true)),
+        (.hideScrollBars, "false", .bool(false)),
         (.inactiveOpacity, "20", .integer(20)),
         (.inactiveOpacity, "080", .integer(80)),
         (.inactiveOpacity, "100", .integer(100)),
@@ -358,6 +360,7 @@ struct ConfigFileTests {
         try file.set(.editorFont, to: "proportional")
         try file.set(.alwaysOnTop, to: "false")
         try file.set(.inactiveOpacity, to: "080")
+        try file.set(.hideScrollBars, to: "false")
         let settings = UserSettings(file: file, homeDirectory: Self.home)
         #expect(settings.notesDirectory == Self.home.appending(path: "Notes", directoryHint: .isDirectory))
         #expect(settings.hotkey?.description == "shift+cmd+space")
@@ -367,6 +370,7 @@ struct ConfigFileTests {
         #expect(settings.editorFont == .proportional)
         #expect(!settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 80)
+        #expect(!settings.hidesScrollBars)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -417,6 +421,9 @@ struct ConfigFileTests {
         (.alwaysOnTop, "yes"),
         (.alwaysOnTop, "TRUE"),
         (.alwaysOnTop, ""),
+        (.hideScrollBars, "no"),
+        (.hideScrollBars, "FALSE"),
+        (.hideScrollBars, ""),
         (.inactiveOpacity, "+80"),
         (.inactiveOpacity, "80.5"),
         (.inactiveOpacity, "19"),

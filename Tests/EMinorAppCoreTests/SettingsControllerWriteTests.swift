@@ -53,7 +53,7 @@
         }
 
         private enum Setter: CaseIterable, CustomTestStringConvertible {
-            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, inactiveOpacity
+            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars, inactiveOpacity
 
             var testDescription: String { String(describing: self) }
 
@@ -69,6 +69,8 @@
                     try await controller.setHidesOnDeactivate(true)
                 case .alwaysOnTop:
                     try await controller.setAlwaysOnTop(false)
+                case .hidesScrollBars:
+                    try await controller.setHidesScrollBars(false)
                 case .inactiveOpacity:
                     try await controller.setInactiveOpacity(60)
                 }
@@ -81,6 +83,7 @@
                 case .fontSize: "fontSize"
                 case .hidesOnDeactivate: "hideOnDeactivate"
                 case .alwaysOnTop: "alwaysOnTop"
+                case .hidesScrollBars: "hideScrollBars"
                 case .inactiveOpacity: "inactiveOpacity"
                 }
             }
@@ -92,6 +95,7 @@
                 case .fontSize: "20"
                 case .hidesOnDeactivate: "true"
                 case .alwaysOnTop: "false"
+                case .hidesScrollBars: "false"
                 case .inactiveOpacity: "60"
                 }
             }
@@ -103,6 +107,7 @@
                     fontSize: self == .fontSize ? 20 : 14,
                     hidesOnDeactivate: self == .hidesOnDeactivate,
                     isAlwaysOnTop: self != .alwaysOnTop,
+                    hidesScrollBars: self != .hidesScrollBars,
                     inactiveOpacity: self == .inactiveOpacity ? 60 : 100
                 )
             }
