@@ -18,6 +18,10 @@ Status: **Draft**. How E Minor behaves when files change underneath it. E Minor 
 - The app watches the notes root recursively (FSEvents) and updates the index for created, changed, moved and deleted files
 - The open note is also registered as an `NSFilePresenter`, so iCloud and other coordinated writers notify the app directly
 - The CLI does not watch; it reads the current state on every command
+- A notes folder on a network volume (SMB, NFS) is not watched, because FSEvents does not see other machines' writes there. The same holds when the watcher cannot start. For such a folder the switcher rescans the folder each time it opens (D44)
+- Events are batched. Changes to files that are not notes (temporary files, dot-prefixed names, `.trash`) are ignored. A folder created, renamed or removed, a burst of more than 100 changed notes, or lost events make the app rescan the folder once; otherwise it re-reads only the changed files, applying created ones before removed ones so a rename keeps its `id`
+- The app's own saves also produce events; they find the disk equal to what was saved and change nothing
+- When the notes folder itself disappears or becomes unreadable, the index and the open note stay as they are (the note is not reported as deleted); the folder is scanned again when it reappears
 
 ## Files not yet downloaded
 
@@ -35,14 +39,14 @@ Before each save, whenever a change notification arrives, when the panel is show
 
 | Editor state | Disk changed? | Action |
 |---|---|---|
-| no unsaved edits | yes | Reload silently. Cursor position kept where possible |
+| no unsaved edits | yes | Reload silently. Cursor position kept where possible. A file that is too large or not valid UTF-8 shows the matching placeholder; the next check that reads the file cleanly (an external tool may have been midway through writing it) shows the note again |
 | unsaved edits | yes | Keep the editor text and save it. Save the disk version as a conflict note (see [file-format.md](file-format.md#conflict-notes)). Show a banner linking to it |
-| any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere — Restore / Discard". Restore writes it back at the same path |
+| any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere — Restore / Discard". Restore writes it back at the same path. A note without unsaved edits whose file reappears at the same path is reloaded and the banner goes away |
 | any | file moved or renamed (same `id`) | Follow it silently |
 
 Order of a conflict save: the disk version is written as a conflict note first, then the editor text is saved over the version just copied. If the file changed again in between, the copy stays, the text stays unsaved and is saved on the next edit or when leaving, with another conflict note.
 
-Until watching exists (the sync slice), the app compares only at those moments, the switcher rescans the folder when it opens, a file that is gone is looked up by `id` after a rescan (a move or rename elsewhere is followed silently), and a note deleted elsewhere offers "Save as new note" instead of Restore / Discard. It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
+A note deleted elsewhere offers "Save as new note" instead of Restore / Discard (the banner stays until the user picks an option). It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
 
 ## iCloud conflict versions
 
@@ -68,8 +72,3 @@ Both use the same `FolderStore` rules:
 ## Platforms without file coordination
 
 On Linux, or with other sync tools, there is no `NSFileCoordinator` or `NSFileVersion`. The content comparison before writes still prevents silent overwrites; tool-specific conflict files (for example Dropbox's "conflicted copy") simply appear as additional notes.
-
-## Open questions
-
-1. Should the app attempt automatic merging when the edits do not overlap (3-way merge against the last loaded version)?
-2. How long should a deleted-elsewhere note's banner stay before the text is discarded? (Proposal: until the user picks an option)

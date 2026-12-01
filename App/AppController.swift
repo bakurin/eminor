@@ -44,6 +44,9 @@ final class AppController {
         let panel = PanelController(session: session, overlays: overlays)
         self.overlays = overlays
         self.session = session
+        session.onWatchFailure = { error in
+            Self.storeLogger.error("applying folder changes failed: \(String(describing: error), privacy: .private)")
+        }
         self.panel = panel
         self.switcherModel = switcherModel
         menuModel = MenuModel(session: session)
@@ -334,7 +337,11 @@ final class AppController {
             )
         }
         let folderKey = directory?.path(percentEncoded: false) ?? ""
-        let result = await session.setNotesFolder(store, folderKey: folderKey)
+        let changes = directory.flatMap { FolderWatcher(root: $0).changes() }
+        if directory != nil, changes == nil {
+            Self.storeLogger.error("notes folder is not watched, falling back to rescans on switcher open")
+        }
+        let result = await session.setNotesFolder(store, folderKey: folderKey, changes: changes)
         switch result {
         case .refused:
             break

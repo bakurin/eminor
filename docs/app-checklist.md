@@ -65,6 +65,16 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `eminor config unset notesDir` shows the "Choose Notes Folder…" placeholder
 - [ ] deleting `~/.config/eminor` and recreating it with `eminor config set` applies the new values
 
+## Folder watching
+
+- [ ] a note made with `eminor note new` appears in the open switcher without reopening it
+- [ ] editing the open note in another editor reloads it in the panel
+- [ ] editing the open note in another editor while the panel has unsaved edits keeps the panel text and creates a conflict note on the next save
+- [ ] renaming the open note's folder in Finder keeps the note open
+- [ ] renaming the open note in Finder makes the panel follow it
+- [ ] renaming the notes folder in Finder and back recovers the index without a restart
+- [ ] Note Info for the open note updates when another editor changes the file
+
 ## Hotkey
 
 - [ ] the hotkey toggles the panel in three cases: hidden shows it, visible but not key focuses it, key hides it
@@ -134,7 +144,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the panel opens at its remembered size with the switcher closed, never collapsed to its title bar
 - [ ] `⌘P` opens the switcher over the editor with the search field focused while another app stays frontmost; a second `⌘P` closes it
 - [ ] rows show title, folder (not for the root), tags, relative update time and a "Conflict" badge for a conflict note
-- [ ] a note made with `eminor note new` appears once the switcher opens
+- [ ] a note made with `eminor note new` appears once the switcher opens, also while the switcher is already open and in a watched folder
 - [ ] `↑`, `↓` and `↵` open notes; a click on a row opens it; a row whose file was deleted beeps and the switcher stays open
 - [ ] typing then `↵` at once opens the top result of the typed query
 - [ ] `Esc` closes the switcher; a second `Esc` hides the panel
