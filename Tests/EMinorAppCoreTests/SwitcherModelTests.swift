@@ -115,6 +115,102 @@
             }
         }
 
+        // MARK: Watched folder
+
+        private func watchedFixture(
+            root: URL,
+            fileAccess: GatedFileAccess
+        ) async -> (SessionFixture, AsyncStream<FolderChange>.Continuation) {
+            let (stream, continuation) = AsyncStream.makeStream(of: FolderChange.self)
+            let fixture = await SessionFixture(root: root, fileAccess: fileAccess, changes: stream)
+            return (fixture, continuation)
+        }
+
+        @Test func aWatchedSwitcherListsANoteChangedWhileItWasClosed() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let (fixture, continuation) = await watchedFixture(root: root, fileAccess: GatedFileAccess())
+                let model = model(for: fixture)
+                await model.toggle()
+                await model.toggle()
+                let revision = fixture.session.indexRevision
+
+                try writeNoteFile("cli.md", "# From the CLI\n", in: root, modified: Self.modified(4_000))
+                continuation.yield(.notes([try NotePath("cli.md")]))
+                await waitUntil { fixture.session.indexRevision != revision }
+                await model.toggle()
+
+                #expect(paths(model).first == "cli.md")
+            }
+        }
+
+        @Test func openingAWatchedSwitcherReadsNoFiles() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let access = GatedFileAccess()
+                let (fixture, _) = await watchedFixture(root: root, fileAccess: access)
+                let model = model(for: fixture)
+                await model.toggle()
+                await model.toggle()
+                let reads = access.readCount
+
+                await model.toggle()
+
+                #expect(model.isPresented)
+                #expect(access.readCount == reads)
+            }
+        }
+
+        @Test func anUnwatchedFolderStillRescansWhenOpened() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let access = GatedFileAccess()
+                let fixture = await SessionFixture(root: root, fileAccess: access)
+                let model = model(for: fixture)
+                await model.toggle()
+                await model.toggle()
+                let reads = access.readCount
+
+                await model.toggle()
+
+                #expect(access.readCount > reads)
+            }
+        }
+
+        @Test func aFolderWhoseStreamEndedRescansAgain() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let (fixture, continuation) = await watchedFixture(root: root, fileAccess: GatedFileAccess())
+                let model = model(for: fixture)
+                await model.toggle()
+                await model.toggle()
+                continuation.finish()
+                await waitUntil { !fixture.session.isWatching }
+                try writeNoteFile("cli.md", "# From the CLI\n", in: root, modified: Self.modified(4_000))
+
+                await model.toggle()
+
+                #expect(paths(model).first == "cli.md")
+            }
+        }
+
+        @Test func aChangeAppliedWhileAWatchedSwitcherIsOpenUpdatesTheList() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let (fixture, continuation) = await watchedFixture(root: root, fileAccess: GatedFileAccess())
+                let model = model(for: fixture)
+                await model.toggle()
+                let revision = fixture.session.indexRevision
+
+                try writeNoteFile("cli.md", "# From the CLI\n", in: root, modified: Self.modified(4_000))
+                continuation.yield(.notes([try NotePath("cli.md")]))
+                await waitUntil { fixture.session.indexRevision != revision }
+                await model.sessionDidChange()
+
+                #expect(paths(model).first == "cli.md")
+            }
+        }
+
         @Test func applyDropsAListOlderThanTheLastApplied() async throws {
             try await withTemporaryRoot { root in
                 try writeThreeNotes(in: root)

@@ -58,7 +58,8 @@
         }
 
         /// Opens the switcher with an empty query, or closes it when it is open. The previous list is shown at once
-        /// and the call returns after the folder was rescanned and the list updated. Does nothing without a folder.
+        /// and the call returns after the list was updated; a folder the session does not watch is rescanned first.
+        /// Does nothing without a folder.
         public func toggle() async {
             if isPresented {
                 dismiss()
@@ -70,6 +71,13 @@
             present()
             if ranking == nil {
                 await refresh()
+            }
+            if session.isWatching {
+                // A closed switcher does not follow the index, so the list may be behind the watched changes
+                if session.indexRevision != appliedRevision {
+                    await refresh()
+                }
+                return
             }
             let generation = presentationGeneration
             await session.rescanIndex()
