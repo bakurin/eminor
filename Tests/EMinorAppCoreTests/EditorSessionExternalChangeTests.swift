@@ -212,6 +212,19 @@
             }
         }
 
+        @Test func aPlaceholderGivesWayToTheNoteOnceItsFileReadsCleanAgain() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = try await openAcme(in: root)
+                try writeNoteFile("acme.md", Data([0xFF, 0xFE, 0x41]), in: root, modified: Self.past)
+                await fixture.session.panelDidShow()
+
+                try writeNoteFile("acme.md", Self.other, in: root, modified: Self.past)
+                await fixture.session.panelDidShow()
+
+                #expect(fixture.session.content == .note(text: "# Acme\nchanged\n", isDirty: false))
+            }
+        }
+
         @Test func aDirtyNoteKeepsItsTextWhenTheFileGrowsPastTheLimitOrTurnsInvalid() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await openAcme(in: root)

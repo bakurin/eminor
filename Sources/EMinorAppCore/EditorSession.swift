@@ -80,6 +80,12 @@
         /// user's context changed.
         public private(set) var shownNoteRevision = 0
         public private(set) var banner: Banner?
+        /// Whether index changes of the current folder arrive through a watcher. While `false`, the index only
+        /// changes when something rescans it.
+        public private(set) var isWatching = false
+        /// Called when applying watched folder changes fails; once per run of failures, so an unreadable folder does
+        /// not repeat it on every event.
+        @ObservationIgnored public var onWatchFailure: (@MainActor (any Error) -> Void)?
         /// Called synchronously, with the new `reloadRevision`, whenever the view must replace its text: a note opened,
         /// switched to or reloaded.
         @ObservationIgnored public var onReload: (@MainActor (NoteReload) -> Void)?
@@ -93,6 +99,9 @@
         @ObservationIgnored private let maximumNoteSize: Int
         @ObservationIgnored private var store: FolderStore?
         @ObservationIgnored private var rescan: (store: FolderStore, task: Task<Void, Never>)?
+        @ObservationIgnored private var watchTask: Task<Void, Never>?
+        @ObservationIgnored private var watchGeneration = 0
+        @ObservationIgnored private var hasReportedApplyFailure = false
         @ObservationIgnored private var folderKey: String?
         @ObservationIgnored private var note: OpenNote?
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
@@ -131,11 +140,19 @@
         /// Leaves the open note, scans the folder, then opens the folder's last note or a new one. `nil` means no
         /// usable folder.
         ///
+        /// `changes` reports what happens in the new folder. The session consumes it after a successful switch and ends
+        /// it otherwise; the stream should already be running when this is called, so a change made during the initial
+        /// scan is applied after it. Without a stream the folder is not watched.
+        ///
         /// - Returns: `.refused` when the open note's text could not be saved and `.unusable` when the folder cannot be
-        ///   scanned; the previous folder, if any, stays in use in both cases.
+        ///   scanned; the previous folder and its watcher, if any, stay in use in both cases.
         @discardableResult
-        public func setNotesFolder(_ newStore: FolderStore?, folderKey newKey: String) async -> FolderSwitch {
-            await enqueue { await self.setNotesFolderStep(newStore, folderKey: newKey) }.value
+        public func setNotesFolder(
+            _ newStore: FolderStore?,
+            folderKey newKey: String,
+            changes: AsyncStream<FolderChange>? = nil
+        ) async -> FolderSwitch {
+            await enqueue { await self.setNotesFolderStep(newStore, folderKey: newKey, changes: changes) }.value
         }
 
         /// Opens the note at `path`, saving the open note first.
@@ -371,11 +388,16 @@
 
         // MARK: Steps
 
-        private func setNotesFolderStep(_ newStore: FolderStore?, folderKey newKey: String) async -> FolderSwitch {
+        private func setNotesFolderStep(
+            _ newStore: FolderStore?,
+            folderKey newKey: String,
+            changes: AsyncStream<FolderChange>?
+        ) async -> FolderSwitch {
             let oldStore = store
             let discardable: LoadedNote?
             switch await settleCurrentNote() {
             case .failure:
+                endStream(changes)
                 return .refused
             case .success(let candidate):
                 discardable = candidate
@@ -385,6 +407,8 @@
                 await discard(discardable, in: oldStore)
             }
             guard let newStore else {
+                stopWatching()
+                endStream(changes)
                 store = nil
                 folderKey = nil
                 display(.placeholder(.noFolder))
@@ -393,6 +417,7 @@
             do {
                 try await newStore.scan()
             } catch {
+                endStream(changes)
                 if let oldStore {
                     display(await lastTarget(in: oldStore))
                 } else {
@@ -404,8 +429,77 @@
             folderKey = newKey
             rememberedValue = nil
             indexRevision += 1
+            startWatching(changes, store: newStore)
             display(await lastTarget(in: newStore))
             return .switched
+        }
+
+        // A stream is ended by cancelling a task that iterates it: cancellation ends the iteration, which runs the
+        // stream's termination handler and so stops its producer
+        private func endStream(_ changes: AsyncStream<FolderChange>?) {
+            guard let changes else {
+                return
+            }
+            Task { for await _ in changes {} }.cancel()
+        }
+
+        private func stopWatching() {
+            watchTask?.cancel()
+            watchTask = nil
+            watchGeneration += 1
+            isWatching = false
+            hasReportedApplyFailure = false
+        }
+
+        private func startWatching(_ changes: AsyncStream<FolderChange>?, store watchedStore: FolderStore) {
+            stopWatching()
+            guard let changes else {
+                return
+            }
+            let generation = watchGeneration
+            isWatching = true
+            watchTask = Task { [weak self] in
+                for await change in changes {
+                    guard let self, self.store === watchedStore else {
+                        return
+                    }
+                    await self.applyWatched(change, to: watchedStore)
+                }
+                self?.watchDidEnd(generation: generation)
+            }
+        }
+
+        private func watchDidEnd(generation: Int) {
+            guard generation == watchGeneration else {
+                return
+            }
+            watchTask = nil
+            isWatching = false
+        }
+
+        private func applyWatched(_ change: FolderChange, to watchedStore: FolderStore) async {
+            // A scan that is already running may have read the folder before this change happened
+            if case .everything = change, let running = rescan, running.store === watchedStore {
+                await running.task.value
+            }
+            do {
+                try await watchedStore.apply(change)
+            } catch is CancellationError {
+                return
+            } catch {
+                // An unreadable folder keeps the index, and the open note is not judged against it
+                if !hasReportedApplyFailure, store === watchedStore {
+                    hasReportedApplyFailure = true
+                    onWatchFailure?(error)
+                }
+                return
+            }
+            guard store === watchedStore else {
+                return
+            }
+            hasReportedApplyFailure = false
+            indexRevision += 1
+            await enqueue { await self.checkStep() }.value
         }
 
         private func openStep(
@@ -908,7 +1002,18 @@
         }
 
         private func checkStep() async {
-            guard let store, let current = note, let loaded = current.loaded, !current.isDeletedElsewhere else {
+            guard let store else {
+                return
+            }
+            guard let current = note else {
+                await restoreReadablePlaceholder(in: store)
+                return
+            }
+            guard let loaded = current.loaded else {
+                return
+            }
+            if current.isDeletedElsewhere {
+                await restoreReappearedNote(loaded, in: store)
                 return
             }
             do throws(StoreError) {
@@ -918,15 +1023,7 @@
                 guard let latest = note, !latest.isDirty, latest.loaded?.path == loaded.path else {
                     return
                 }
-                display(
-                    .note(
-                        OpenNote(
-                            loaded: changed,
-                            isCreatedInSession: latest.isCreatedInSession,
-                            text: changed.document.body
-                        )
-                    )
-                )
+                displayClean(changed, isCreatedInSession: latest.isCreatedInSession)
             } catch {
                 switch error {
                 case .notFound:
@@ -947,17 +1044,60 @@
             }
         }
 
-        // Looks the open note up by `id` after a rescan and reports whether the note now lives at its new path
+        private func displayClean(_ loaded: LoadedNote, isCreatedInSession: Bool) {
+            display(.note(OpenNote(loaded: loaded, isCreatedInSession: isCreatedInSession, text: loaded.document.body)))
+        }
+
+        // A file seen too large or undecodable may only have been caught midway through an external write, so the
+        // placeholder gives way once the file reads cleanly again
+        private func restoreReadablePlaceholder(in store: FolderStore) async {
+            let shown = content
+            let path: NotePath
+            switch shown {
+            case .tooLarge(let placeholderPath), .unreadable(let placeholderPath):
+                path = placeholderPath
+            default:
+                return
+            }
+            // A file that still does not read cleanly keeps its placeholder
+            guard let recovered = try? await store.load(path, maximumSize: maximumNoteSize), self.store === store,
+                note == nil, content == shown
+            else {
+                return
+            }
+            displayClean(recovered, isCreatedInSession: false)
+        }
+
+        // A file that vanishes and comes back (an editor saving by delete and create, a sync tool) must not leave a clean
+        // note flagged as deleted; a note with unsaved edits keeps its banner so the user decides
+        private func restoreReappearedNote(_ loaded: LoadedNote, in store: FolderStore) async {
+            // A file that is still missing keeps the deleted banner
+            guard note?.isDirty == false,
+                let reappeared = try? await store.load(loaded.path, maximumSize: maximumNoteSize),
+                self.store === store, let latest = note, latest.isDeletedElsewhere, !latest.isDirty,
+                latest.loaded?.path == loaded.path
+            else {
+                return
+            }
+            displayClean(reappeared, isCreatedInSession: latest.isCreatedInSession)
+        }
+
+        // Looks the open note up by `id`, scanning only when the index does not know another path for it, and reports
+        // whether the note now lives at its new path
         private func followMovedNote() async -> Bool {
             guard let store, let loaded = note?.loaded, let id = loaded.document.metadata.id else {
                 return false
             }
-            // A failed rescan or load leaves the note flagged as deleted, which keeps its text safe
-            guard (try? await store.scan()) != nil else {
-                return false
+            var movedPath = await store.path(for: id)
+            if movedPath == nil || movedPath == loaded.path {
+                // A failed rescan or load leaves the note flagged as deleted, which keeps its text safe
+                guard (try? await store.scan()) != nil else {
+                    return false
+                }
+                indexRevision += 1
+                movedPath = await store.path(for: id)
             }
-            indexRevision += 1
-            guard let path = await store.path(for: id), path != loaded.path,
+            guard let path = movedPath, path != loaded.path,
                 let moved = try? await store.load(path, maximumSize: maximumNoteSize),
                 var latest = note, latest.loaded?.path == loaded.path
             else {
@@ -974,15 +1114,7 @@
                 latest.loaded = moved
                 note = latest
             } else {
-                display(
-                    .note(
-                        OpenNote(
-                            loaded: moved,
-                            isCreatedInSession: latest.isCreatedInSession,
-                            text: moved.document.body
-                        )
-                    )
-                )
+                displayClean(moved, isCreatedInSession: latest.isCreatedInSession)
             }
             remember()
             return true

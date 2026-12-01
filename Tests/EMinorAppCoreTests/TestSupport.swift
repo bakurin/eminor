@@ -333,13 +333,17 @@
 
         static let folderKey = "notes"
 
-        init(root: URL, fileAccess: some FileAccessCoordinating = PassThroughFileAccess()) async {
+        init(
+            root: URL,
+            fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+            changes: AsyncStream<FolderChange>? = nil
+        ) async {
             self.root = root
             clock = ManualClock()
             uiState = InMemoryUIState()
             store = makeStore(root: root, fileAccess: fileAccess)
             session = EditorSession(clock: clock, uiState: uiState)
-            await session.setNotesFolder(store, folderKey: Self.folderKey)
+            await session.setNotesFolder(store, folderKey: Self.folderKey, changes: changes)
         }
     }
 
