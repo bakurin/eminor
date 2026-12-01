@@ -50,6 +50,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⌘N` | New note |
 | `⌃X` | Move the current note to trash |
 | `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
+| `⌘E` | Switch the open note between Edit and Preview (does nothing without a note in the editor) |
 | `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
 | `⌘T` | Edit the selected note's tags (in the switcher) |
 | `⌘↵` | Create a note from the query (in the switcher) |
@@ -75,6 +76,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | New Note | `⌘N` |
   | Open Note… | `⌘P` |
   | Note Info | `⌘I` |
+  | Preview | `⌘E` |
   | — | |
   | Move to Trash | `⌃X` |
   | — | |
@@ -83,10 +85,10 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 - Choosing an item does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the note in the editor, never on the switcher's selection
-- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open
+- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
 - Disabled items:
-  - New Note, Open Note…, Note Info and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
-  - Note Info while there is no note in the editor
+  - New Note, Open Note…, Note Info, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - Note Info and Preview while there is no note in the editor
   - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
 - `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
@@ -156,6 +158,7 @@ A read-only overview of the open note's metadata (D54).
 
 ## Editor
 
+- The panel shows the open note in Edit mode, described here, or in [Preview](#preview). Elsewhere in this spec "the note in the editor" includes a note shown in Preview
 - `NSTextView` with TextKit 2. Shows the body only; frontmatter is hidden and restored on save
 - Styling comes from `EMinorCore.MarkdownStyler`, which turns the body into style spans. The app maps each span kind to attributes through a theme
 
@@ -222,6 +225,64 @@ A read-only overview of the open note's metadata (D54).
 - A single-line string without a closing quote ends at the end of its line, so a stray quote never colours the rest of the block. Block comments and multi-line strings continue on the following lines and end at the closing fence at the latest
 - Highlighting is approximate: it does not parse the language, so string interpolation, heredocs, regular expression literals and raw strings may be coloured incompletely
 - Highlighting is part of the styling pass and runs with it, off the main actor; its cost is linear in the size of the code
+
+## Preview
+
+A read-only view of the open note with the markdown rendered: markers hidden; lists, quotes, code blocks, rules and tables drawn (D56).
+
+### Mode
+
+- `⌘E` or the action menu's Preview switches the open note between Edit and Preview. While the switcher or the note info is open, `⌘E` closes it and switches
+- The mode a note opens in:
+  - always Edit: a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), a note whose body is empty or only whitespace, and `eminor note new --open`
+  - otherwise the `openNotesIn` setting (default Preview, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
+  - `eminor note open --edit | --preview` names the mode, also for the note already shown (control protocol `mode`)
+- The mode stays while the note stays shown: hiding and showing the panel (hotkey, `eminor panel show`), opening and closing the switcher, the note info or the action menu, a reload after an external change, and opening the note that is already shown without a mode keep it. Showing another note applies the rules above again. The mode is never stored; changing `openNotesIn` applies from the next note opened
+- Switching keeps the reading position: the block at the top of the view stays at the top. Switching to Edit restores the cursor and selection the note had in Edit; for a note that opened in Preview, the cursor goes to the start of the block at the top of the view
+- Preview shows the text in the editor, saved or not. Switching neither saves nor changes the note; autosave runs as usual
+- Banners, the folder notice and the note info behave the same in both modes
+
+### Rendering
+
+- Body only; frontmatter is hidden as in the editor
+- The editor's font (`editorFont`, `fontSize`), appearance and colours, so the two modes differ only in markup. A change to these settings while in Preview redraws it in place
+- Blocks are separated by one fixed gap, whatever number of blank lines the source has
+- Nothing is read from disk or the network while rendering
+
+| Element | Shown as |
+|---|---|
+| Headings | bold, sizes as in the editor, without `#` or the setext underline |
+| Paragraphs | the text, with every line break kept as typed |
+| Hard line breaks | a line break, without the trailing spaces or `\` |
+| Emphasis, strong, strikethrough | italic, bold, struck through, without markers |
+| Inline code | code colour on a tinted background, without backticks |
+| Code blocks | without fences, on a tinted background across the full width, highlighted as in [Code highlighting](#code-highlighting); long lines wrap |
+| Block quotes | indented, secondary colour, one vertical bar on the leading side per level instead of `>` |
+| Bulleted lists | `•`, `◦`, `▪` by nesting level, repeating from the fourth; wrapped lines align with the item's text |
+| Numbered lists | numbers counted up from the list's first number (`1.` `1.` `1.` shows 1, 2, 3), with the `.` or `)` delimiter as written |
+| Task items | an empty or a checked checkbox in place of the list marker and `[ ]` / `[x]` |
+| Links and autolinks | the link text (an autolink's address without `<>`) in the link colour; the destination as a tooltip |
+| Reference links | resolved through their link reference definitions, which are not shown |
+| Images | an image symbol and the alt text, in the secondary colour; nothing is loaded |
+| Thematic breaks | a thin line across the full width |
+| Tables | a grid: header row bold with a line below it, each column aligned as in the delimiter row, inline markup rendered in cells. Columns fit their content; when the table is wider than the panel, cell text wraps |
+| HTML blocks and inline HTML | the source text as written, never interpreted |
+| Backslash escapes, entity references | the character they stand for (`\*` is `*`, `&amp;` is `&`) |
+
+- Footnotes, wiki links and bare URLs are plain text, as in the editor
+- A body that the editor shows unstyled because of its nesting depth (see [Editor](#editor)) is shown as plain source text, as is a body when rendering cannot run
+
+### Interaction
+
+- Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, a table row as its cells separated by tabs
+- `↑`/`↓`, `Page Up`/`Page Down`, `Space`/`⇧Space` and `Home`/`End` scroll. Typing, paste and cut change nothing
+- The other panel shortcuts (`⌘P`, `⌘I`, `⌘N`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit
+- A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link
+- A single plain click on a checkbox toggles it: the note's `[ ]` or `[x]` changes as an undoable edit (its own undo step), saved by autosave, and the preview updates in place at the same position. When the note's text no longer has a checkbox at that place (it changed after the preview was drawn), nothing changes and the app beeps
+- `⌘Z` / `⇧⌘Z` undo and redo the note's edits in both modes, checkbox toggles included
+- After a reload in Preview the block that was at the top stays at the top, or the nearest block before it when it is gone
+- VoiceOver reads the rendered text; each checkbox is announced as checked or unchecked, and table cells are reachable as a grid
+- A note is rendered before it is shown in Preview, so its source never flashes. Rendering parses the whole body off the main actor, like styling
 
 ## Notes lifecycle in the editor
 

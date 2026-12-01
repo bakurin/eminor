@@ -59,7 +59,7 @@ The server checks a request in this order and replies with the first failure:
 1. Not UTF-8, not a JSON object, or `v` or `cmd` missing or of the wrong type: `bad_request`
 2. `v` higher than the server supports: `unsupported_version`; `v` below 1: `bad_request`
 3. `cmd` not known: `unknown_command`
-4. `args` present but not an object, or a required argument missing or of the wrong type (`note.open` without a non-empty string `ref`): `invalid_argument`
+4. `args` present but not an object, a required argument missing or of the wrong type (`note.open` without a non-empty string `ref`), or an optional argument with an invalid value (`note.open` with a `mode` other than `"edit"` or `"preview"`): `invalid_argument`
 
 Unknown fields in the request and in `args` are ignored.
 
@@ -71,11 +71,13 @@ Unknown fields in the request and in `args` are ignored.
 | `panel.show` | — | `{"visible": true}` |
 | `panel.hide` | — | `{"visible": false}` |
 | `panel.toggle` | — | `{"visible": bool}` |
-| `note.open` | `{"ref": string}` | `{"id": string \| null, "path": string}` |
+| `note.open` | `{"ref": string, "mode"?: "edit" \| "preview"}` | `{"id": string \| null, "path": string}` |
 
 `panel.toggle` goes by visibility: a visible panel is hidden, a hidden one is shown. The hotkey's focus rule (visible but not focused → focus) does not apply to it.
 
-`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note. It sees every note written before the request was sent. A note larger than 1 MiB (the editor limit, D36) still succeeds; the panel shows a message instead of the editor. Errors: no notes folder, an unknown ref or a note that is gone give `not_found`; an ambiguous ref gives `ambiguous`; an invalid path gives `invalid_argument`; a refused leave (the open note could not be saved) or any other read failure gives `internal`. There is no `note.new`: `eminor note new --open` creates the note itself, then sends `note.open` with its full `id`.
+`note.open` resolves `ref` with the same rules as the CLI (see [cli.md](cli.md#note-refs)) and shows the panel with that note. It sees every note written before the request was sent. A note larger than 1 MiB (the editor limit, D36) still succeeds; the panel shows a message instead of the editor. Errors: no notes folder, an unknown ref or a note that is gone give `not_found`; an ambiguous ref gives `ambiguous`; an invalid path gives `invalid_argument`; a refused leave (the open note could not be saved) or any other read failure gives `internal`. There is no `note.new`: `eminor note new --open` creates the note itself, then sends `note.open` with its full `id` and `"mode": "edit"`.
+
+`mode` chooses whether the note is shown in Edit or Preview, also when it is the note already shown. Without it the app's rules apply: the `openNotesIn` setting for a note with text, Edit for an empty one, and the note already shown keeps its mode (see [app.md](app.md#preview)). An app that predates `mode` ignores it.
 
 ## Error codes
 

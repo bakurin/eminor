@@ -7,7 +7,7 @@ Quick notes need to be one keystroke away, stay visible on top of whatever you a
 ## Goals
 
 1. **One keystroke to a note.** A global hotkey shows a floating panel over every app, including full-screen ones, ready for typing
-2. **Markdown, styled as you type.** One pane, no preview split; the file on disk is exactly the markdown you wrote
+2. **Markdown, styled as you type.** One pane, no preview split: a read-only Preview mode renders the note in the same pane. The file on disk is exactly the markdown you wrote
 3. **Plain files you own.** One `.md` file per note in a folder you choose. Any editor, sync service or script can work with them
 4. **Available on iPhone/iPad** through iCloud Drive and any markdown app (Files, Obsidian, iA Writer), without a companion iOS app
 5. **Automatable.** The `eminor` CLI creates, reads, edits, searches and organises notes, and drives the app's UI

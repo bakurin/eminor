@@ -88,7 +88,7 @@ eminor note new [--title T] [--folder F] [--tag T]... [--stdin] [--open]
 - `--title T` puts `# T` before the body unless the body's first non-blank line is already a heading: `#` to `######` at the very start of the line, followed by a space, a tab or the line end (`   # x` indented, `#x` and `####### x` are not headings). The heading line is followed by a blank line and the body, or ends the note when the body is empty (`# T` and a line break). A title containing a line break fails with `invalid_argument`
 - The folder is created when missing
 - Prints the new note's full `id`. JSON: the note object
-- `--open` also opens it in the app (UI command): the note is created, then opened with its full `id`. With `--open` the command accepts both `--dir` (where the note is written) and `--socket` (where the app is reached). `--socket` without `--open` is a usage error (`--socket needs --open`)
+- `--open` also opens it in the app (UI command): the note is created, then opened in Edit with its full `id`. With `--open` the command accepts both `--dir` (where the note is written) and `--socket` (where the app is reached). `--socket` without `--open` is a usage error (`--socket needs --open`)
 - When the open fails, the note stays on disk and the command exits with the open's exit code. Text: the new `id` on stdout, then `error: created note <id> but could not open it: …` on stderr. JSON: the error object also carries `note`, the new note's note object
 
 ### `eminor note cat`
@@ -224,9 +224,9 @@ JSON output:
 | `eminor panel show` | Show the panel and focus it |
 | `eminor panel hide` | Hide the panel |
 | `eminor panel toggle` | Same behaviour as the global hotkey |
-| `eminor note open <ref>` | Show the panel with that note |
+| `eminor note open <ref> [--edit \| --preview]` | Show the panel with that note, in the mode the flag names; without one the app's rules choose (see [app.md](app.md#preview)) |
 
-`panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`.
+`panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`. `--edit` and `--preview` together are a usage error.
 
 - The CLI connects first and launches second. When the socket is not reachable on the default path, it launches the app, sends a `ping` every 100 ms, up to 30 tries, until the app answers, and then sends the request once. Any reply to the `ping`, including an error reply, counts as an answer; a `ping` that is not reachable yet, times out or loses its connection is tried again. If the app never answers, the CLI fails with exit code 3 without sending the request
 - The launch opens the app bundle the CLI runs from when its real path (symbolic links resolved) ends in `<name>.app/Contents/Helpers/eminor`, so a linked CLI and the app it starts are the same build (D48). Any other CLI (`swift run`, `make cli`) runs `open -b app.eminor.EMinor`
