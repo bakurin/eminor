@@ -1,6 +1,6 @@
 ---
 worth: later
-where: Sources/EMinorCore/MarkdownStyler+Inlines.swift
+where: Sources/EMinorCore/Markdown/MarkdownStyler+Inlines.swift
 added: 2026-11-26
 ---
 # bare URLs are not styled or clickable

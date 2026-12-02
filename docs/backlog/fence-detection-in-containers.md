@@ -1,6 +1,6 @@
 ---
 worth: later
-where: Sources/EMinorCore/MarkdownStyler+CodeBlocks.swift
+where: Sources/EMinorCore/Markdown/MarkdownStyler+CodeBlocks.swift
 added: 2026-11-27
 ---
 # fences without an info string after a tab or deep list indentation are not dimmed
