@@ -19,19 +19,23 @@ public actor FolderStore {
     private static let trashFolderName = ".trash"
 
     let operations: FileOperations
+    let conflictVersions: any ConflictVersionSource
     let scanner: FolderScanner
     let now: @Sendable () -> Date
     let timeZone: @Sendable () -> TimeZone
     var random: StoredGenerator
     var index = NoteIndex()
+    var keptConflictVersions = KeptConflictVersions()
 
     /// Creates a store for the notes folder at `root`; symbolic links in `root` itself are resolved once, here.
     ///
     /// The store reads the time only through `now`, the local time zone only through `timeZone`, and draws new ids
-    /// from `random`. The index is empty until ``scan()``.
+    /// from `random`. `conflictVersions` finds the versions a sync engine holds back; the default has none. The index
+    /// is empty until ``scan()``.
     public init(
         root: URL,
         fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+        conflictVersions: some ConflictVersionSource = NoConflictVersions(),
         now: @escaping @Sendable () -> Date,
         timeZone: @escaping @Sendable () -> TimeZone,
         random: some RandomNumberGenerator & Sendable
@@ -39,6 +43,7 @@ public actor FolderStore {
         let resolvedRoot = root.resolvingSymlinksInPath()
         operations = FileOperations(root: resolvedRoot, fileAccess: fileAccess)
         scanner = FolderScanner(root: resolvedRoot)
+        self.conflictVersions = conflictVersions
         self.now = now
         self.timeZone = timeZone
         self.random = StoredGenerator(base: random)

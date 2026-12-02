@@ -81,11 +81,19 @@ let fixedStoreNow = Date(timeIntervalSince1970: 1_795_357_245)
 func makeStore(
     root: URL,
     fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+    conflictVersions: some ConflictVersionSource = NoConflictVersions(),
     now: @escaping @Sendable () -> Date = { fixedStoreNow },
     timeZone: @escaping @Sendable () -> TimeZone = { TimeZone(secondsFromGMT: 3600) ?? .gmt },
     seed: UInt64 = 1
 ) -> FolderStore {
-    FolderStore(root: root, fileAccess: fileAccess, now: now, timeZone: timeZone, random: SeededGenerator(seed: seed))
+    FolderStore(
+        root: root,
+        fileAccess: fileAccess,
+        conflictVersions: conflictVersions,
+        now: now,
+        timeZone: timeZone,
+        random: SeededGenerator(seed: seed)
+    )
 }
 
 // Through POSIX because Foundation on Apple platforms stores new names decomposed (NFD), and fixtures need an exact
