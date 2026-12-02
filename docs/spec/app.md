@@ -103,7 +103,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Open Notes Folder in Finder
 - Settings… (`⌘,`)
 - Tools ▸ Install Command-Line Tool… (links the bundled `eminor` at `~/.local/bin`, `cli.md` "Installation")
-- A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start
+- A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start, and "Conflict notes to review: N" while the index holds any conflict note ([sync-and-conflicts.md](sync-and-conflicts.md#conflict-notes)). Choosing the conflicts warning shows the panel and opens the [conflicts-only switcher](#conflicts-only-switcher)
 - Quit
 
 ## Switcher
@@ -125,6 +125,17 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   - A failed save of the open note's tags leaves them unchanged
   - While the field is open, `↑`/`↓`, `↵` (open) and `⌘↵` do nothing
 - The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note keeps it open
+
+### Conflicts-only switcher
+
+A mode of the switcher that lists only conflict notes.
+
+- Opened from the menu bar's conflict warning; it opens the switcher, or switches an open one into the mode, and closes the note info first. It does not appear in the panel's shortcuts
+- The list holds only conflict notes, sorted as usual. The query filters within them
+- An empty list shows "No conflict notes"
+- `⌘↵` does nothing and the hint bar has no "Create" entry, since a note created from the query would not be a conflict note
+- `⌘P` closes the switcher as usual. Closing it, hiding the panel and changing the notes folder end the mode, so the next `⌘P` shows the full list
+- A folder that is not watched is rescanned in the background when the mode opens, as for the normal switcher
 
 ## Note info
 

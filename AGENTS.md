@@ -145,7 +145,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Test files mirror source files: `NotePath.swift` → `NotePathTests.swift`. A large type's tests may be split by area as `<Type><Area>Tests.swift` (`FolderStoreSaveTests.swift`). Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
 - Randomness comes from the seeded `SeededGenerator`
-- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`, `ManualClock`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
+- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`, `ManualClock`, `FakeConflictVersions`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
 - Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries
