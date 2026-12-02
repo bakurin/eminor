@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
 
 ## App type
 
@@ -237,8 +237,9 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
   - always Edit: a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), a note whose body is empty or only whitespace, and `eminor note new --open`
   - otherwise the `openNotesIn` setting (default Preview, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
   - `eminor note open --edit | --preview` names the mode, also for the note already shown (control protocol `mode`)
-- The mode stays while the note stays shown: hiding and showing the panel (hotkey, `eminor panel show`), opening and closing the switcher, the note info or the action menu, a reload after an external change, and opening the note that is already shown without a mode keep it. Showing another note applies the rules above again. The mode is never stored; changing `openNotesIn` applies from the next note opened
+- The mode stays while the note stays shown: hiding and showing the panel (hotkey, `eminor panel show`), opening and closing the switcher, the note info or the action menu, a reload after an external change (also one that ends in a conflict copy), a deletion of the file elsewhere, saving, and opening the note that is already shown without a mode keep it. Showing another note applies the rules above again. The mode is never stored; changing `openNotesIn` applies from the next note opened
 - Switching keeps the reading position: the block at the top of the view stays at the top. Switching to Edit restores the cursor and selection the note had in Edit; for a note that opened in Preview, the cursor goes to the start of the block at the top of the view
+- Keyboard focus follows the mode: when the note shown, replaced or reloaded in the other mode had focus, the view of the new mode takes it
 - Preview shows the text in the editor, saved or not. Switching neither saves nor changes the note; autosave runs as usual
 - Banners, the folder notice and the note info behave the same in both modes
 
@@ -274,10 +275,11 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 
 ### Interaction
 
-- Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, a table row as its cells separated by tabs
+- Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, an image as its alt text, a table row as its cells separated by tabs
 - `↑`/`↓`, `Page Up`/`Page Down`, `Space`/`⇧Space` and `Home`/`End` scroll. Typing, paste and cut change nothing
-- The other panel shortcuts (`⌘P`, `⌘I`, `⌘N`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit
+- The other panel shortcuts (`⌘P`, `⌘I`, `⌘N`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit, also while a table cell has the keyboard focus after a click; the scroll keys scroll the preview from a cell too
 - A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link
+- Links inside table cells open like any other link, by a plain click or a `⌘`-click, with the pointer a hand over them. Cell text is selectable within the cell, and a selection that spans the table copies the whole table as tab-separated rows
 - A single plain click on a checkbox toggles it: the note's `[ ]` or `[x]` changes as an undoable edit (its own undo step), saved by autosave, and the preview updates in place at the same position. When the note's text no longer has a checkbox at that place (it changed after the preview was drawn), nothing changes and the app beeps
 - `⌘Z` / `⇧⌘Z` undo and redo the note's edits in both modes, checkbox toggles included
 - After a reload in Preview the block that was at the top stays at the top, or the nearest block before it when it is gone

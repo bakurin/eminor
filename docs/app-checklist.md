@@ -23,6 +23,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
 - [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the switcher open; `⌘⌫` deletes to the start of the line and trashes nothing
+- [ ] `⌘E` switches between Edit and Preview in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
 - [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
 
 ## Action menu
@@ -30,10 +31,11 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the "…" button at the title bar's trailing edge looks right in light and dark; VoiceOver reads "Actions"
 - [ ] the first click opens the menu even when the panel is not key; the menu opens below the button, inside the panel's trailing edge
 - [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
-- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; `⌘,` is shown and matched on a layout where `,` sits elsewhere
+- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Preview `⌘E` sits with the note actions; `⌘,` is shown and matched on a layout where `,` sits elsewhere
 - [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
+- [ ] Preview is checked while the note is shown in Preview and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
 - [ ] Move to Trash from the switcher acts on the editor note and closes the switcher
 - [ ] a click on the button with the switcher's tag field open opens the menu
 - [ ] `Esc` or a click outside keeps the panel visible and typing continues in the editor or the query field
@@ -211,7 +213,8 @@ Note info:
 ## Control
 - [ ] `nc -U` ping of the socket answers, also while a large folder is still scanning
 - [ ] `eminor panel toggle` with the app not running launches it and shows the panel within 3 s; run again, it hides the panel
-- [ ] `eminor note new --title x --open` shows the note
+- [ ] `eminor note new --title x --open` shows the note in Edit
+- [ ] `eminor note open <ref> --preview` and `--edit` show the note in that mode, also for the note already shown; without a flag the note opens per `openNotesIn` and a shown note keeps its mode
 - [ ] a second copy of the app quits without a menu-bar item, hotkey warning or picker
 - [ ] quitting with unsaved text saves it; quitting with the folder read-only shows the alert with "Cancel" and "Quit without saving", and Cancel keeps the app running
 
@@ -224,6 +227,7 @@ Note info:
 - [ ] each control writes `config.json` at once and applies
 - [ ] the font size field accepts typing "20" and saves on Return; an out-of-range value reverts
 - [ ] `eminor config set` while the window is open updates it
+- [ ] General has an "Open notes in" pop-up (Preview, Edit) that writes `openNotesIn`; VoiceOver reads its label
 - [ ] invalid JSON shows the banner with "Open config file" and disables the controls
 - [ ] a newer `version` shows the read-only banner and "Choose…" is disabled
 - [ ] "Open config file" with no file creates `{"version": 1}` and opens it
@@ -270,6 +274,32 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 - [ ] when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
 - [ ] the recorder is reachable and activated with the keyboard (Space or Return) and VoiceOver reads its label and value
 
+## Preview
+
+- [ ] headings, bold, italic, strikethrough, inline code and links show in the editor's font and colours with no markdown markers; light and dark follow the system
+- [ ] bulleted and numbered lists keep their bullets and numbers; wrapped lines hang under the item text, also in nested lists
+- [ ] block quotes show a bar per level and indent; a code block's tinted background spans the full width, also inside a quote; a thematic break draws a thin rule
+- [ ] a table shows a bold header, a rule under each row and the column alignments; cells wrap when the panel is narrowed and the table follows a resize
+- [ ] task checkboxes and images show as symbols; VoiceOver reads "Checked task", "Unchecked task" and "Image"
+- [ ] VoiceOver announces a table with rows and cells
+- [ ] links show the hand cursor and the destination as a tooltip, in text and in table cells; a click goes to the link opener, not straight to the browser
+- [ ] `⌘C` on a selection copies plain text (checkboxes as ☐ and ☑, tables as tab-separated rows); dragging a selection out of the view drops the same text; `⌘X` and `⌘V` change nothing and leave the pasteboard alone
+- [ ] typing changes nothing
+- [ ] `↑`, `↓`, `Space`, `⇧Space`, `Page Up`, `Page Down`, `Home` and `End` scroll the view while another app stays frontmost
+- [ ] `Esc` hides the panel
+- [ ] `⌘E` and the action menu's Preview switch between Edit and Preview; the source never flashes; the block at the top of the view stays at the top in both directions
+- [ ] a note with text opens in the `openNotesIn` mode; a new note, an empty note and `eminor note new --open` open in Edit; hiding and showing the panel, the switcher and an external reload keep the mode
+- [ ] keyboard focus follows the mode: `⌘N` from Preview lets you type at once; following a link from Preview into an empty note, `⌘`-clicking a link to a note with text from Edit, and `eminor note open` while the panel is key leave Space, arrow keys, `Esc` and typing working without a click
+- [ ] after clicking in a table cell (text selection or a link), `⌘E` to Edit, `⌘N` and Move to Trash leave typing working without a click, and `Esc`, `Space` and the arrow keys still hide the panel and scroll the preview
+- [ ] switching back to Edit restores the cursor and selection; for a note that opened in Preview, the cursor lands at the start of the top block
+- [ ] a plain click on a link opens it on mouse-up; a drag from a link selects text; a double click on a link does not open it; `⌘`-click opens at once
+- [ ] a single click on a checkbox toggles it as its own undo step and autosave saves it; a drag from it selects; a double click toggles at most once
+- [ ] `⌘Z` and `⇧⌘Z` undo and redo a toggle in Preview and the preview redraws at the same position; undo across `⌘E` follows the note's history
+- [ ] a click on a checkbox of a preview that is older than the text beeps and changes nothing
+- [ ] banners and the folder notice show above the preview as above the editor; focus returns to the preview after the switcher or note info closes
+- [ ] changing font, size or theme in Settings redraws the preview in place; hiding scroll bars applies to the preview
+- [ ] Settings → General "Open notes in" pop-up shows Preview and Edit, writes `openNotesIn` and follows `eminor config set openNotesIn`; VoiceOver reads its label
+
 ## Scroll bars
 
 - [ ] on (default), with "Show scroll bars: Always" in System Settings and a mouse attached, no scroll bar appears in the editor or the switcher
@@ -277,6 +307,7 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 - [ ] off, with "Show scroll bars: When scrolling": scroll bars appear only while scrolling
 - [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection scroll in both states
 - [ ] toggling while the switcher is open with a query keeps the query, the selection and the search field focus
+- [ ] the same holds in Preview, including a table wider than the view
 - [ ] `eminor config set hideScrollBars false` applies live, and the Settings toggle follows
 
 ## Always on top
