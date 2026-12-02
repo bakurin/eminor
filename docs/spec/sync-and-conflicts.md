@@ -41,12 +41,12 @@ Before each save, whenever a change notification arrives, when the panel is show
 |---|---|---|
 | no unsaved edits | yes | Reload silently. Cursor position kept where possible. A file that is too large or not valid UTF-8 shows the matching placeholder; the next check that reads the file cleanly (an external tool may have been midway through writing it) shows the note again |
 | unsaved edits | yes | Keep the editor text and save it. Save the disk version as a conflict note (see [file-format.md](file-format.md#conflict-notes)). Show a banner linking to it |
-| any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere — Restore / Discard". Restore writes it back at the same path. A note without unsaved edits whose file reappears at the same path is reloaded and the banner goes away |
+| any | file deleted | Keep the text in the editor and show a banner: "This note was deleted elsewhere. Your text is kept here." with a "Save as New Note" button. A note without unsaved edits whose file reappears at the same path is reloaded and the banner goes away |
 | any | file moved or renamed (same `id`) | Follow it silently |
 
 Order of a conflict save: the disk version is written as a conflict note first, then the editor text is saved over the version just copied. If the file changed again in between, the copy stays, the text stays unsaved and is saved on the next edit or when leaving, with another conflict note.
 
-A note deleted elsewhere offers "Save as new note" instead of Restore / Discard (the banner stays until the user picks an option). It is written as a new note when it is left only if it has unsaved edits; without unsaved edits it is simply closed. Moving such a note to trash (`⌘⌫`) writes its text as a new note and trashes that file, so the text stays recoverable.
+The banner of a note deleted elsewhere stays while the note is shown, until it is saved as a new note or reloaded because its file reappeared. Leaving such a note writes it as a new note only if it has unsaved edits; without unsaved edits it is simply closed. Moving it to the trash (`⌃X`) writes its text as a new note and trashes that file, so the text stays recoverable.
 
 ## iCloud conflict versions
 
