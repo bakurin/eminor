@@ -172,6 +172,8 @@ final class PanelController: PanelControlling {
             Task { [overlays] in await overlays.toggleSwitcher() }
         case .noteInfo:
             Task { [overlays] in await overlays.toggleNoteInfo() }
+        case .togglePreview:
+            overlays.togglePreview()
         case .moveToTrash:
             trashCurrent()
         case .openSettings:
@@ -202,7 +204,8 @@ final class PanelController: PanelControlling {
             hasNote: hasNote,
             canTrashCurrent: session.canTrashCurrent,
             isSwitcherPresented: switcher.isPresented,
-            isNoteInfoPresented: overlays.noteInfo.isPresented
+            isNoteInfoPresented: overlays.noteInfo.isPresented,
+            isPreviewing: session.mode == .preview
         )
         let chosen = actionMenu.popUp(entries: entries)
         updateOpacity()

@@ -4,6 +4,7 @@
         case newNote
         case openNote
         case noteInfo
+        case togglePreview
         case moveToTrash
         case openSettings
         case hidePanel
@@ -13,6 +14,7 @@
             case .newNote: .command("n")
             case .openNote: .command("p")
             case .noteInfo: .command("i")
+            case .togglePreview: .command("e")
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")

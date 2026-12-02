@@ -11,22 +11,40 @@
     struct PanelOverlaysTests {
         private static let past = Date(timeIntervalSince1970: 1_000)
 
-        private func makeOverlays(in root: URL) async throws -> PanelOverlays {
+        private func makeOverlays(in root: URL) async throws -> (overlays: PanelOverlays, session: EditorSession) {
             try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
             let fixture = await SessionFixture(root: root)
             try await fixture.session.open(try NotePath("acme.md"))
             let switcher = SwitcherModel(session: fixture.session)
             switcher.setNotesStore(fixture.store)
-            return PanelOverlays(
+            let overlays = PanelOverlays(
                 session: fixture.session,
                 switcher: switcher,
                 noteInfo: NoteInfoModel(session: fixture.session)
             )
+            return (overlays, fixture.session)
+        }
+
+        @Test func togglingPreviewClosesOverlaysAndSwitchesTheMode() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+                #expect(overlays.noteInfo.isPresented)
+
+                let initial = session.mode
+
+                overlays.togglePreview()
+
+                #expect(!overlays.isAnyPresented)
+                #expect(session.mode != initial)
+                overlays.togglePreview()
+                #expect(session.mode == initial)
+            }
         }
 
         @Test func openingTheSwitcherClosesTheNoteInfo() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleNoteInfo()
                 #expect(overlays.noteInfo.isPresented)
 
@@ -39,7 +57,7 @@
 
         @Test func openingTheNoteInfoClosesTheSwitcher() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleSwitcher()
 
                 await overlays.toggleNoteInfo()
@@ -51,7 +69,7 @@
 
         @Test func openingTheNoteInfoDiscardsTheTagField() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleSwitcher()
                 overlays.switcher.beginTagEdit()
                 #expect(overlays.switcher.tagField != nil)
@@ -65,7 +83,7 @@
 
         @Test func togglingClosesAnOpenOverlay() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleNoteInfo()
                 await overlays.toggleNoteInfo()
                 #expect(!overlays.isAnyPresented)
@@ -78,7 +96,7 @@
 
         @Test func escapeClosesTheTagFieldThenTheSwitcher() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleSwitcher()
                 overlays.switcher.beginTagEdit()
 
@@ -93,7 +111,7 @@
 
         @Test func escapeClosesTheNoteInfo() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleNoteInfo()
 
                 #expect(overlays.handleEscape())
@@ -103,7 +121,7 @@
 
         @Test func escapeWithNothingOpenReturnsFalse() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
 
                 #expect(!overlays.handleEscape())
             }
@@ -124,7 +142,7 @@
 
         @Test func dismissAllClosesBothOverlays() async throws {
             try await withTemporaryRoot { root in
-                let overlays = try await makeOverlays(in: root)
+                let (overlays, _) = try await makeOverlays(in: root)
                 await overlays.toggleSwitcher()
                 #expect(overlays.isAnyPresented)
 

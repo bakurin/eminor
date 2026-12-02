@@ -43,6 +43,12 @@
             await noteInfo.present()
         }
 
+        /// Closes any open overlay, then switches the shown note between Edit and Preview.
+        public func togglePreview() {
+            dismissAll()
+            session.toggleMode()
+        }
+
         public func dismissAll() {
             switcher.dismiss()
             noteInfo.dismiss()
