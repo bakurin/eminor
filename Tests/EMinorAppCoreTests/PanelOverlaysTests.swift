@@ -55,6 +55,31 @@
             }
         }
 
+        @Test func showingConflictsClosesTheNoteInfoAndOpensTheConflictsOnlySwitcher() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+                #expect(overlays.noteInfo.isPresented)
+
+                await overlays.showConflicts()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(overlays.switcher.isConflictsOnly)
+                #expect(!overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test func dismissingAllEndsConflictsOnly() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.showConflicts()
+
+                overlays.dismissAll()
+
+                #expect(!overlays.switcher.isConflictsOnly)
+            }
+        }
+
         @Test func openingTheNoteInfoClosesTheSwitcher() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, _) = try await makeOverlays(in: root)

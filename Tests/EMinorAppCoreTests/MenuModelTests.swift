@@ -107,6 +107,70 @@
 
         // MARK: Warnings
 
+        private func writeConflictNote(_ name: String, in root: URL) throws {
+            try writeNoteFile(
+                name,
+                "---\nconflict-of: 0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b\n---\n# Copy\n",
+                in: root,
+                modified: Date(timeIntervalSince1970: 1_000)
+            )
+        }
+
+        @Test func conflictNotesBecomeAWarningWithTheirCount() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(1, in: root)
+                try writeConflictNote("a (conflict).md", in: root)
+                try writeConflictNote("b (conflict).md", in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.warnings == [.conflictNotes(count: 2)])
+            }
+        }
+
+        @Test func theConflictWarningDisappearsWithTheLastConflictNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictNote("a (conflict).md", in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.warnings == [.conflictNotes(count: 1)])
+
+                try FileManager.default.removeItem(at: root.appending(path: "a (conflict).md"))
+                try await fixture.store.scan()
+                await model.refresh()
+                #expect(model.warnings.isEmpty)
+            }
+        }
+
+        @Test func noStoreMeansNoConflictWarning() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictNote("a (conflict).md", in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                model.setNotesStore(nil)
+                await model.refresh()
+                #expect(model.warnings.isEmpty)
+            }
+        }
+
+        @Test func theConflictWarningComesAfterTheOtherWarnings() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictNote("a (conflict).md", in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                model.setSettings(try settings("{}"), isUsable: false)
+                await model.refresh()
+                model.setControlServerError(.socketInUse)
+                #expect(model.warnings == [.configInvalid, .controlServer(.socketInUse), .conflictNotes(count: 1)])
+            }
+        }
+
         @Test func settingsWithoutProblemsHaveNoWarnings() throws {
             let model = MenuModel(session: EditorSession(clock: ManualClock(), uiState: InMemoryUIState()))
             model.setSettings(try settings("{\"hotkey\": \"ctrl+opt+n\"}"), isUsable: true)

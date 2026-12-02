@@ -88,6 +88,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 - [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Quit E Minor
 - [ ] choosing a recent note opens it; Quit E Minor quits
+- [ ] while conflict notes exist, the menu shows "Conflict notes to review: N" as a button; it disappears when none remain; choosing it shows the panel and opens the conflicts-only switcher, also with the note info open
 
 ## Editor
 
@@ -177,6 +178,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] an empty folder or empty query without results shows "No notes"; a query without matches shows "No matching notes"
 - [ ] the empty tag field shows the placeholder "Tags, separated by spaces"; VoiceOver still reads it as "Tags"
 - [ ] switching the notes folder in the menu while the switcher is open closes it
+- [ ] the conflicts-only switcher (menu warning) lists only conflict notes with the "Conflict" badge; typing filters within them; with none it shows "No conflict notes" (or "No matching notes" with a query)
+- [ ] in the conflicts-only switcher `⌘↵` does nothing and the hint bar has no Create hint; choosing the menu warning while the full switcher is open switches it with an empty query
+- [ ] `⌘P` closes the conflicts-only switcher; `Esc`, hiding the panel and switching the folder close it, and the next `⌘P` shows the full list
 
 Note info:
 
@@ -190,6 +194,8 @@ Note info:
 - [ ] after an edit and before autosave, the overlay shows "Unsaved changes"; once saved the status goes away and Updated shows the new time
 - [ ] `eminor note tag` on the open note updates the Tags row while the overlay is open
 - [ ] a conflict note shows "Conflict note"; a conflict save shows "Conflict saved as <file>"; invalid frontmatter shows "Invalid frontmatter"
+- [ ] with two Macs editing one note offline and then syncing, the conflict note appears once and iCloud stops reporting the conflict (the note is not copied again on later batches or panel shows)
+- [ ] with a note open and a conflict version of it arriving from iCloud (another device edits it), the editor shows the "Conflict saved as <file>" banner and a conflict note appears beside it; with unsaved edits in the note, no text is lost
 - [ ] a new note without a file shows only "Not saved yet"; a note deleted elsewhere shows only "Deleted elsewhere; the text is kept in the editor"
 - [ ] "Show in Finder" selects the file in Finder
 - [ ] hiding and showing the panel with the hotkey while the overlay is open leaves no overlay open

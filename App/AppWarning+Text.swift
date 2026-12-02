@@ -22,6 +22,8 @@ extension AppWarning {
             String(localized: "The config file cannot be read. Fix or remove ~/.config/eminor/config.json.")
         case .controlServer(let error):
             error.text
+        case .conflictNotes(let count):
+            String(localized: "Conflict notes to review: \(count)")
         }
     }
 }

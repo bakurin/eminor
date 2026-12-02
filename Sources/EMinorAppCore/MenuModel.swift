@@ -5,8 +5,8 @@
 
     /// What the menu bar menu shows: the newest notes, the hotkey and the warnings.
     ///
-    /// The recent list is recomputed by ``refresh()``; the view calls it whenever the session's `indexRevision`
-    /// changes.
+    /// The recent list and the conflict note count are recomputed by ``refresh()``; the view calls it whenever the
+    /// session's `indexRevision` changes.
     @MainActor
     @Observable
     public final class MenuModel {
@@ -28,6 +28,7 @@
         @ObservationIgnored private var isConfigInvalid = false
         @ObservationIgnored private var hotKeyProblem: HotKeyProblem?
         @ObservationIgnored private var controlServerError: ControlServerError?
+        @ObservationIgnored private var conflictNoteCount = 0
 
         public init(session: EditorSession) {
             self.session = session
@@ -48,10 +49,14 @@
         public func refresh() async {
             guard let store else {
                 recentNotes = []
+                conflictNoteCount = 0
+                rebuildWarnings()
                 return
             }
-            let newest = await store.summaries().sorted(by: Self.isNewer)
-            recentNotes = Array(newest.prefix(Self.recentNoteCount))
+            let summaries = await store.summaries()
+            recentNotes = Array(summaries.sorted(by: Self.isNewer).prefix(Self.recentNoteCount))
+            conflictNoteCount = summaries.count(where: \.isConflictNote)
+            rebuildWarnings()
         }
 
         /// Applies the settings in effect.
@@ -100,6 +105,9 @@
             }
             if let controlServerError {
                 result.append(.controlServer(controlServerError))
+            }
+            if conflictNoteCount > 0 {
+                result.append(.conflictNotes(count: conflictNoteCount))
             }
             warnings = result
         }

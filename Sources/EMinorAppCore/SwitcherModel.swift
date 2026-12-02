@@ -16,10 +16,13 @@
         public private(set) var selectedPath: NotePath?
         public private(set) var message: SwitcherMessage?
         public internal(set) var tagField: TagField?
+        /// Whether the list is restricted to conflict notes; cleared whenever the switcher closes.
+        public private(set) var isConflictsOnly = false
 
-        /// The title ``createFromQuery()`` would give the note, or `nil` when the query has no text words.
+        /// The title ``createFromQuery()`` would give the note, or `nil` when the query has no text words or the
+        /// list is restricted to conflict notes.
         public var createTitle: String? {
-            SearchQuery(query).title
+            isConflictsOnly ? nil : SearchQuery(query).title
         }
 
         /// The key hints for the current state of the switcher.
@@ -68,6 +71,21 @@
             guard store != nil else {
                 return
             }
+            await open()
+        }
+
+        /// Opens the switcher listing only conflict notes, or switches an open one to that list with an empty
+        /// query. Refreshes like ``toggle()``. Does nothing without a folder.
+        public func showConflicts() async {
+            guard store != nil else {
+                return
+            }
+            isConflictsOnly = true
+            cancelTagField()
+            await open()
+        }
+
+        private func open() async {
             present()
             if ranking == nil {
                 await refresh()
@@ -91,6 +109,7 @@
             presentationGeneration += 1
             cancelTagField()
             isPresented = false
+            isConflictsOnly = false
             message = nil
         }
 
@@ -183,7 +202,7 @@
                 return false
             }
             let parsed = SearchQuery(query)
-            guard let title = parsed.title else {
+            guard !isConflictsOnly, let title = parsed.title else {
                 return false
             }
             guard !isCreating else {
@@ -266,7 +285,8 @@
         }
 
         private func rankedResults() -> [NoteSummary] {
-            ranking?.rank(SearchQuery(query)) ?? []
+            let ranked = ranking?.rank(SearchQuery(query)) ?? []
+            return isConflictsOnly ? ranked.filter(\.isConflictNote) : ranked
         }
 
         func cancelTagField() {

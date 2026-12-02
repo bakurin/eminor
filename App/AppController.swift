@@ -92,6 +92,13 @@ final class AppController {
         panel.show()
     }
 
+    func showConflicts() {
+        panel.show()
+        Task { [overlays] in
+            await overlays.showConflicts()
+        }
+    }
+
     func togglePanel() {
         switch PanelToggle.action(
             isVisible: panel.isVisible,

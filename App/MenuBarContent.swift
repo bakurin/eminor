@@ -38,7 +38,13 @@ struct MenuBarContent: View {
         if !model.warnings.isEmpty {
             Divider()
             ForEach(Array(model.warnings.enumerated()), id: \.offset) { _, warning in
-                Text(warning.text)
+                if case .conflictNotes = warning {
+                    Button(warning.text) {
+                        controller.showConflicts()
+                    }
+                } else {
+                    Text(warning.text)
+                }
             }
         }
         Divider()

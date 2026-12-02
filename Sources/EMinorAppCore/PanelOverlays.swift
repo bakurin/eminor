@@ -28,6 +28,13 @@
             await switcher.toggle()
         }
 
+        /// Opens the switcher listing only conflict notes, or switches an open switcher to that list. An open note
+        /// info is closed first.
+        public func showConflicts() async {
+            noteInfo.dismiss()
+            await switcher.showConflicts()
+        }
+
         /// Opens the note info, or closes it when it is open. An open switcher is closed first, and its
         /// uncommitted tags are discarded. A second toggle while the first is still opening it cancels the opening.
         /// Does nothing when the editor shows no note.

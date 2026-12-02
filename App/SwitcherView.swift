@@ -53,12 +53,19 @@ struct SwitcherView: View {
 
     @ViewBuilder private var results: some View {
         if model.results.isEmpty {
-            Text(model.query.isEmpty ? String(localized: "No notes") : String(localized: "No matching notes"))
+            Text(emptyText)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             list
         }
+    }
+
+    private var emptyText: String {
+        if !model.query.isEmpty {
+            return String(localized: "No matching notes")
+        }
+        return model.isConflictsOnly ? String(localized: "No conflict notes") : String(localized: "No notes")
     }
 
     private var list: some View {

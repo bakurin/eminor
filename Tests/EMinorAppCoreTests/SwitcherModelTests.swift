@@ -587,6 +587,159 @@
             }
         }
 
+        // MARK: Conflicts only
+
+        private func writeConflictFixture(in root: URL) throws {
+            let id = "0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a77"
+            try writeNoteFile("plain.md", "# Plain\n", in: root, modified: Self.modified(1_000))
+            try writeNoteFile(
+                "plain (conflict).md",
+                "---\nconflict-of: \(id)\n---\n# Plain\n",
+                in: root,
+                modified: Self.modified(2_000)
+            )
+            try writeNoteFile(
+                "other (conflict).md",
+                "---\nconflict-of: \(id)\n---\n# Other\n",
+                in: root,
+                modified: Self.modified(3_000)
+            )
+        }
+
+        @Test func showConflictsListsOnlyConflictNotesAndTheQueryFiltersWithinThem() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+
+                await model.showConflicts()
+
+                #expect(model.isPresented)
+                #expect(model.isConflictsOnly)
+                #expect(paths(model) == ["other (conflict).md", "plain (conflict).md"])
+
+                model.setQuery("plain")
+                #expect(paths(model) == ["plain (conflict).md"])
+            }
+        }
+
+        @Test func showConflictsWithoutConflictNotesListsNothing() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+
+                await model.showConflicts()
+
+                #expect(model.isPresented)
+                #expect(model.results.isEmpty)
+            }
+        }
+
+        @Test func showConflictsSwitchesAnOpenSwitcherAndClearsItsQuery() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.setQuery("plain")
+                #expect(paths(model).contains("plain.md"))
+
+                await model.showConflicts()
+
+                #expect(model.isPresented)
+                #expect(model.query.isEmpty)
+                #expect(paths(model) == ["other (conflict).md", "plain (conflict).md"])
+            }
+        }
+
+        @Test func showConflictsDoesNothingWithoutAFolder() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            let model = SwitcherModel(session: session)
+
+            await model.showConflicts()
+
+            #expect(!model.isPresented)
+            #expect(!model.isConflictsOnly)
+        }
+
+        @Test func conflictsOnlyHasNoCreateTitleAndIgnoresCreate() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.showConflicts()
+
+                model.setQuery("brand new")
+
+                #expect(model.createTitle == nil)
+                #expect(model.hints == [.close])
+                #expect(await !model.createFromQuery())
+                #expect(model.isPresented)
+                let listed = await fixture.store.summaries().map(\.path.description)
+                #expect(!listed.contains("brand-new.md"))
+            }
+        }
+
+        @Test func showConflictsRescansAnUnwatchedFolder() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let access = GatedFileAccess()
+                let fixture = await SessionFixture(root: root, fileAccess: access)
+                let model = model(for: fixture)
+                await model.toggle()
+                await model.toggle()
+                let reads = access.readCount
+
+                await model.showConflicts()
+
+                #expect(access.readCount > reads)
+            }
+        }
+
+        @Test func conflictsOnlyEndsWhenTheSwitcherClosesAndTheNextToggleListsEverything() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.showConflicts()
+
+                model.dismiss()
+                #expect(!model.isConflictsOnly)
+
+                await model.toggle()
+                #expect(paths(model).count == 3)
+            }
+        }
+
+        @Test func toggleClosesTheConflictsOnlySwitcher() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.showConflicts()
+
+                await model.toggle()
+
+                #expect(!model.isPresented)
+                #expect(!model.isConflictsOnly)
+            }
+        }
+
+        @Test func switchingTheStoreEndsConflictsOnly() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.showConflicts()
+
+                model.setNotesStore(nil)
+
+                #expect(!model.isPresented)
+                #expect(!model.isConflictsOnly)
+            }
+        }
+
         // MARK: Create
 
         @Test func createFromQueryWritesTheTitleAndTagsAndCloses() async throws {

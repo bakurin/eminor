@@ -12,5 +12,7 @@
         /// `config.json` cannot be read as a document, so every setting has its default.
         case configInvalid
         case controlServer(ControlServerError)
+        /// The index holds `count` conflict notes; the menu offers to list them.
+        case conflictNotes(count: Int)
     }
 #endif
