@@ -59,6 +59,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 ### Files and structure
 
 - One primary type per file, named after the type (`FolderStore.swift`). Protocol conformances in extensions, in the same file or in `Type+Protocol.swift` when large. A large type's separate areas of responsibility may live in extensions in `Type+Area.swift` (`FolderStore+Search.swift`); helpers they share are `internal`, never `public`
+- Markdown understanding in `EMinorCore` (styling, code highlighting, task checkboxes, links) lives in `Sources/EMinorCore/Markdown/`; its tests mirror it in `Tests/EMinorCoreTests/Markdown/`. Parsing goes through `MarkdownDocumentParser`
 - Order inside a type: properties, initialisers, public API, private helpers
 - Keep files focused; split a file when it mixes unrelated responsibilities, not when it reaches a line count
 

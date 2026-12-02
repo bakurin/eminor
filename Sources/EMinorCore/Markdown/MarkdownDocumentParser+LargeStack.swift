@@ -1,7 +1,7 @@
 import Foundation
 
-extension MarkdownStyler {
-    /// Runs recursive parsing work on a thread whose stack is far larger than a cooperative pool thread's.
+extension MarkdownDocumentParser {
+    // Runs recursive parsing work on a thread whose stack is far larger than a cooperative pool thread's
     enum LargeStack {
         static let size = 256 << 20
 
@@ -13,12 +13,11 @@ extension MarkdownStyler {
             }
         }
 
-        /// Returns nil when the thread cannot be created; the work then never runs.
-        ///
-        /// The caller joins the thread before returning, so the work never outlives the call.
-        static func run<Result: Sendable>(_ work: @escaping @Sendable () -> Result) -> Result? {
+        // Returns nil when the thread cannot be created; the work then never runs. The caller joins the thread before
+        // returning, so the work never outlives the call
+        static func run<Output: Sendable>(_ work: @escaping @Sendable () -> Output) -> Output? {
             // Written by the new thread only, and read after the join that orders the two
-            let box = ResultBox<Result>()
+            let box = ResultBox<Output>()
             let job = Job { box.value = work() }
 
             var attributes = pthread_attr_t()

@@ -1,19 +1,15 @@
-extension MarkdownStyler {
-    /// Largest number of nested block containers (quote markers and list markers) a line may reach before parsing is
-    /// skipped.
-    ///
-    /// Recursion over nested containers overflows even a 256 MiB stack at roughly 100k to 250k levels in a debug
-    /// build. The cap sits far above anything a person writes and well below that point.
+extension MarkdownDocumentParser {
+    // Largest number of nested block containers (quote markers and list markers) a line may reach before parsing is
+    // skipped. Recursion over nested containers overflows even a 256 MiB stack at roughly 100k to 250k levels in a
+    // debug build. The cap sits far above anything a person writes and well below that point
     static let maxContainerDepth = 20_000
 
     private static let byteOrderMark: [UInt8] = [0xEF, 0xBB, 0xBF]
 
-    /// Returns whether any line opens more block containers than `maxContainerDepth`.
-    ///
-    /// `bytes` must be the bytes handed to the parser. One linear pass that reads only each line's leading container
-    /// prefix, so it never depends on inline syntax. Only quote nesting overflows the stack, and a quote continues
-    /// through its own marker on every line, so counting markers per line bounds it; indentation-continued list
-    /// nesting parses without trouble at far larger depths.
+    // `bytes` must be the bytes handed to the parser. One linear pass that reads only each line's leading container
+    // prefix, so it never depends on inline syntax. Only quote nesting overflows the stack, and a quote continues
+    // through its own marker on every line, so counting markers per line bounds it; indentation-continued list
+    // nesting parses without trouble at far larger depths
     static func exceedsContainerDepth(_ bytes: [UInt8]) -> Bool {
         var index = bytes.starts(with: byteOrderMark) ? byteOrderMark.count : 0
         while index < bytes.count {

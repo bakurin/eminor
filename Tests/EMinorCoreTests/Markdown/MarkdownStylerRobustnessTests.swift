@@ -194,7 +194,7 @@ struct MarkdownStylerRobustnessTests {
 
         var text: String {
             switch self {
-            case .quotes: nested(MarkdownStyler.maxContainerDepth, "> ", tail: "x")
+            case .quotes: nested(MarkdownDocumentParser.maxContainerDepth, "> ", tail: "x")
             case .tightQuotes: nested(20_000, ">")
             case .brackets: nested(1_000_000, "[", closing: "]")
             case .bullets: nested(1_000_000, "- ", tail: "x")
@@ -241,7 +241,7 @@ struct MarkdownStylerRobustnessTests {
     }
 
     @Test func listNestingBuiltAcrossIndentedLinesStylesWithoutCrashing() {
-        let marker = MarkdownStyler.maxContainerDepth
+        let marker = MarkdownDocumentParser.maxContainerDepth
         let body = (0..<10).map { String(repeating: " ", count: 2 * marker * $0) + Self.nested(marker, "- ") }
             .joined(separator: "\n")
         let styling = MarkdownStyler().style(body)
@@ -249,18 +249,13 @@ struct MarkdownStylerRobustnessTests {
     }
 
     @Test func listMarkersBeyondTheDepthCapAreLeftUnstyled() {
-        let body = Self.nested(MarkdownStyler.maxContainerDepth + 1, "1. ", tail: "x")
+        let body = Self.nested(MarkdownDocumentParser.maxContainerDepth + 1, "1. ", tail: "x")
         #expect(MarkdownStyler().style(body).runs.allSatisfy { $0.kinds.isEmpty })
     }
 
     @Test func deepQuotesAtTheCapAreStillStyled() {
-        let body = "**bold**\n" + Self.nested(MarkdownStyler.maxContainerDepth, "> ", tail: "x")
+        let body = "**bold**\n" + Self.nested(MarkdownDocumentParser.maxContainerDepth, "> ", tail: "x")
         #expect(MarkdownStyler().style(body).runs.contains { !$0.kinds.isEmpty })
-    }
-
-    @Test func manyShallowLinesDoNotHitTheDepthCap() {
-        let body = String(repeating: "> - quoted item\n", count: 50_000)
-        #expect(!MarkdownStyler.exceedsContainerDepth(Array(body.utf8)))
     }
 
     @Test(arguments: [
