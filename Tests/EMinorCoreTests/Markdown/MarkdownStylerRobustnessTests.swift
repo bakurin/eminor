@@ -5,7 +5,7 @@ import Testing
 @testable import EMinorCore
 
 struct MarkdownStylerRobustnessTests {
-    private static let fragments: [String] = [
+    static let fragments: [String] = [
         "# ", "## heading ##", "###### six", "Title\n=====\n", "Sub\n---\n", "---\n", "***\n",
         "- ", "+ ", "* ", "1. ", "2) ", "  - nested ", "- [ ] ", "- [x] ", "- [X] ", "> ", ">", "> > ", "- > ", "  > ",
         "lazy line\n", "```\ncode\n```\n", "```swift\n", "~~~\n", "    indented code\n", "\t- tab list\n",

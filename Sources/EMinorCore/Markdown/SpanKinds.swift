@@ -34,6 +34,9 @@ public struct SpanKinds: OptionSet, Hashable, Sendable {
     /// A comment in a highlighted fenced code block; always on bytes that also carry `codeBlock`.
     public static let codeComment = SpanKinds(rawValue: 1 << 20)
 
+    /// Text that recedes, such as the alt text of an image in a preview.
+    public static let secondary = SpanKinds(rawValue: 1 << 21)
+
     /// The kind of a heading of the given level, or an empty set for a level outside 1...6.
     public static func heading(level: Int) -> SpanKinds {
         switch level {

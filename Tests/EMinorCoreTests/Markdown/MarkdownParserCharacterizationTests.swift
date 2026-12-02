@@ -336,3 +336,27 @@ struct MarkdownParserCharacterizationTests {
         #expect(range.upperBound.line <= range.lowerBound.line + codeLines.count + 1)
     }
 }
+
+// The preview renderer relies on these list and heading behaviours
+struct PreviewParserCharacterizationTests {
+    private func parse(_ source: String) -> Document {
+        Document(parsing: source, options: [.disableSmartOpts])
+    }
+
+    @Test(arguments: [("1. a\n2. b", 1), ("7. a\n1. b", 7), ("0. a", 0)])
+    func orderedListStartNumber(_ source: String, _ expected: UInt) throws {
+        let list = try #require(parse(source).child(at: 0) as? OrderedList)
+        #expect(list.startIndex == expected)
+    }
+
+    @Test func setextHeadingHasLevelAndNoMarkerText() throws {
+        let heading = try #require(parse("Title\n=====").child(at: 0) as? Heading)
+        #expect(heading.level == 1)
+        #expect(heading.plainText == "Title")
+    }
+
+    @Test func referenceDefinitionsAreNotBlocks() {
+        let document = parse("[a][id]\n\n[id]: note.md")
+        #expect(document.childCount == 1)
+    }
+}
