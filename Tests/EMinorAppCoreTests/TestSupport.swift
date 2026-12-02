@@ -184,6 +184,66 @@
         }
     }
 
+    // Stands in for the preview renderer, with the same hold and release protocol as `GatedStyler`
+    final class GatedRenderer: Sendable {
+        private struct State {
+            var holdsNext = false
+            var renderedTexts: [String] = []
+        }
+
+        private let state = Mutex(State())
+        private let gate = DispatchSemaphore(value: 0)
+        private let starts: AsyncStream<Void>
+        private let start: AsyncStream<Void>.Continuation
+        private let returns: AsyncStream<Void>
+        private let returned: AsyncStream<Void>.Continuation
+
+        init() {
+            (starts, start) = AsyncStream.makeStream()
+            (returns, returned) = AsyncStream.makeStream()
+        }
+
+        var renderedTexts: [String] {
+            state.withLock { $0.renderedTexts }
+        }
+
+        func holdNext() {
+            state.withLock { $0.holdsNext = true }
+        }
+
+        func waitUntilHeld() async {
+            var iterator = starts.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+
+        func waitUntilReturned() async {
+            var iterator = returns.makeAsyncIterator()
+            _ = await iterator.next()
+        }
+
+        func release() {
+            gate.signal()
+        }
+
+        func render(_ text: String) -> PreviewDocument {
+            let isHeld = state.withLock { state in
+                state.renderedTexts.append(text)
+                let isHeld = state.holdsNext
+                state.holdsNext = false
+                return isHeld
+            }
+            if isHeld {
+                start.yield()
+                gate.wait()
+            }
+            let document = PreviewRenderer().render(text)
+            if isHeld {
+                returned.yield()
+            }
+            return document
+        }
+    }
+
     // Runs an action inside the nth coordinated write at a path, before its body, as another writer would between the
     // store's check and its write
     final class WriteHookFileAccess: FileAccessCoordinating {
