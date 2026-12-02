@@ -8,8 +8,10 @@
         func sleeperResumesOnlyWhenAdvancedPastItsDeadline() async throws {
             let clock = ManualClock()
             let woke = Mutex(false)
+            // Taken before the task starts, which may be after the clock has already advanced
+            let deadline = clock.now.advanced(by: .milliseconds(500))
             let task = Task {
-                try await clock.sleep(until: clock.now.advanced(by: .milliseconds(500)))
+                try await clock.sleep(until: deadline)
                 woke.withLock { $0 = true }
             }
             await Task.yield()
@@ -33,12 +35,15 @@
         func sleepersResumeInDeadlineOrder() async throws {
             let clock = ManualClock()
             let order = Mutex<[Int]>([])
+            // Taken before the task starts, which may be after the clock has already advanced
+            let lateDeadline = clock.now.advanced(by: .seconds(2))
+            let earlyDeadline = clock.now.advanced(by: .seconds(1))
             let late = Task {
-                try await clock.sleep(until: clock.now.advanced(by: .seconds(2)))
+                try await clock.sleep(until: lateDeadline)
                 order.withLock { $0.append(2) }
             }
             let early = Task {
-                try await clock.sleep(until: clock.now.advanced(by: .seconds(1)))
+                try await clock.sleep(until: earlyDeadline)
                 order.withLock { $0.append(1) }
             }
             await Task.yield()
