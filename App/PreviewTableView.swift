@@ -1,0 +1,201 @@
+import AppKit
+import EMinorCore
+
+// A table drawn as a grid of small read-only text views, so cells wrap, select, show link cursors and are exposed to
+// accessibility without custom drawing of text
+@MainActor
+final class PreviewTableView: NSView, NSTextViewDelegate {
+    private static let horizontalPadding: CGFloat = 10
+    private static let verticalPadding: CGFloat = 5
+    private static let headerRuleWidth: CGFloat = 1.5
+    private static let rowRuleWidth: CGFloat = 0.5
+    // Wide enough that measuring a cell never wraps it
+    private static let unboundedMeasureSize: CGFloat = 10_000
+
+    private final class CellView: NSTextView {
+        var links: [LinkSpan] = []
+
+        private var previewTextView: PreviewTextView? {
+            var ancestor = superview
+            while let current = ancestor {
+                if let preview = current as? PreviewTextView {
+                    return preview
+                }
+                ancestor = current.superview
+            }
+            return nil
+        }
+
+        override func keyDown(with event: NSEvent) {
+            if previewTextView?.scrollIfScrollKey(event) != true {
+                super.keyDown(with: event)
+            }
+        }
+
+        override func cancelOperation(_ sender: Any?) {
+            if let previewTextView {
+                previewTextView.cancelOperation(sender)
+            } else {
+                super.cancelOperation(sender)
+            }
+        }
+    }
+
+    private let content: PreviewTableContent
+    private var rowViews: [NSView] = []
+    private var cellViews: [[CellView]] = []
+    private var rowFrames: [CGRect] = []
+
+    override var isFlipped: Bool { true }
+
+    init(content: PreviewTableContent) {
+        self.content = content
+        super.init(frame: .zero)
+        setAccessibilityRole(.table)
+        for (rowIndex, row) in content.rows.enumerated() {
+            let rowView = NSView()
+            rowView.setAccessibilityRole(.row)
+            rowView.setAccessibilityLabel(
+                rowIndex == 0 ? String(localized: "Header row") : String(localized: "Row \(rowIndex)")
+            )
+            var cells: [CellView] = []
+            for cell in row {
+                let view = makeCell(cell)
+                rowView.addSubview(view)
+                cells.append(view)
+            }
+            addSubview(rowView)
+            rowViews.append(rowView)
+            cellViews.append(cells)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("PreviewTableView is created in code only")
+    }
+
+    func height(fitting width: CGFloat) -> CGFloat {
+        layoutMetrics(width: width).rows.reduce(0, +)
+    }
+
+    override func layout() {
+        super.layout()
+        let metrics = layoutMetrics(width: bounds.width)
+        var originY: CGFloat = 0
+        rowFrames = []
+        for (rowIndex, rowHeight) in metrics.rows.enumerated() {
+            let rowFrame = CGRect(x: 0, y: originY, width: bounds.width, height: rowHeight)
+            rowViews[rowIndex].frame = rowFrame
+            rowFrames.append(rowFrame)
+            var originX: CGFloat = 0
+            for (column, cell) in cellViews[rowIndex].enumerated() {
+                let columnWidth = metrics.columns[column]
+                cell.frame = CGRect(
+                    x: originX + Self.horizontalPadding,
+                    y: Self.verticalPadding,
+                    width: max(columnWidth - 2 * Self.horizontalPadding, 1),
+                    height: max(rowHeight - 2 * Self.verticalPadding, 1)
+                )
+                originX += columnWidth
+            }
+            originY += rowHeight
+        }
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.separatorColor.setStroke()
+        for (index, frame) in rowFrames.enumerated() {
+            let path = NSBezierPath()
+            path.lineWidth = index == 0 ? Self.headerRuleWidth : Self.rowRuleWidth
+            path.move(to: CGPoint(x: frame.minX, y: frame.maxY))
+            path.line(to: CGPoint(x: frame.maxX, y: frame.maxY))
+            path.stroke()
+        }
+    }
+
+    // MARK: NSTextViewDelegate
+
+    func textView(_ textView: NSTextView, clickedOnLink link: Any, at charIndex: Int) -> Bool {
+        guard let cell = textView as? CellView,
+            let span = cell.links.first(where: { NSLocationInRange(charIndex, $0.range) })
+        else {
+            return true
+        }
+        content.onLink(span)
+        return true
+    }
+
+    // MARK: Private helpers
+
+    private func makeCell(_ cell: PreviewTableContent.Cell) -> CellView {
+        let view = CellView(frame: .zero)
+        view.isEditable = false
+        view.isSelectable = true
+        view.drawsBackground = false
+        view.textContainerInset = .zero
+        view.textContainer?.lineFragmentPadding = 0
+        view.textContainer?.widthTracksTextView = true
+        view.linkTextAttributes = PreviewTheme.linkTextAttributes
+        view.links = cell.links
+        view.delegate = self
+        view.textStorage?.setAttributedString(cell.text)
+        view.setAccessibilityRole(.cell)
+        return view
+    }
+
+    private func layoutMetrics(width: CGFloat) -> (columns: [CGFloat], rows: [CGFloat]) {
+        let padding = 2 * Self.horizontalPadding
+        let natural = content.alignments.indices.map { column in
+            let widest = content.rows.map { row in
+                ceil(
+                    row[column].text.boundingRect(
+                        with: CGSize(width: Self.unboundedMeasureSize, height: Self.unboundedMeasureSize),
+                        options: []
+                    ).width
+                )
+            }.max()
+            return (widest ?? 0) + padding
+        }
+        let columns = Self.fit(natural: natural, into: width)
+        let rows = content.rows.map { row in
+            let tallest = row.indices.map { column in
+                ceil(
+                    row[column].text.boundingRect(
+                        with: CGSize(width: max(columns[column] - padding, 1), height: .greatestFiniteMagnitude),
+                        options: [.usesLineFragmentOrigin, .usesFontLeading]
+                    ).height
+                )
+            }.max()
+            return (tallest ?? 0) + 2 * Self.verticalPadding
+        }
+        return (columns, rows)
+    }
+
+    // Columns keep their natural width when everything fits; otherwise the narrow ones keep theirs and the wide ones
+    // share what is left
+    private static func fit(natural: [CGFloat], into available: CGFloat) -> [CGFloat] {
+        if natural.reduce(0, +) <= available {
+            return natural
+        }
+        var result = natural
+        var remaining = available
+        var open = Array(natural.indices)
+        while !open.isEmpty {
+            let share = remaining / CGFloat(open.count)
+            let fitting = open.filter { natural[$0] <= share }
+            if fitting.isEmpty {
+                for index in open {
+                    result[index] = share
+                }
+                break
+            }
+            for index in fitting {
+                remaining -= natural[index]
+            }
+            open.removeAll { fitting.contains($0) }
+        }
+        return result
+    }
+}

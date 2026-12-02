@@ -5,6 +5,8 @@ import EMinorCore
 @MainActor
 final class EditorTheme {
     // Stored with every run so a restyle can tell which runs already carry their style
+    // Shared by the editor and the preview so the text does not move when the mode changes
+    static let contentInset = NSSize(width: 12, height: 8)
     static let styleKey = NSAttributedString.Key("app.eminor.styleKinds")
 
     private static let headingScales: [(kinds: SpanKinds, scale: CGFloat)] = [
@@ -15,7 +17,7 @@ final class EditorTheme {
 
     let baseAttributes: [NSAttributedString.Key: Any]
     private let editorFont: EditorFont
-    private let pointSize: CGFloat
+    let pointSize: CGFloat
     private let usesInstalledFamily: Bool
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]
 
