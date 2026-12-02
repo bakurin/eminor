@@ -58,7 +58,7 @@ extension MarkdownStyler.SpanCollector {
         firstContentLine: Int,
         lastContentLine: Int
     ) {
-        guard let language = Self.language(of: codeBlock) else {
+        guard let language = CodeLanguage(codeBlock: codeBlock) else {
             return
         }
         var lineRanges: [Range<Int>] = []
@@ -70,14 +70,6 @@ extension MarkdownStyler.SpanCollector {
         }
         let tokens = CodeHighlighter(language: language).tokens(in: bytes, lines: lineRanges)
         spans.append(contentsOf: tokens.map { ByteSpan(range: $0.range, kinds: $0.kind.union(.codeBlock)) })
-    }
-
-    private static func language(of codeBlock: CodeBlock) -> CodeLanguage? {
-        guard let info = codeBlock.language else {
-            return nil
-        }
-        let word = info.utf8.prefix { !Line.isSpaceOrTab($0) && $0 != UInt8(ascii: "{") }
-        return CodeLanguage.named(ArraySlice(word))
     }
 
     private mutating func addCodeBlockLine(_ line: Int, firstLine: Int, rangeStart: Int, rangeEnd: Int) {
