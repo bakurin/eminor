@@ -1,4 +1,5 @@
 import EMinorAppCore
+import EMinorCore
 import SwiftUI
 
 struct GeneralSettingsView: View {
@@ -75,6 +76,23 @@ struct GeneralSettingsView: View {
                     }
                 }
             }
+            Picker(
+                String(localized: "Open notes in"),
+                selection: Binding(
+                    get: { settings.openNotesIn },
+                    set: { value in
+                        Task {
+                            errorMessage = await SettingsChange.perform { () async throws(SettingsChangeError) in
+                                try await controller.setOpenNotesIn(value)
+                            }
+                        }
+                    }
+                )
+            ) {
+                Text(String(localized: "Preview")).tag(NoteOpenMode.preview)
+                Text(String(localized: "Edit")).tag(NoteOpenMode.edit)
+            }
+            .disabled(controller.access != .editable)
             LabeledContent(String(localized: "Config file")) {
                 Button(String(localized: "Open config file")) {
                     Task { errorMessage = await openConfigFile() }
