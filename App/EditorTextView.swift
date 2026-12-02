@@ -30,7 +30,7 @@ final class EditorTextView: NSTextView {
         case .trackCheckbox(let checkbox):
             window?.makeFirstResponder(self)
             track(checkbox, from: event, styling: styling)
-        case .passThrough:
+        case .trackLink, .passThrough:
             super.mouseDown(with: event)
         }
     }
@@ -62,32 +62,16 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    private enum Tracked {
-        case drag
-        case release(NSPoint)
-    }
-
-    // A drag beyond the click tolerance stays in the queue for the text view's own handling
-    private func waitForRelease(in window: NSWindow, from start: NSPoint) -> Tracked? {
-        let mask: NSEvent.EventTypeMask = [.leftMouseUp, .leftMouseDragged]
-        while let next = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: false)
-        {
-            let point = convert(next.locationInWindow, from: nil)
-            if next.type == .leftMouseDragged,
-                !EditorClick.isJitter(dx: point.x - start.x, dy: point.y - start.y)
-            {
-                return .drag
-            }
-            _ = window.nextEvent(matching: mask, until: .distantFuture, inMode: .eventTracking, dequeue: true)
-            if next.type == .leftMouseUp {
-                return .release(point)
-            }
-        }
-        return nil
-    }
-
     private func toggle(_ checkbox: TaskCheckbox) {
-        guard let edit = checkbox.toggle(in: string), let storage = textContentStorage?.textStorage else {
+        guard let edit = checkbox.toggle(in: string) else {
+            return
+        }
+        apply(edit)
+    }
+
+    // One undo step with its own name; the preview's checkbox clicks arrive here too
+    func apply(_ edit: TextEdit) {
+        guard let storage = textContentStorage?.textStorage else {
             return
         }
         breakUndoCoalescing()
@@ -97,31 +81,5 @@ final class EditorTextView: NSTextView {
             undoManager?.setActionName(String(localized: "Toggle Checkbox"))
         }
         breakUndoCoalescing()
-    }
-
-    // The nearest insertion point `i` is on either side of the character under the pointer, so both neighbours
-    // are checked against their own frames
-    private func characterIndex(at point: NSPoint) -> Int? {
-        let candidates = EditorClick.hitCandidates(
-            insertion: characterIndexForInsertion(at: point),
-            textLength: (string as NSString).length
-        )
-        return candidates.first { frame(ofCharacterAt: $0)?.contains(point) == true }
-    }
-
-    private func frame(ofCharacterAt index: Int) -> NSRect? {
-        guard let textLayout = textLayoutManager, let contentStorage = textContentStorage,
-            let start = contentStorage.location(contentStorage.documentRange.location, offsetBy: index),
-            let end = contentStorage.location(start, offsetBy: 1),
-            let range = NSTextRange(location: start, end: end)
-        else {
-            return nil
-        }
-        var result: NSRect?
-        textLayout.enumerateTextSegments(in: range, type: .standard, options: []) { _, segmentFrame, _, _ in
-            result = segmentFrame.offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
-            return false
-        }
-        return result
     }
 }

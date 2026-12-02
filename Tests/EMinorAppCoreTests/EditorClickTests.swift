@@ -143,6 +143,59 @@
             #expect(result == testCase.expected, "\(testCase.name)")
         }
 
+        private struct PreviewCase: Sendable {
+            let click: ClickEvent
+            let onCheckbox: Bool
+            let onLink: Bool
+            let expected: EditorClick
+        }
+
+        private static let previewCases: [PreviewCase] = [
+            PreviewCase(click: ClickEvent(clickCount: 1), onCheckbox: false, onLink: true, expected: .trackLink(link)),
+            PreviewCase(
+                click: ClickEvent(clickCount: 1),
+                onCheckbox: true,
+                onLink: false,
+                expected: .trackCheckbox(checkbox)
+            ),
+            PreviewCase(
+                click: ClickEvent(clickCount: 1, modifiers: [.command]),
+                onCheckbox: false,
+                onLink: true,
+                expected: .openLink(link)
+            ),
+            PreviewCase(click: ClickEvent(clickCount: 2), onCheckbox: false, onLink: true, expected: .passThrough),
+            PreviewCase(
+                click: ClickEvent(clickCount: 1, modifiers: [.shift]),
+                onCheckbox: false,
+                onLink: true,
+                expected: .passThrough
+            ),
+            PreviewCase(click: ClickEvent(clickCount: 2), onCheckbox: true, onLink: false, expected: .passThrough),
+            PreviewCase(click: ClickEvent(clickCount: 1), onCheckbox: false, onLink: false, expected: .passThrough),
+        ]
+
+        @Test(arguments: previewCases)
+        private func mouseDownDecisionWhenLinksOpenOnPlainClick(_ testCase: PreviewCase) {
+            let result = EditorClick.mouseDown(
+                testCase.click,
+                checkbox: testCase.onCheckbox ? Self.checkbox : nil,
+                link: testCase.onLink ? Self.link : nil,
+                opensLinksOnPlainClick: true
+            )
+            #expect(result == testCase.expected)
+        }
+
+        @Test func mouseUpOnTheSameLinkOpens() {
+            #expect(EditorClick.mouseUp(trackingLink: Self.link, link: Self.link))
+        }
+
+        @Test func mouseUpOnAnotherLinkOrNothingDoesNotOpen() {
+            let other = LinkSpan(range: NSRange(location: 40, length: 4), destination: "b.md")
+            #expect(!EditorClick.mouseUp(trackingLink: Self.link, link: other))
+            #expect(!EditorClick.mouseUp(trackingLink: Self.link, link: nil))
+        }
+
         @Test func mouseUpOnTheSameCheckboxToggles() {
             #expect(EditorClick.mouseUp(tracking: Self.checkbox, checkbox: Self.checkbox))
         }

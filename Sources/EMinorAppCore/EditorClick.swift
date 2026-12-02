@@ -7,6 +7,8 @@
         case openLink(LinkSpan)
         /// Wait for the button to be released over the same checkbox, then toggle it.
         case trackCheckbox(TaskCheckbox)
+        /// Wait for the button to be released over the same link, then open it.
+        case trackLink(LinkSpan)
         /// Let the text view handle the click.
         case passThrough
 
@@ -17,12 +19,21 @@
         ///
         /// Command alone opens a link. A single click without modifiers on a checkbox is tracked, so a drag
         /// that starts on it still selects text. A double click does not track: its first click already toggled.
-        public static func mouseDown(_ click: ClickEvent, checkbox: TaskCheckbox?, link: LinkSpan?) -> EditorClick {
+        /// With `opensLinksOnPlainClick`, a single click without modifiers on a link is tracked the same way.
+        public static func mouseDown(
+            _ click: ClickEvent,
+            checkbox: TaskCheckbox?,
+            link: LinkSpan?,
+            opensLinksOnPlainClick: Bool = false
+        ) -> EditorClick {
             if click.modifiers == [.command], let link {
                 return .openLink(link)
             }
             if click.modifiers.isEmpty, click.clickCount == 1, let checkbox {
                 return .trackCheckbox(checkbox)
+            }
+            if opensLinksOnPlainClick, click.modifiers.isEmpty, click.clickCount == 1, let link {
+                return .trackLink(link)
             }
             return .passThrough
         }
@@ -55,6 +66,11 @@
         /// Whether releasing the button over `checkbox` completes a click that started on `tracking`.
         public static func mouseUp(tracking: TaskCheckbox, checkbox: TaskCheckbox?) -> Bool {
             tracking == checkbox
+        }
+
+        /// Whether releasing the button over `link` completes a click that started on `tracking`.
+        public static func mouseUp(trackingLink tracking: LinkSpan, link: LinkSpan?) -> Bool {
+            tracking == link
         }
     }
 #endif
