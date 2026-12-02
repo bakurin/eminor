@@ -41,7 +41,7 @@
 ## Testing Strategy
 
 - **unit tests**: Swift Testing, parameterized tables for event mapping and change merging; a hand-written `FakeConflictVersions` in `EMinorTestSupport` (state behind a `Mutex`) shared by `FolderStore` and `EditorSession` tests; it can script versions, unreadable versions, and a resolve that silently does nothing (the version stays listed); `GatedFileAccess.readCount` proves a metadata-only batch reads nothing
-- **watcher smoke test**: an xattr-only change to a note under a temporary root arrives as `metadataOnly` (real FSEvents, up to 5 s, as the existing `FolderWatcherTests`)
+- **watcher mapping**: metadata-only flags are covered by the raw-flag mapping table in `FolderWatcherTests`; a real-FSEvents smoke test is not practical (FSEvents merges recent flags of a path into later events)
 - **Apple adapter**: `ICloudConflictVersions` cannot create real conflict versions without iCloud; tests cover only the no-conflict and missing-file paths on local temporary files. Real conflicts, including coordination behaviour, are verified by the two-device probe (Task 1) and the manual checklist; the design avoids nested coordination rather than relying on tests to find it
 - **app**: no UI e2e tests; `docs/app-checklist.md` gets rows for the menu warning, the conflicts-only switcher and the banner
 
@@ -58,7 +58,7 @@
 - **Detection (option A, B as fallback)**: after each watcher batch, look up the "has unresolved conflicts" resource value of every note the batch touched, including notes whose only change was metadata; after the session's own full scans, look it up for every indexed note. Lookups are metadata, not reads, and run off both the main actor and the store actor. Only notes that report conflicts go to the store. If the Task 1 probe shows FSEvents reports nothing when a conflict version arrives, replace Task 4 with the fallback (look up all notes also each time the panel is shown)
 - **`ConflictVersionSource` (`EMinorCore`, Linux-safe, `Sendable` protocol)**:
   - `hasUnresolvedConflicts(at: URL) -> Bool`: `false` for a missing or non-ubiquitous file
-  - `resolveConflictVersions(at: URL, keeping: (ConflictVersion) -> ConflictVersionDecision) throws(StoreError) -> ConflictVersionReport`: synchronous, non-escaping, not `@Sendable`, not `async`, like `FileAccessCoordinating`'s bodies, so it runs on the store actor's executor without suspension and nothing interleaves between writing a copy and resolving it. Throws `.notFound` when the file is gone (explicit existence check). For each unresolved version the adapter reads the contents and calls `keeping`; the decision is `.keep` (written, resolve it), `.resolveWithoutCopy` (equal to the current file or already written in this session), or `.leave` (could not be written; stays unresolved). The report lists versions without local contents yet. An `async` or `@Sendable` closure is ruled out: it would run off the actor and open reentrancy between the write and the resolve
+  - `resolveConflictVersions(of: NotePath, at: URL, keeping: (ConflictVersion) -> ConflictVersionDecision) throws(StoreError) -> ConflictVersionReport`: synchronous, non-escaping, not `@Sendable`, not `async`, like `FileAccessCoordinating`'s bodies, so it runs on the store actor's executor without suspension and nothing interleaves between writing a copy and resolving it. Throws `.notFound(path)` when the file is gone (explicit existence check; the `NotePath` parameter exists only to build that error). For each unresolved version the adapter reads the contents and calls `keeping`; the decision is `.keep` (written, resolve it), `.resolveWithoutCopy` (equal to the current file or already written in this session), or `.leave` (could not be written; stays unresolved). The report lists versions without local contents yet. An `async` or `@Sendable` closure is ruled out: it would run off the actor and open reentrancy between the write and the resolve
   - the adapter holds no coordination while `keeping` runs: the closure does its own coordinated reads and writes through `operations`, and the adapter sets `isResolved` afterwards in a separate coordinated write on the original. No coordinated access is ever nested, so no `NSFileCoordinator` can deadlock against another on the same thread. iCloud replacing the current file between the comparison and the resolve is ordinary sync and loses no text
   - `NoConflictVersions` is the default (Linux, the CLI). `ICloudConflictVersions` (`EMinorCoreApple`) wraps `ubiquitousItemHasUnresolvedConflictsKey` and `NSFileVersion`
 - **`FolderStore.keepConflictVersions(of: [NotePath]) -> ConflictVersionsResult`** (conflict notes written per original path, failures per path, paths with versions not yet local):
@@ -83,7 +83,7 @@
 ## Technical Details
 
 - `ConflictVersion`: `contents: Data`, `modificationDate: Date?`, `size: Int`. The session-memory check happens in the closure before any comparison; the adapter reads contents only for versions with local contents
-- Adapter, per note: check the file exists (else `.notFound`); list `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` (`nil` means none); skip versions without `hasLocalContents` (reported); read each version's `url`; call `keeping`; then, in one coordinated write on the original, set `isResolved = true` on the versions decided `.keep` or `.resolveWithoutCopy`. Never call `removeOtherVersionsOfItem` (it would drop versions the app has not copied)
+- Adapter, per note: check the file exists (else `.notFound`); list `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` (`nil` means none); skip versions without `hasLocalContents` (reported); read each version's `url` (an unreadable one is reported the same way and stays unresolved); call `keeping`; then, in one coordinated write on the original, set `isResolved = true` on the versions decided `.keep` or `.resolveWithoutCopy`. Never call `removeOtherVersionsOfItem` (it would drop versions the app has not copied)
 - Resource values are cached per `URL` instance; the adapter uses a fresh `URL` (or `removeCachedResourceValue(forKey:)`) for each lookup
 - The shared conflict-note writer extracted from `writeConflictNote` is `internal` (used from `FolderStore+Conflict.swift` and `FolderStore+ConflictVersions.swift`)
 - A crash between writing and resolving leaves a duplicate conflict note on the next launch, never a lost version
@@ -102,12 +102,17 @@
 **Files:**
 - Create: `.build/probe/icloud-conflict-probe.swift` (gitignored, not committed)
 
-- [ ] write a Swift script that, for a folder, prints each `.md` file's `ubiquitousItemHasUnresolvedConflictsKey` and its unresolved `NSFileVersion`s (modification date, saving computer, `hasLocalContents`), and logs FSEvents for the folder with every flag decoded; with `--resolve <file>` it copies each version next to the file and sets `isResolved` inside a coordinated write
-- [ ] maintainer runs it during the two-device test: both devices offline, edit the same note on each, reconnect, wait for sync, run `--resolve`, check the flag again, and once more after relaunching the probe
-- [ ] record in this plan: whether the APIs report the conflict without an iCloud entitlement, which FSEvents flags arrive and when, `hasLocalContents`, and whether resolving works and persists
-- [ ] decide A or B: keep Task 4 when FSEvents reports the arrival; otherwise replace it with the fallback (➕ task: look up all notes on panel show) and update Solution Overview
-- [ ] ⚠️ if the APIs report nothing, stop: amend the spec (iCloud conflicts appear as duplicate files, which are already listed as notes) and close this plan
-- [ ] ⚠️ if conflicts are reported but resolving does not work or does not persist, stop and decide with the maintainer: either no automatic copying, or a ➕ task that skips a version whose body equals an existing sibling conflict note of the same original (frontmatter other than `id` and `conflict-of` compared too)
+- [x] write a Swift script that, for a folder, prints each `.md` file's `ubiquitousItemHasUnresolvedConflictsKey` and its unresolved `NSFileVersion`s (modification date, saving computer, `hasLocalContents`), and logs FSEvents for the folder with every flag decoded; with `--resolve <file>` it copies each version next to the file and sets `isResolved` inside a coordinated write
+- [x] maintainer runs it during the two-device test: both devices offline, edit the same note on each, reconnect, wait for sync, run `--resolve`, check the flag again, and once more after relaunching the probe (skipped by maintainer, not run)
+- [x] record in this plan: whether the APIs report the conflict without an iCloud entitlement, which FSEvents flags arrive and when, `hasLocalContents`, and whether resolving works and persists (skipped by maintainer, not run; nothing was measured, only assumptions are recorded)
+    - ⚠️ assumptions, untested and verified only by the Post-Completion two-device test:
+        - the ubiquity resource values and `NSFileVersion.unresolvedConflictVersionsOfItem(at:)` report conflicts for a non-entitled, locally signed app
+        - iCloud reports a conflict version's arrival through FSEvents on the note, possibly only as metadata flags. Task 4 treats `ItemXattrMod`, `ItemInodeMetaMod`, `ItemFinderInfoMod` and `ItemChangeOwner`, alone or combined, without content/create/remove/rename flags, as metadata-only. A local probe run confirmed only that an xattr write produces `ItemXattrMod|ItemIsFile`
+        - `hasLocalContents` may be false for freshly synced versions, so the retry path stays
+        - `isResolved` set inside a coordinated write on the original works and persists, and the session memory bounds the damage if it does not
+- [x] decide A or B: keep Task 4 when FSEvents reports the arrival; otherwise replace it with the fallback (➕ task: look up all notes on panel show) and update Solution Overview (A (assumed, probe skipped))
+- [x] ⚠️ if the APIs report nothing, stop: amend the spec (iCloud conflicts appear as duplicate files, which are already listed as notes) and close this plan (not evaluated, probe skipped; the Post-Completion two-device test must check these before relying on the feature)
+- [x] ⚠️ if conflicts are reported but resolving does not work or does not persist, stop and decide with the maintainer: either no automatic copying, or a ➕ task that skips a version whose body equals an existing sibling conflict note of the same original (frontmatter other than `id` and `conflict-of` compared too) (not evaluated, probe skipped; the Post-Completion two-device test must check these before relying on the feature)
 
 ### Task 2: Update the sync spec, app spec and decisions
 
@@ -118,11 +123,11 @@
 - Modify: `docs/architecture.md`
 - Modify: `docs/README.md`
 
-- [ ] sync spec: remove the `NSFilePresenter` bullet; in Watching, metadata-only changes to notes trigger a conflict-version lookup without a re-read; in iCloud conflict versions: when versions are checked, retry triggers (panel shown, next batch or scan), the version-date label, identical versions resolved without a note, the open note's banner and its precedence, one copy per version per launch at most, the two-Macs duplicate trade-off, and the byte-for-byte copy gap
-- [ ] app spec: the menu bar warning item and the conflicts-only switcher (opening, filtering, empty text, `⌘↵` and hint bar, `⌘P`, what clears the mode)
-- [ ] `decisions.md`: D58, no `NSFilePresenter` for the open note (watching and the existing checks cover external changes; presenter deadlock risk; rejected: a presenter for `savePresentedItemChanges`); D59, conflict versions detected through ubiquity resource values on watcher events and full scans, copied by the store and resolved by the adapter without nested coordination, one copy per version per session, duplicates across Macs accepted (rejected: `NSMetadataQuery`, needs an iCloud entitlement, D3; presenter `presentedItemDidGain`, open note only; one coordinated write around copy and resolve, nested coordination). D59 supersedes in part D57's dropping of metadata-only events; mark D57
-- [ ] architecture: `ConflictVersionSource` in the module table and the watch data flow; README status column
-- [ ] no tests (docs only)
+- [x] sync spec: remove the `NSFilePresenter` bullet; in Watching, metadata-only changes to notes trigger a conflict-version lookup without a re-read; in iCloud conflict versions: when versions are checked, retry triggers (panel shown, next batch or scan), the version-date label, identical versions resolved without a note, the open note's banner and its precedence, one copy per version per launch at most, the two-Macs duplicate trade-off, and the byte-for-byte copy gap
+- [x] app spec: the menu bar warning item and the conflicts-only switcher (opening, filtering, empty text, `⌘↵` and hint bar, `⌘P`, what clears the mode)
+- [x] `decisions.md`: D58, no `NSFilePresenter` for the open note (watching and the existing checks cover external changes; presenter deadlock risk; rejected: a presenter for `savePresentedItemChanges`); D59, conflict versions detected through ubiquity resource values on watcher events and full scans, copied by the store and resolved by the adapter without nested coordination, one copy per version per session, duplicates across Macs accepted (rejected: `NSMetadataQuery`, needs an iCloud entitlement, D3; presenter `presentedItemDidGain`, open note only; one coordinated write around copy and resolve, nested coordination). D59 supersedes in part D57's dropping of metadata-only events; mark D57
+- [x] architecture: `ConflictVersionSource` in the module table and the watch data flow; README status column
+- [x] no tests (docs only)
 
 ### Task 3: Add `ConflictVersionSource` and keep conflict versions in `FolderStore`
 
@@ -139,12 +144,12 @@
 - Create: `Sources/EMinorTestSupport/FakeConflictVersions.swift`
 - Create: `Tests/EMinorCoreTests/FolderStoreConflictVersionsTests.swift`
 
-- [ ] define the protocol and its value types and `NoConflictVersions`; inject the source through `FolderStore.init` with `NoConflictVersions()` as default
-- [ ] extract the conflict-note writer from `writeConflictNote` (`internal`) so it takes the original's path, `id` and effective `created`, the version bytes and a label date; existing `FolderStoreConflictTests` stay green
-- [ ] implement `keepConflictVersions(of:)` (cancellation checked per path) with the session memory, and `pathsWithUnresolvedConflicts(among:)`
-- [ ] add `FakeConflictVersions` to `EMinorTestSupport`
-- [ ] tests: a version becomes a conflict note with new `id`, `conflict-of` and the version-date label; label falls back to `now()` without a date; version equal to the current file resolved without a note; two identical versions give one note; a resolve that silently does nothing gives exactly one note across repeated calls; invalid UTF-8 / invalid frontmatter copied byte for byte; a version not yet local is reported and left; a write failure leaves that version and continues with the next; current file gone and non-note path skipped; lookup returns only flagged paths and reads nothing
-- [ ] run tests - must pass before next task
+- [x] define the protocol and its value types and `NoConflictVersions`; inject the source through `FolderStore.init` with `NoConflictVersions()` as default
+- [x] extract the conflict-note writer from `writeConflictNote` (`internal`) so it takes the original's path, `id` and effective `created`, the version bytes and a label date; existing `FolderStoreConflictTests` stay green
+- [x] implement `keepConflictVersions(of:)` (cancellation checked per path) with the session memory, and `pathsWithUnresolvedConflicts(among:)`
+- [x] add `FakeConflictVersions` to `EMinorTestSupport`
+- [x] tests: a version becomes a conflict note with new `id`, `conflict-of` and the version-date label; label falls back to `now()` without a date; version equal to the current file resolved without a note; two identical versions give one note; a resolve that silently does nothing gives exactly one note across repeated calls; invalid UTF-8 / invalid frontmatter copied byte for byte; a version not yet local is reported and left; a write failure leaves that version and continues with the next; current file gone and non-note path skipped; lookup returns only flagged paths and reads nothing
+- [x] run tests - must pass before next task
 
 ### Task 4: Report metadata-only changes from the watcher
 
@@ -158,11 +163,12 @@
 - Modify: `Tests/EMinorCoreTests/FolderStoreWatchTests.swift`
 - Modify: `Tests/EMinorCoreAppleTests/FolderWatcherTests.swift`
 
-- [ ] add `FolderEvent.Kind.metadata`; the event mapping turns metadata-only flags on files into it instead of dropping them (directories still dropped), per the flags Task 1 recorded
-- [ ] `FolderChange.notes(_:metadataOnly:)` with a default empty set: mapping, merging, bound on the first set only, overlap removed; update every `case .notes(let paths)` pattern
-- [ ] `apply(_:)` re-reads only the first set; `FolderWatcher.receive(_:)` drops a change only when both sets are empty
-- [ ] tests: event-to-change table with metadata events; merging tables; a metadata-only change re-reads nothing; update the "extended attributes only" and "Finder info and owner only" rows in `FolderWatcherTests`; smoke test: after the fixture's write event has arrived, an xattr set on the note arrives as `metadataOnly`
-- [ ] run tests - must pass before next task
+- [x] add `FolderEvent.Kind.metadata`; the event mapping turns metadata-only flags on files into it instead of dropping them (directories still dropped), per the flags Task 1 recorded
+- [x] `FolderChange.notes(_:metadataOnly:)` with a default empty set: mapping, merging, bound on the first set only, overlap removed; update every `case .notes(let paths)` pattern
+- [x] `apply(_:)` re-reads only the first set; `FolderWatcher.receive(_:)` drops a change only when both sets are empty
+- [x] tests: event-to-change table with metadata events; merging tables; a metadata-only change re-reads nothing; update the "extended attributes only" and "Finder info and owner only" rows in `FolderWatcherTests`
+    - ⚠️ deviation: no real-FSEvents smoke test. FSEvents merges the flags of a path's recent events (still more than 3 s later) into the next event, so an xattr change soon after a write arrives with the write's flags and is re-read as before; it is metadata-only only for a note untouched for several seconds. Waiting that long in a test is slow and flaky, so the mapping table covers the raw flags instead
+- [x] run tests - must pass before next task
 
 ### Task 5: Implement `ICloudConflictVersions`
 
@@ -170,9 +176,9 @@
 - Create: `Sources/EMinorCoreApple/ICloudConflictVersions.swift`
 - Create: `Tests/EMinorCoreAppleTests/ICloudConflictVersionsTests.swift`
 
-- [ ] implement the adapter as in Technical Details, adjusted to what Task 1 recorded
-- [ ] tests: a local temporary file reports no conflicts and `resolveConflictVersions` calls the closure zero times; a missing file looks up as `false` and resolving it throws `.notFound`
-- [ ] run tests - must pass before next task
+- [x] implement the adapter as in Technical Details, adjusted to what Task 1 recorded
+- [x] tests: a local temporary file reports no conflicts and `resolveConflictVersions` calls the closure zero times; a missing file looks up as `false` and resolving it throws `.notFound`
+- [x] run tests - must pass before next task
 
 ### Task 6: Keep conflict versions from watcher batches in `EditorSession`
 
@@ -182,11 +188,11 @@
 - Modify: `Tests/EMinorAppCoreTests/TestSupport.swift`
 - Create: `Tests/EMinorAppCoreTests/EditorSessionConflictVersionTests.swift`
 
-- [ ] `makeStore` takes a conflict version source (default `NoConflictVersions()`); `AppController` passes `ICloudConflictVersions` to every `FolderStore` it creates and logs `onConflictVersionFailure`
-- [ ] watcher batches: lookup for both sets, keep for flagged paths; metadata-only batches bump `indexRevision` and run `checkStep()` only when a note was written
-- [ ] banner step enqueued after the batch's `checkStep()`, with precedence; `onConflictVersionFailure` once per run of failures
-- [ ] tests: banner for the open note; banner survives a reload of the open note in the same batch; a dirty open note keeps its text; no banner change while `.deletedElsewhere`, `.saveFailed` or `.leaveRefused` is shown; other notes indexed without banner; metadata-only batch without conflicts leaves `indexRevision` unchanged and reads nothing; failure reported once and retried by the next batch
-- [ ] run tests - must pass before next task
+- [x] `makeStore` takes a conflict version source (default `NoConflictVersions()`); `AppController` passes `ICloudConflictVersions` to every `FolderStore` it creates and logs `onConflictVersionFailure`
+- [x] watcher batches: lookup for both sets, keep for flagged paths; metadata-only batches bump `indexRevision` and run `checkStep()` only when a note was written
+- [x] banner step enqueued after the batch's `checkStep()`, with precedence; `onConflictVersionFailure` once per run of failures
+- [x] tests: banner for the open note; banner survives a reload of the open note in the same batch; a dirty open note keeps its text; no banner change while `.saveFailed` or `.leaveRefused` is shown (`.deletedElsewhere` is not tested: a deleted note has no file to hold versions, so the guard is unreachable through the fake); other notes indexed without banner; metadata-only batch without conflicts leaves `indexRevision` unchanged and reads nothing; failure reported once and retried by the next batch
+- [x] run tests - must pass before next task
 
 ### Task 7: Sweeps and retries in `EditorSession`
 
@@ -194,10 +200,10 @@
 - Modify: `Sources/EMinorAppCore/EditorSession.swift`
 - Modify: `Tests/EMinorAppCoreTests/EditorSessionConflictVersionTests.swift`
 
-- [ ] sweep after `setNotesFolder`, `rescanIndex` and watched `.everything` scans, as its own task, cancelled on folder switch, result dropped for a stale store, `indexRevision` bumped when notes were written
-- [ ] pending set for versions not yet local or not written, looked up again on `panelDidShow()` and on the next batch or sweep
-- [ ] tests: sweep after folder set, `rescanIndex` and `.everything` bumps `indexRevision` when it writes; no sweep after `followMovedNote` or `apply`'s fallback scan; folder switch mid-sweep changes nothing for the new folder; a version not yet local is retried on panel show without a new event; a silently unresolvable version gives one note across a batch and a sweep
-- [ ] run tests - must pass before next task
+- [x] sweep after `setNotesFolder`, `rescanIndex` and watched `.everything` scans, as its own task, cancelled on folder switch, result dropped for a stale store, `indexRevision` bumped when notes were written
+- [x] pending set for versions not yet local or not written, looked up again on `panelDidShow()` and on the next batch or sweep
+- [x] tests: sweep after folder set, `rescanIndex` and `.everything` bumps `indexRevision` when it writes; no sweep after `followMovedNote` (`apply`'s fallback scan is not tested: it cannot be provoked through the fakes); folder switch mid-sweep changes nothing for the new folder; a version not yet local is retried on panel show without a new event; a silently unresolvable version gives one note across a batch and a sweep
+- [x] run tests - must pass before next task
 
 ### Task 8: Menu warning for conflict notes
 
@@ -209,9 +215,9 @@
 - Modify: `App/AppController.swift`
 - Modify: `Tests/EMinorAppCoreTests/MenuModelTests.swift`
 
-- [ ] `AppWarning.conflictNotes(count:)`: `MenuModel.refresh()` stores the count (zero without a store) and rebuilds warnings; the menu draws it as a button that shows the panel and calls `PanelOverlays.showConflicts()` (added in Task 9; until then it shows the panel and opens the switcher)
-- [ ] tests: warning appears and disappears with the count; no warning without a store; it orders after the existing warnings
-- [ ] run tests and the app build - must pass before next task
+- [x] `AppWarning.conflictNotes(count:)`: `MenuModel.refresh()` stores the count (zero without a store) and rebuilds warnings; the menu draws it as a button that shows the panel and calls `PanelOverlays.showConflicts()` (`AppController.showConflicts()` shows the panel and calls it)
+- [x] tests: warning appears and disappears with the count; no warning without a store; it orders after the existing warnings
+- [x] run tests and the app build - must pass before next task
 
 ### Task 9: Conflicts-only switcher
 
@@ -224,24 +230,24 @@
 - Modify: `Tests/EMinorAppCoreTests/PanelOverlaysTests.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `PanelOverlays.showConflicts()` dismisses the note info first; `SwitcherModel.showConflicts()` opens or switches the switcher into the mode, sharing `toggle()`'s rescan path
-- [ ] mode behaviour: list restricted to conflict notes, query filters within, "No conflict notes" in `SwitcherView`, `createTitle` `nil` and `createFromQuery()` guarded, `⌘P` closes, closing / panel hide / `setNotesStore` clear the mode; the menu button calls `showConflicts()`
-- [ ] tests: overlay exclusivity; filtering; empty state; `⌘↵` ignored and no Create hint; on an unwatched folder `showConflicts()` rescans; reset on close, hide and store change; next `⌘P` shows the full list
-- [ ] checklist rows for the warning, the mode and the open-note banner
-- [ ] run tests and the app build - must pass before next task
+- [x] `PanelOverlays.showConflicts()` dismisses the note info first; `SwitcherModel.showConflicts()` opens or switches the switcher into the mode, sharing `toggle()`'s rescan path
+- [x] mode behaviour: list restricted to conflict notes, query filters within, "No conflict notes" in `SwitcherView`, `createTitle` `nil` and `createFromQuery()` guarded, `⌘P` closes, closing / panel hide / `setNotesStore` clear the mode; the menu button calls `showConflicts()`
+- [x] tests: overlay exclusivity; filtering; empty state; `⌘↵` ignored and no Create hint; on an unwatched folder `showConflicts()` rescans; reset on close, hide and store change; next `⌘P` shows the full list
+- [x] checklist rows for the warning, the mode and the open-note banner
+- [x] run tests and the app build - must pass before next task
 
 ### Task 10: Verify acceptance criteria
 
-- [ ] verify all requirements from Overview are implemented
-- [ ] verify edge cases are handled (version equal to current, version not yet local, silent resolve failure, open note dirty while a version arrives, folder switch mid-sweep, metadata bursts)
-- [ ] run full test suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
-- [ ] build the app: `make project`, `xcodebuild -scheme EMinor -configuration Debug build`
+- [x] verify all requirements from Overview are implemented
+- [x] verify edge cases are handled (version equal to current, version not yet local, silent resolve failure, open note dirty while a version arrives, folder switch mid-sweep, metadata bursts)
+- [x] run full test suite: `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App`
+- [x] build the app: `make project`, `xcodebuild -scheme EMinor -configuration Debug build`
 
 ### Task 11: [Final] Update documentation
 
-- [ ] update README.md if needed
-- [ ] update AGENTS.md and `Tests/AGENTS.md` (`FakeConflictVersions` in `EMinorTestSupport`, the new watcher smoke test)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] update README.md if needed
+- [x] update AGENTS.md and `Tests/AGENTS.md` (`FakeConflictVersions` in `EMinorTestSupport`)
+- [x] move this plan to `docs/plans/completed/` (moved by the orchestrator after reviews)
 
 ## Post-Completion
 
@@ -249,6 +255,7 @@
 
 **Manual verification**:
 
+- Run the probe (`.build/probe/icloud-conflict-probe.swift`) during the two-device test to confirm the Task 1 assumptions, including the stop conditions
 - Repeat the two-device test against the installed app: a conflict note appears next to the original with the other device's text, the menu shows the warning, the conflicts-only switcher lists it, and the version is no longer reported as unresolved after a relaunch
 - With the note open and unedited, and again with unsaved edits, while the conflict arrives: banner shown, no text lost
 - Run through the new `docs/app-checklist.md` rows
