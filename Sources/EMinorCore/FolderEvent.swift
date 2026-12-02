@@ -3,6 +3,8 @@ public struct FolderEvent: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         case file
         case directory
+        /// Only metadata of a file changed (extended attributes, Finder info, owner, inode times), not its content.
+        case metadata
         /// The platform lost track of what changed, so everything must be re-read.
         case rescanRequired
     }

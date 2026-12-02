@@ -11,11 +11,11 @@
         private static let contentFlags = FSEventStreamEventFlags(
             kFSEventStreamEventFlagItemCreated | kFSEventStreamEventFlagItemRemoved
                 | kFSEventStreamEventFlagItemRenamed | kFSEventStreamEventFlagItemModified
-                | kFSEventStreamEventFlagItemInodeMetaMod | kFSEventStreamEventFlagItemCloned
+                | kFSEventStreamEventFlagItemCloned
         )
-        private static let noiseFlags = FSEventStreamEventFlags(
+        private static let metadataFlags = FSEventStreamEventFlags(
             kFSEventStreamEventFlagItemXattrMod | kFSEventStreamEventFlagItemFinderInfoMod
-                | kFSEventStreamEventFlagItemChangeOwner
+                | kFSEventStreamEventFlagItemChangeOwner | kFSEventStreamEventFlagItemInodeMetaMod
         )
         private static let structureFlags = FSEventStreamEventFlags(
             kFSEventStreamEventFlagItemCreated | kFSEventStreamEventFlagItemRemoved
@@ -24,8 +24,9 @@
 
         // Maps the raw FSEvents reports to events relative to the watched folder.
         //
-        // Metadata-only changes (extended attributes, Finder info, owner) are dropped because iCloud makes them
-        // constantly; a directory is reported only when it appears, disappears or moves, because its content
+        // Metadata-only changes of a file (extended attributes, Finder info, owner, inode times) are reported as
+        // `.metadata` because iCloud may announce a new conflict version only that way, yet they never need a
+        // re-read; a directory is reported only when it appears, disappears or moves, because its content
         // changes arrive as events for the files themselves.
         //
         // FSEvents can still deliver the creation of a folder made just before the stream started. When the folder
@@ -49,9 +50,6 @@
                     result.append(FolderEvent(path: "", kind: .rescanRequired))
                     continue
                 }
-                if flag & contentFlags == 0 && flag & noiseFlags != 0 {
-                    continue
-                }
                 if isDirectory {
                     if relative.isEmpty && rootExisted {
                         continue
@@ -60,7 +58,8 @@
                         result.append(FolderEvent(path: relative, kind: .directory))
                     }
                 } else {
-                    result.append(FolderEvent(path: relative, kind: .file))
+                    let isMetadataOnly = flag & contentFlags == 0 && flag & metadataFlags != 0
+                    result.append(FolderEvent(path: relative, kind: isMetadataOnly ? .metadata : .file))
                 }
             }
             return result

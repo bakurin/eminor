@@ -1,11 +1,14 @@
 /// What the index must re-read after a batch of file system events.
 public enum FolderChange: Equatable, Sendable {
-    /// Re-read these notes only.
-    case notes(Set<NotePath>)
+    /// Re-read the first set of notes. The second set holds notes whose metadata changed without a reported content
+    /// change: they need no re-read, but may carry state that lives outside the file's bytes. It never overlaps the
+    /// first set.
+    case notes(Set<NotePath>, metadataOnly: Set<NotePath> = [])
     /// Scan the whole folder.
     case everything
 
-    /// The most note paths one change tracks; a bigger batch is cheaper as one scan than as many refreshes.
+    /// The most note paths one change tracks, to re-read or to look up; a bigger batch is cheaper as one scan than as
+    /// many refreshes.
     /// The figure is a guess at where per-path refreshes (one coordinated read each) start to cost more than a scan.
     public static let maximumPathCount = 100
 
@@ -13,6 +16,7 @@ public enum FolderChange: Equatable, Sendable {
     /// with a dot prefix) are ignored, so the result may be an empty `.notes` set.
     public init(events: [FolderEvent]) {
         var paths: Set<NotePath> = []
+        var metadataOnly: Set<NotePath> = []
         for event in events {
             switch event.kind {
             case .rescanRequired:
@@ -28,23 +32,30 @@ public enum FolderChange: Equatable, Sendable {
                 if !Self.hasDotComponent(event.path), let path = try? NotePath(event.path) {
                     paths.insert(path)
                 }
+            case .metadata:
+                if !Self.hasDotComponent(event.path), let path = try? NotePath(event.path) {
+                    metadataOnly.insert(path)
+                }
             }
         }
-        self = Self.bounded(paths)
+        self = Self.bounded(paths, metadataOnly: metadataOnly)
     }
 
     /// The change that covers both `self` and `other`.
     public func merging(_ other: FolderChange) -> FolderChange {
         switch (self, other) {
-        case (.notes(let lhs), .notes(let rhs)):
-            return Self.bounded(lhs.union(rhs))
+        case (.notes(let lhs, let lhsMetadata), .notes(let rhs, let rhsMetadata)):
+            return Self.bounded(lhs.union(rhs), metadataOnly: lhsMetadata.union(rhsMetadata))
         default:
             return .everything
         }
     }
 
-    private static func bounded(_ paths: Set<NotePath>) -> FolderChange {
-        paths.count > maximumPathCount ? .everything : .notes(paths)
+    private static func bounded(_ paths: Set<NotePath>, metadataOnly: Set<NotePath>) -> FolderChange {
+        let metadataOnly = metadataOnly.subtracting(paths)
+        // Each metadata-only path costs a lookup too, and a scan runs the lookup for every note anyway
+        return paths.count + metadataOnly.count > maximumPathCount
+            ? .everything : .notes(paths, metadataOnly: metadataOnly)
     }
 
     // Byte-wise because `.` followed by a combining mark is a single `Character`

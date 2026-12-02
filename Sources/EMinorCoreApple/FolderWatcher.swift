@@ -213,7 +213,7 @@
 
         private func receive(_ events: [FolderEvent]) {
             let change = FolderChange(events: events)
-            if case .notes(let paths) = change, paths.isEmpty {
+            if case .notes(let paths, let metadataOnly) = change, paths.isEmpty, metadataOnly.isEmpty {
                 return
             }
             let continuation = state.withLock { state -> AsyncStream<Void>.Continuation? in

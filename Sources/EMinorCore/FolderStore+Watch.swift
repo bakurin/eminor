@@ -3,9 +3,10 @@ import Foundation
 extension FolderStore {
     /// Brings the index up to date with a change reported by a folder watcher.
     ///
-    /// `.everything` runs ``scan()``. `.notes` re-reads the listed paths with ``refresh(_:)``: paths with a file
-    /// on disk first, then the ones that are gone, so a rename reported as both paths keeps the note's `id` whatever
-    /// the order of the report. When a refresh fails, one full scan replaces the remaining refreshes.
+    /// `.everything` runs ``scan()``. `.notes` re-reads the listed paths, but not the metadata-only ones, with
+    /// ``refresh(_:)``: paths with a file on disk first, then the ones that are gone, so a rename reported as both
+    /// paths keeps the note's `id` whatever the order of the report. When a refresh fails, one full scan replaces the
+    /// remaining refreshes.
     ///
     /// - Throws: `StoreError` when the root cannot be read or the fallback scan fails, `CancellationError` when the
     ///   task is cancelled. Refreshes that completed before the failure stay applied; the rest of the index is
@@ -14,7 +15,7 @@ extension FolderStore {
         switch change {
         case .everything:
             try await scan()
-        case .notes(let paths):
+        case .notes(let paths, _):
             try operations.checkRoot()
             do throws(StoreError) {
                 try refreshPresentFirst(paths)

@@ -37,6 +37,22 @@ struct FolderStoreWatchTests {
         }
     }
 
+    @Test func aMetadataOnlyPathIsNotReadAgain() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile("acme.md", "# Before\n", in: root)
+            let access = RecordingFileAccess()
+            let store = makeStore(root: root, fileAccess: access)
+            try await store.scan()
+            try writeNoteFile("acme.md", "# After\n", in: root)
+            let accessesBefore = access.accesses.count
+
+            try await store.apply(.notes([], metadataOnly: [try NotePath("acme.md")]))
+
+            #expect(access.accesses.count == accessesBefore)
+            #expect(await store.summary(at: try NotePath("acme.md"))?.title == "Before")
+        }
+    }
+
     @Test func aDeletedNoteIsDropped() async throws {
         try await withTemporaryRoot { root in
             try writeNoteFile("acme.md", "# Acme\n", in: root)

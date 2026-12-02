@@ -30,7 +30,7 @@
 
             var reportedPaths: Set<NotePath> {
                 changes.reduce(into: []) { paths, change in
-                    if case .notes(let reported) = change {
+                    if case .notes(let reported, _) = change {
                         paths.formUnion(reported)
                     }
                 }
@@ -99,7 +99,33 @@
                 name: "extended attributes only",
                 path: "/root/a.md",
                 flags: flags(kFSEventStreamEventFlagItemIsFile, kFSEventStreamEventFlagItemXattrMod),
-                expected: []
+                expected: [FolderEvent(path: "a.md", kind: .metadata)]
+            ),
+            MappingCase(
+                name: "extended attributes with inode metadata",
+                path: "/root/a.md",
+                flags: flags(
+                    kFSEventStreamEventFlagItemIsFile,
+                    kFSEventStreamEventFlagItemXattrMod,
+                    kFSEventStreamEventFlagItemInodeMetaMod
+                ),
+                expected: [FolderEvent(path: "a.md", kind: .metadata)]
+            ),
+            MappingCase(
+                name: "inode metadata only",
+                path: "/root/a.md",
+                flags: flags(kFSEventStreamEventFlagItemIsFile, kFSEventStreamEventFlagItemInodeMetaMod),
+                expected: [FolderEvent(path: "a.md", kind: .metadata)]
+            ),
+            MappingCase(
+                name: "inode metadata with a write",
+                path: "/root/a.md",
+                flags: flags(
+                    kFSEventStreamEventFlagItemIsFile,
+                    kFSEventStreamEventFlagItemModified,
+                    kFSEventStreamEventFlagItemInodeMetaMod
+                ),
+                expected: [FolderEvent(path: "a.md", kind: .file)]
             ),
             MappingCase(
                 name: "Finder info and owner only",
@@ -109,6 +135,12 @@
                     kFSEventStreamEventFlagItemFinderInfoMod,
                     kFSEventStreamEventFlagItemChangeOwner
                 ),
+                expected: [FolderEvent(path: "a.md", kind: .metadata)]
+            ),
+            MappingCase(
+                name: "directory extended attributes",
+                path: "/root/Work",
+                flags: flags(kFSEventStreamEventFlagItemIsDir, kFSEventStreamEventFlagItemXattrMod),
                 expected: []
             ),
             MappingCase(
@@ -357,14 +389,14 @@
                 try Self.write("two", to: root.appending(component: "b.md"))
                 let expected: Set<NotePath> = try [Self.path("a.md"), Self.path("b.md")]
                 let merged = await Self.wait {
-                    if case .notes(let paths) = watcher.pendingChange { return paths.isSuperset(of: expected) }
+                    if case .notes(let paths, _) = watcher.pendingChange { return paths.isSuperset(of: expected) }
                     return false
                 }
                 #expect(merged)
 
                 var iterator = stream.makeAsyncIterator()
                 let first = await iterator.next()
-                guard case .notes(let paths) = first else {
+                guard case .notes(let paths, _) = first else {
                     Issue.record("expected a notes change, got \(String(describing: first))")
                     return
                 }
