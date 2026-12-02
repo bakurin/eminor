@@ -49,7 +49,7 @@
 - `Sources/EMinorCore/Markdown/MarkdownDocumentParser.swift`: `enum MarkdownDocumentParser` (internal) with
   - `struct Source: Sendable` holding `bytes: [UInt8]` (the original bytes), `offsets: TextOffsets` and `utf16Length: Int`, all built from one contiguous copy of the text
   - `static func source(of text: String) -> Source`: the single copy, so callers that also need the offsets for their own fallback build nothing twice
-  - `static func withDocument<Output: Sendable>(_ source: Source, _ work: @escaping @Sendable (Document, Source) -> Output) -> Output?`: prepares the parse bytes, returns `nil` when a line exceeds the container depth or the thread cannot be created, and otherwise parses with `[.disableSmartOpts]` on the large stack and hands the document and the source to `work`
+  - `static func withDocument<Output: Sendable>(_ source: Source, _ work: @escaping @Sendable (Document) -> Output) -> Output?`: prepares the parse bytes, returns `nil` when a line exceeds the container depth or the thread cannot be created, and otherwise parses with `[.disableSmartOpts]` on the large stack and hands the document to `work`
 - The large-stack runner and the depth check stay nested types of the parser, in `Markdown/MarkdownDocumentParser+LargeStack.swift` (`LargeStack.run<Output: Sendable>`, renamed from `Result` so it no longer shadows `Swift.Result`) and `Markdown/MarkdownDocumentParser+Depth.swift` (`maxContainerDepth`, `exceedsContainerDepth(_:)`)
 - `MarkdownStyler.style(_:)` keeps its contract: `withDocument` returning `nil` gives the unstyled result
 
@@ -62,12 +62,12 @@
 - Move: the 10 test files listed in Context → `Tests/EMinorCoreTests/Markdown/`
 - Modify: `docs/backlog/bare-url-links.md`, `docs/backlog/fence-detection-in-containers.md`
 
-- [ ] `git mv` the source files into `Sources/EMinorCore/Markdown/`
-- [ ] `git mv` the test files into `Tests/EMinorCoreTests/Markdown/`
-- [ ] update the `where:` paths in the two backlog files
-- [ ] `git diff --stat -M -- Sources Tests` shows renames only (100% similarity)
-- [ ] `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` pass without code changes
-- [ ] `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build` succeed
+- [x] `git mv` the source files into `Sources/EMinorCore/Markdown/`
+- [x] `git mv` the test files into `Tests/EMinorCoreTests/Markdown/`
+- [x] update the `where:` paths in the two backlog files
+- [x] `git diff --stat -M -- Sources Tests` shows renames only (100% similarity)
+- [x] `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` pass without code changes
+- [x] `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build` succeed
 
 ### Task 2: Extract the shared markdown parse path
 
@@ -78,22 +78,22 @@
 - Create: `Tests/EMinorCoreTests/Markdown/MarkdownDocumentParserTests.swift`, `MarkdownDocumentParserDepthTests.swift`
 - Modify: `Tests/EMinorCoreTests/Markdown/MarkdownStylerRobustnessTests.swift` (references to `MarkdownStyler.maxContainerDepth` at :197, :244, :252, :257 and `MarkdownStyler.exceedsContainerDepth` at :263)
 
-- [ ] move `parseBytes` into `MarkdownDocumentParser`, and the depth check and `LargeStack` into its extensions, with their comments; rename the generic parameter to `Output`
-- [ ] `MarkdownStyler.style(_:)` builds one `Source` and calls `withDocument`; its collector reads `bytes` and `offsets` from the source; the public contract and doc comment are unchanged
-- [ ] update the robustness tests' references to `MarkdownDocumentParser.maxContainerDepth` / `exceedsContainerDepth`; move `manyShallowLinesDoNotHitTheDepthCap` into `MarkdownDocumentParserDepthTests` and add direct cases: a leading BOM, exactly `maxContainerDepth` markers, one more. The end-to-end styler cases stay where they are
-- [ ] tests for the parser: NUL and lone CR are replaced with spaces and keep byte length, CRLF is kept, a body over the depth limit returns `nil`, a normal body passes the original bytes and offsets to `work`
-- [ ] all other styler tests pass unchanged; `swift build`, `swift test` and the format lint pass
+- [x] move `parseBytes` into `MarkdownDocumentParser`, and the depth check and `LargeStack` into its extensions, with their comments; rename the generic parameter to `Output`
+- [x] `MarkdownStyler.style(_:)` builds one `Source` and calls `withDocument`; its collector reads `bytes` and `offsets` from the source; the public contract and doc comment are unchanged
+- [x] update the robustness tests' references to `MarkdownDocumentParser.maxContainerDepth` / `exceedsContainerDepth`; move `manyShallowLinesDoNotHitTheDepthCap` into `MarkdownDocumentParserDepthTests` and add direct cases: a leading BOM, exactly `maxContainerDepth` markers, one more. The end-to-end styler cases stay where they are
+- [x] tests for the parser: NUL and lone CR are replaced with spaces and keep byte length, CRLF is kept, a body over the depth limit returns `nil`, a normal body passes the original bytes and offsets to `work`
+- [x] all other styler tests pass unchanged; `swift build`, `swift test` and the format lint pass
 
 ### Task 3: Verify acceptance criteria
 
-- [ ] `import Markdown` appears only under `Sources/EMinorCore/Markdown/` and in `MarkdownParserCharacterizationTests`
-- [ ] no public API changed (`git diff` shows no `public` line added or removed outside moves)
+- [x] `import Markdown` appears only under `Sources/EMinorCore/Markdown/` and in `MarkdownParserCharacterizationTests`
+- [x] no public API changed (`git diff` shows no `public` line added or removed outside moves)
 
 ### Task 4: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: styling and highlighting live in `EMinorCore/Markdown/`, parsed through `MarkdownDocumentParser`
-- [ ] `AGENTS.md` "Files and structure": markdown understanding in `EMinorCore` lives in `Markdown/`, and its tests mirror it
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: styling and highlighting live in `EMinorCore/Markdown/`, parsed through `MarkdownDocumentParser`
+- [x] `AGENTS.md` "Files and structure": markdown understanding in `EMinorCore` lives in `Markdown/`, and its tests mirror it
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
