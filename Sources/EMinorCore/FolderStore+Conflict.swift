@@ -27,15 +27,16 @@ extension FolderStore {
         guard diskBytes != note.loadedBytes else {
             return ConflictSave(saved: try save(note), conflictNote: nil)
         }
-        let diskDocument = String(validating: diskBytes, as: UTF8.self).map { NoteDocument(text: $0) }
+        let diskDocument = NoteDocument(validating: diskBytes)
         let replacedPaths = try replacedPaths(savingAt: note.path, id: note.document.metadata.id)
         var edited = note
         let originalID = try settledID(of: &edited, diskDocument: diskDocument, replacing: replacedPaths)
         let conflictNote = try writeConflictNote(
-            for: note,
-            diskBytes: diskBytes,
-            diskDocument: diskDocument,
-            originalID: originalID
+            beside: note.path,
+            originalID: originalID,
+            effectiveCreated: note.effectiveCreated,
+            versionBytes: diskBytes,
+            labelDate: now()
         )
         let base = LoadedNote(
             path: note.path,
@@ -73,27 +74,29 @@ extension FolderStore {
         return newID
     }
 
-    // Returns the conflict note's path, indexed when it can be read back
-    private func writeConflictNote(
-        for note: LoadedNote,
-        diskBytes: Data,
-        diskDocument: NoteDocument?,
-        originalID: NoteID?
+    // Writes `versionBytes` as a conflict note next to `original`, named after the version's `labelDate`, and
+    // returns its path, indexed when it can be read back
+    func writeConflictNote(
+        beside original: NotePath,
+        originalID: NoteID?,
+        effectiveCreated: Date,
+        versionBytes: Data,
+        labelDate: Date
     ) throws(StoreError) -> NotePath {
         let data = conflictCopyData(
-            diskBytes: diskBytes,
-            diskDocument: diskDocument,
+            diskBytes: versionBytes,
+            diskDocument: NoteDocument(validating: versionBytes),
             originalID: originalID,
-            effectiveCreated: note.effectiveCreated
+            effectiveCreated: effectiveCreated
         )
-        let stem = note.path.filenameStem
-        let label = conflictLabel(at: now())
+        let stem = original.filenameStem
+        let label = conflictLabel(at: labelDate)
         let filename = try operations.claim(
             (1...).lazy.map { Self.conflictFilename(stem: stem, label: label, number: $0) },
-            in: operations.folderURL(note.path.folderComponents),
+            in: operations.folderURL(original.folderComponents),
             data: data
         )
-        let path = try NotePath(folder: note.path.folder, filename: filename)
+        let path = try NotePath(folder: original.folder, filename: filename)
         // The copy is written by now, so a file that cannot be indexed only stays out of the index until the next
         // refresh rather than failing the save
         try? refresh(path)

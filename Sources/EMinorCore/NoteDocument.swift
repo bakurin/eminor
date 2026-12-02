@@ -30,6 +30,14 @@ public struct NoteDocument: Sendable {
     /// `rawBody` with every line break as LF.
     private var bodyText: String
 
+    /// Reads `bytes` as UTF-8 text, or returns `nil` when they are not valid UTF-8.
+    init?(validating bytes: Data) {
+        guard let text = String(validating: bytes, as: UTF8.self) else {
+            return nil
+        }
+        self.init(text: text)
+    }
+
     /// Reads `text`. Never fails: text that is not valid frontmatter is body, and an invalid block is kept as is.
     public init(text: String) {
         var content = Substring(text)
