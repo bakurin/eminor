@@ -7,13 +7,17 @@ public enum ControlCommand: Equatable, Sendable {
     case panelHide
     case panelToggle
     /// Shows the panel with the note that `ref` resolves to; the app resolves the ref.
-    case noteOpen(ref: String)
+    /// `mode` forces Edit or Preview; without it the app's opening rules decide.
+    case noteOpen(ref: String, mode: NoteOpenMode? = nil)
 
     /// The request line a client sends: one JSON object with sorted keys, followed by `\n`.
     public var requestLine: Data {
         var args: [String: JSONValue] = [:]
-        if case .noteOpen(let ref) = self {
+        if case .noteOpen(let ref, let mode) = self {
             args["ref"] = .string(ref)
+            if let mode {
+                args["mode"] = .string(mode.rawValue)
+            }
         }
         let request = JSONValue.object([
             "v": .integer(Int64(ControlProtocol.version)),
@@ -40,7 +44,8 @@ public enum ControlCommand: Equatable, Sendable {
     /// - Throws: `ControlError` with `bad_request` for a request that is not UTF-8, not a JSON object, or lacks an
     ///   integer `v` of at least 1 or a string `cmd`; `unsupported_version` when `v` is above
     ///   ``ControlProtocol/version``; `unknown_command` for an unknown `cmd`; `invalid_argument` when `args` is
-    ///   not an object or a required argument is missing, empty or of the wrong type.
+    ///   not an object, a required argument is missing, empty or of the wrong type, or the optional
+    ///   `mode` of `note.open` is not `"edit"` or `"preview"`.
     public static func parse(_ request: Data) throws(ControlError) -> ControlCommand {
         guard String(validating: request, as: UTF8.self) != nil,
             let value = try? JSONDecoder().decode(JSONValue.self, from: request),
@@ -76,7 +81,14 @@ public enum ControlCommand: Equatable, Sendable {
         guard case .string(let ref)? = args["ref"], !ref.isEmpty else {
             throw ControlError(code: .invalidArgument, message: "note.open needs a non-empty string ref")
         }
-        return .noteOpen(ref: ref)
+        var mode: NoteOpenMode?
+        if let modeValue = args["mode"] {
+            guard case .string(let spelling) = modeValue, let parsed = NoteOpenMode(rawValue: spelling) else {
+                throw ControlError(code: .invalidArgument, message: "mode must be \"edit\" or \"preview\"")
+            }
+            mode = parsed
+        }
+        return .noteOpen(ref: ref, mode: mode)
     }
 
     private static func arguments(in fields: [String: JSONValue]) throws(ControlError) -> [String: JSONValue] {

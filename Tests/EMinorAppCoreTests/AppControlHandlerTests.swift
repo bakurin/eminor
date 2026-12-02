@@ -33,6 +33,20 @@
             }
         }
 
+        @Test(arguments: [NoteOpenMode.edit, .preview])
+        func noteOpenPassesTheModeToTheSession(_ mode: NoteOpenMode) async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", Self.acme, in: root, modified: Self.past)
+                let fixture = await SessionFixture(root: root)
+                fixture.session.openNotesIn = mode == .edit ? .preview : .edit
+                let (handler, _) = makeHandler(fixture)
+
+                _ = try await handler.handle(.noteOpen(ref: "acme", mode: mode))
+
+                #expect(fixture.session.mode == mode)
+            }
+        }
+
         @Test func pingAndPanelCommandsAnswerWhileTheFirstScanIsHeld() async throws {
             try await withTemporaryRoot { root in
                 try writeNoteFile("a.md", "# A\n", in: root, modified: Self.past)

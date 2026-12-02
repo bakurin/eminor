@@ -351,7 +351,7 @@ struct NoteNewCommandTests {
         }
 
         private static func opened(_ command: ControlCommand) -> Result<ControlResult, ControlError> {
-            guard case .noteOpen(let ref) = command, let id = NoteID(ref), let path = try? NotePath("untitled.md")
+            guard case .noteOpen(let ref, _) = command, let id = NoteID(ref), let path = try? NotePath("untitled.md")
             else {
                 return .failure(ControlError(code: .internal, message: "unexpected command"))
             }
@@ -365,7 +365,7 @@ struct NoteNewCommandTests {
                 #expect(result.exitCode == 0)
                 expectSameBytes(result.standardError, "")
                 let id = try Self.printedID(result)
-                #expect(fixture.handler.commands == [.noteOpen(ref: id)])
+                #expect(fixture.handler.commands == [.noteOpen(ref: id, mode: .edit)])
                 let files = try Self.noteFiles(in: notes)
                 #expect(files.count == 1)
                 #expect(harness.launches.count == 0)

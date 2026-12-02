@@ -4,7 +4,7 @@ import EMinorCore
 protocol AppCommand: EMinorCommand {
     var control: ControlOptions { get }
 
-    func controlCommand() -> ControlCommand
+    func controlCommand() throws(CLIError) -> ControlCommand
 }
 
 extension AppCommand {
@@ -14,7 +14,8 @@ extension AppCommand {
 
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
         let socket = try ControlSocket.resolve(socket: control.socket, context: context)
-        let result = try await AppConnection.send(controlCommand(), socket: socket, context: context)
+        let command = try controlCommand()
+        let result = try await AppConnection.send(command, socket: socket, context: context)
         if output.isJSON {
             output.writeJSON(result)
         }

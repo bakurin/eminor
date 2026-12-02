@@ -32,14 +32,14 @@
                     panel.show()
                 }
                 return .panel(isVisible: panel.isVisible)
-            case .noteOpen(let ref):
-                return try await openNote(ref: ref)
+            case .noteOpen(let ref, let mode):
+                return try await openNote(ref: ref, mode: mode)
             }
         }
 
-        private func openNote(ref: String) async throws(ControlError) -> ControlResult {
+        private func openNote(ref: String, mode: NoteOpenMode?) async throws(ControlError) -> ControlResult {
             do {
-                let opened = try await session.open(ref: ref)
+                let opened = try await session.open(ref: ref, mode: mode)
                 panel.show()
                 return .noteOpened(id: opened.id, path: opened.path)
             } catch {

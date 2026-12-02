@@ -83,6 +83,47 @@
             }
         }
 
+        @Test(arguments: [
+            (["--edit"], NoteOpenMode?.some(.edit)),
+            (["--preview"], .some(.preview)),
+            ([], nil),
+        ])
+        func sendsTheModeTheFlagNames(flags: [String], mode: NoteOpenMode?) async throws {
+            let path = try NotePath("a.md")
+            try await withServer(respond: { _ in .success(.noteOpened(id: nil, path: path)) }) { harness, fixture in
+                let result = await harness.run(arguments: ["note", "open", "a1b2"] + flags)
+
+                #expect(result.exitCode == 0)
+                #expect(fixture.handler.commands == [.noteOpen(ref: "a1b2", mode: mode)])
+            }
+        }
+
+        @Test func editWithPreviewIsAUsageErrorInTextAndJSON() async throws {
+            try await withServer(respond: { _ in .failure(ControlError(code: .internal, message: "unexpected")) }) {
+                harness,
+                fixture in
+                let text = await harness.run("note", "open", "a1b2", "--edit", "--preview")
+                let json = await harness.run("note", "open", "a1b2", "--edit", "--preview", "--json")
+
+                #expect(text.exitCode == 1)
+                #expect(text.standardOutput == "")
+                #expect(text.standardError.contains("--edit and --preview"))
+                #expect(json.exitCode == 1)
+                let jsonCode = try json.errorCode()
+                #expect(jsonCode == "invalid_argument")
+                #expect(fixture.handler.commands.isEmpty)
+            }
+        }
+
+        @Test func helpListsTheModeFlags() async throws {
+            try await withShortTemporaryDirectory { root in
+                let result = await CLITestHarness(root: root).run("note", "open", "--help")
+
+                #expect(result.standardOutput.contains("--edit"))
+                #expect(result.standardOutput.contains("--preview"))
+            }
+        }
+
         @Test func dirIsAUsageError() async throws {
             try await withShortTemporaryDirectory { root in
                 let result = await CLITestHarness(root: root).run("note", "open", "a1b2", "--dir", "somewhere")

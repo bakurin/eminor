@@ -29,6 +29,37 @@ struct ControlCommandTests {
         #expect(try ControlCommand.parse(Data(request.utf8)) == .noteOpen(ref: "a"))
     }
 
+    @Test(arguments: [
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"edit"}}"#, NoteOpenMode?.some(.edit)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"preview"}}"#, .some(.preview)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a"}}"#, nil),
+    ])
+    func parsesNoteOpenMode(request: String, mode: NoteOpenMode?) throws {
+        #expect(try ControlCommand.parse(Data(request.utf8)) == .noteOpen(ref: "a", mode: mode))
+    }
+
+    @Test(arguments: [
+        #"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"Edit"}}"#,
+        #"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":""}}"#,
+        #"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":true}}"#,
+        #"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":null}}"#,
+    ])
+    func rejectsInvalidNoteOpenMode(request: String) {
+        let error = #expect(throws: ControlError.self) { try ControlCommand.parse(Data(request.utf8)) }
+        #expect(error?.code == .invalidArgument)
+    }
+
+    @Test func requestLineCarriesModeOnlyWhenSet() throws {
+        let with = ControlCommand.noteOpen(ref: "a", mode: .preview).requestLine
+        expectSameBytes(
+            try #require(String(validating: with, as: UTF8.self)),
+            #"{"args":{"mode":"preview","ref":"a"},"cmd":"note.open","v":1}"# + "\n"
+        )
+        #expect(try ControlCommand.parse(with) == .noteOpen(ref: "a", mode: .preview))
+        let without = try #require(String(validating: ControlCommand.noteOpen(ref: "a").requestLine, as: UTF8.self))
+        #expect(!without.contains("mode"))
+    }
+
     @Test func requestLineParsesBackToTheSameCommand() throws {
         let commands: [ControlCommand] = [.ping, .panelShow, .panelHide, .panelToggle, .noteOpen(ref: "a/b é")]
         for command in commands {

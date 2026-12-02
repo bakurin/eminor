@@ -94,7 +94,7 @@
 
         @Test func concurrentSendsEachGetTheirOwnReply() async throws {
             let handler = RecordingControlHandler { command in
-                guard case .noteOpen(let ref) = command else {
+                guard case .noteOpen(let ref, _) = command else {
                     return .success(.ping(app: "test"))
                 }
                 return .failure(ControlError(code: .notFound, message: ref))

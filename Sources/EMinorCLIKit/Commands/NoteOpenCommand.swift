@@ -11,9 +11,27 @@ struct NoteOpenCommand: AppCommand {
     @Argument(help: NoteRef.help)
     var ref: String
 
+    @Flag(name: .customLong("edit"), help: "Open the note in Edit mode.")
+    var opensInEdit = false
+
+    @Flag(name: .customLong("preview"), help: "Open the note in Preview mode.")
+    var opensInPreview = false
+
     @OptionGroup var control: ControlOptions
 
-    func controlCommand() -> ControlCommand {
-        .noteOpen(ref: ref)
+    func controlCommand() throws(CLIError) -> ControlCommand {
+        if opensInEdit && opensInPreview {
+            throw CLIError.usage("--edit and --preview cannot be used together; give one of them")
+        }
+        let mode: NoteOpenMode?
+        switch (opensInEdit, opensInPreview) {
+        case (true, _):
+            mode = .edit
+        case (_, true):
+            mode = .preview
+        default:
+            mode = nil
+        }
+        return .noteOpen(ref: ref, mode: mode)
     }
 }
