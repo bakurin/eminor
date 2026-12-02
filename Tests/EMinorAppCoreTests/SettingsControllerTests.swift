@@ -57,7 +57,8 @@
             hidesOnDeactivate: Bool = false,
             isAlwaysOnTop: Bool = true,
             hidesScrollBars: Bool = true,
-            inactiveOpacity: Int = 100
+            inactiveOpacity: Int = 100,
+            openNotesIn: NoteOpenMode = .preview
         ) -> FakeSettingsApplier.Call {
             .panel(
                 PanelSettings(
@@ -67,7 +68,8 @@
                     hidesOnDeactivate: hidesOnDeactivate,
                     isAlwaysOnTop: isAlwaysOnTop,
                     hidesScrollBars: hidesScrollBars,
-                    inactiveOpacity: inactiveOpacity
+                    inactiveOpacity: inactiveOpacity,
+                    openNotesIn: openNotesIn
                 )
             )
         }
@@ -80,13 +82,19 @@
                 try fixture.write(
                     """
                     {"version": 1, "notesDir": "~/Notes", "hotkey": "cmd+opt+k", "appearance": "dark",
-                     "fontSize": 20, "hideOnDeactivate": true, "editorFont": "proportional"}
+                     "fontSize": 20, "hideOnDeactivate": true, "editorFont": "proportional", "openNotesIn": "edit"}
                     """
                 )
                 await fixture.controller.reload()
                 #expect(
                     fixture.applier.calls == [
-                        panel(appearance: .dark, editorFont: .proportional, fontSize: 20, hidesOnDeactivate: true),
+                        panel(
+                            appearance: .dark,
+                            editorFont: .proportional,
+                            fontSize: 20,
+                            hidesOnDeactivate: true,
+                            openNotesIn: .edit
+                        ),
                         .hotkey(Shortcut(parsing: "cmd+opt+k")),
                         .folder(home.appending(path: "Notes", directoryHint: .isDirectory)),
                         .folderChoice(true),
@@ -291,7 +299,8 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),
@@ -305,7 +314,8 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),
@@ -319,7 +329,8 @@
                         hidesOnDeactivate: true,
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),
@@ -333,7 +344,8 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: false,
                         hidesScrollBars: true,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),
@@ -347,7 +359,8 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
                         hidesScrollBars: false,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),
@@ -361,7 +374,23 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
-                        inactiveOpacity: 60
+                        inactiveOpacity: 60,
+                        openNotesIn: .preview
+                    )
+                )
+            ),
+            (
+                "\"openNotesIn\": \"edit\"",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        editorFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        hidesScrollBars: true,
+                        inactiveOpacity: 100,
+                        openNotesIn: .edit
                     )
                 )
             ),
@@ -375,7 +404,8 @@
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
-                        inactiveOpacity: 100
+                        inactiveOpacity: 100,
+                        openNotesIn: .preview
                     )
                 )
             ),

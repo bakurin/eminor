@@ -53,6 +53,8 @@ public struct UserSettings: Equatable, Sendable {
     public let inactiveOpacity: Int
     /// Whether the editor and the switcher never show scroll bars; when `false` the system decides.
     public let hidesScrollBars: Bool
+    /// The mode an existing note with text opens in.
+    public let openNotesIn: NoteOpenMode
     /// Problems found in the file: a version warning first, then invalid values in `SettingKey.allCases` order.
     public let warnings: [SettingsWarning]
 
@@ -109,6 +111,7 @@ public struct UserSettings: Equatable, Sendable {
             default: Self.defaultHidesScrollBars,
             Self.hidesScrollBars(from: file[.hideScrollBars])
         )
+        openNotesIn = resolve(.openNotesIn, default: .preview, Self.openNotesIn(from: file[.openNotesIn]))
 
         var warnings: [SettingsWarning] = []
         switch file.version {
@@ -203,6 +206,8 @@ extension UserSettings {
             inactiveOpacity(from: value).isValid
         case .hideScrollBars:
             hidesScrollBars(from: value).isValid
+        case .openNotesIn:
+            openNotesIn(from: value).isValid
         }
     }
 
@@ -233,6 +238,10 @@ extension UserSettings {
     }
 
     static func appearance(from value: JSONValue?) -> Resolution<Appearance> {
+        enumeration(from: value)
+    }
+
+    static func openNotesIn(from value: JSONValue?) -> Resolution<NoteOpenMode> {
         enumeration(from: value)
     }
 

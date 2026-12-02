@@ -40,6 +40,8 @@ enum Settings {
                 + "\(UserSettings.inactiveOpacityRange.upperBound)"
         case .hideScrollBars:
             "hideScrollBars must be true or false"
+        case .openNotesIn:
+            "openNotesIn must be preview or edit"
         }
     }
 

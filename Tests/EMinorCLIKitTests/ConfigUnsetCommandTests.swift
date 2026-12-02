@@ -51,6 +51,21 @@ struct ConfigUnsetCommandTests {
         }
     }
 
+    @Test func unsetOpenNotesInReportsPreview() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+            try fixture.writeConfig(#"{"openNotesIn": "edit"}"#)
+
+            let result = await fixture.run("unset", "openNotesIn", "--json")
+
+            #expect(result.exitCode == 0)
+            let object = try #require(try result.decodedStandardOutput() as? [String: Any])
+            #expect(object["value"] as? String == "preview")
+            #expect(object["source"] as? String == "default")
+            #expect(try fixture.storedValues()["openNotesIn"] == nil)
+        }
+    }
+
     @Test func unsetReportsTheDefaultIgnoringOverrides() async throws {
         try await withTemporaryRoot { root in
             var fixture = try ConfigFixture(root: root)

@@ -47,6 +47,11 @@
             )
         }
 
+        /// Stores the mode an existing note with text opens in and applies it.
+        public func setOpenNotesIn(_ openNotesIn: NoteOpenMode) async throws(SettingsChangeError) {
+            try await write(.openNotesIn, openNotesIn.rawValue)
+        }
+
         private func write(
             _ key: SettingKey,
             _ text: String,

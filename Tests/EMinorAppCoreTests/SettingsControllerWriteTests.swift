@@ -53,7 +53,8 @@
         }
 
         private enum Setter: CaseIterable, CustomTestStringConvertible {
-            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars, inactiveOpacity
+            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars, inactiveOpacity,
+                openNotesIn
 
             var testDescription: String { String(describing: self) }
 
@@ -73,6 +74,8 @@
                     try await controller.setHidesScrollBars(false)
                 case .inactiveOpacity:
                     try await controller.setInactiveOpacity(60)
+                case .openNotesIn:
+                    try await controller.setOpenNotesIn(.edit)
                 }
             }
 
@@ -85,6 +88,7 @@
                 case .alwaysOnTop: "alwaysOnTop"
                 case .hidesScrollBars: "hideScrollBars"
                 case .inactiveOpacity: "inactiveOpacity"
+                case .openNotesIn: "openNotesIn"
                 }
             }
 
@@ -97,6 +101,7 @@
                 case .alwaysOnTop: "false"
                 case .hidesScrollBars: "false"
                 case .inactiveOpacity: "60"
+                case .openNotesIn: "\"edit\""
                 }
             }
 
@@ -108,7 +113,8 @@
                     hidesOnDeactivate: self == .hidesOnDeactivate,
                     isAlwaysOnTop: self != .alwaysOnTop,
                     hidesScrollBars: self != .hidesScrollBars,
-                    inactiveOpacity: self == .inactiveOpacity ? 60 : 100
+                    inactiveOpacity: self == .inactiveOpacity ? 60 : 100,
+                    openNotesIn: self == .openNotesIn ? .edit : .preview
                 )
             }
         }
@@ -134,7 +140,8 @@
                                 hidesOnDeactivate: false,
                                 isAlwaysOnTop: true,
                                 hidesScrollBars: true,
-                                inactiveOpacity: 100
+                                inactiveOpacity: 100,
+                                openNotesIn: .preview
                             )
                         )
                     ]

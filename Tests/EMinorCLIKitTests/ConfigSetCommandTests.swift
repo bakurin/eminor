@@ -23,6 +23,8 @@ struct ConfigSetCommandTests {
         ("editorFont", "Proportional", .string("Proportional")),
         ("alwaysOnTop", "false", .bool(false)),
         ("hideScrollBars", "false", .bool(false)),
+        ("openNotesIn", "edit", .string("edit")),
+        ("openNotesIn", "preview", .string("preview")),
         ("inactiveOpacity", "20", .integer(20)),
         ("inactiveOpacity", "100", .integer(100)),
     ])
@@ -98,6 +100,8 @@ struct ConfigSetCommandTests {
         ("editorFont", "", "editorFont must be monospaced, proportional or a font family name"),
         ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
         ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
+        ("openNotesIn", "Preview", "openNotesIn must be preview or edit"),
+        ("openNotesIn", "", "openNotesIn must be preview or edit"),
         ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "abc", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "80.5", "inactiveOpacity must be a whole number from 20 to 100"),

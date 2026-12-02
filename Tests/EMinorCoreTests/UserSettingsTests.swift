@@ -18,7 +18,8 @@ struct UserSettingsTests {
           "hideOnDeactivate": false,
           "alwaysOnTop": true,
           "inactiveOpacity": 100,
-          "hideScrollBars": true
+          "hideScrollBars": true,
+          "openNotesIn": "preview"
         }
         """
 
@@ -33,6 +34,7 @@ struct UserSettingsTests {
         "alwaysOnTop": .bool(false),
         "inactiveOpacity": .integer(55),
         "hideScrollBars": .bool(false),
+        "openNotesIn": .string("edit"),
     ]
 
     // MARK: - Defaults
@@ -49,6 +51,7 @@ struct UserSettingsTests {
         #expect(settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 100)
         #expect(settings.hidesScrollBars)
+        #expect(settings.openNotesIn == .preview)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -156,6 +159,29 @@ struct UserSettingsTests {
         #expect(settings.warnings.isEmpty)
     }
 
+    @Test(arguments: [
+        ("{\"openNotesIn\": \"edit\"}", NoteOpenMode.edit),
+        ("{\"openNotesIn\": \"preview\"}", .preview),
+        ("{}", .preview),
+    ])
+    func openNotesInIsReadFromFile(text: String, expected: NoteOpenMode) throws {
+        let settings = try settings(text)
+        #expect(settings.openNotesIn == expected)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: [
+        "{\"openNotesIn\": \"Preview\"}",
+        "{\"openNotesIn\": true}",
+        "{\"openNotesIn\": \"\"}",
+    ])
+    func invalidOpenNotesInFallsBackToPreviewWithAWarning(text: String) throws {
+        let settings = try settings(text)
+        #expect(settings.openNotesIn == .preview)
+        #expect(settings.source(of: .openNotesIn) == .default)
+        #expect(settings.warnings == [.invalidValue(.openNotesIn)])
+    }
+
     @Test(arguments: SettingKey.allCases)
     func nullUsesDefaultWithoutWarning(key: SettingKey) throws {
         var members = Self.nonDefaultMembers
@@ -207,6 +233,10 @@ struct UserSettingsTests {
         (.alwaysOnTop, .integer(1)),
         (.hideScrollBars, .string("false")),
         (.hideScrollBars, .integer(0)),
+        (.openNotesIn, .string("Preview")),
+        (.openNotesIn, .string("")),
+        (.openNotesIn, .bool(true)),
+        (.openNotesIn, .integer(1)),
         (.inactiveOpacity, .integer(19)),
         (.inactiveOpacity, .integer(101)),
         (.inactiveOpacity, .integer(1)),

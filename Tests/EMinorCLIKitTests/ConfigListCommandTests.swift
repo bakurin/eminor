@@ -25,6 +25,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
+                openNotesIn  preview  (default)
 
                 """
             )
@@ -53,6 +54,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  false  (file)
                 inactiveOpacity  60  (file)
                 hideScrollBars  false  (file)
+                openNotesIn  edit  (file)
 
                 """
             )
@@ -80,6 +82,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
+                openNotesIn  preview  (default)
 
                 """
             )
@@ -108,6 +111,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
+                openNotesIn  preview  (default)
 
                 """
             )
@@ -141,6 +145,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
+                openNotesIn  preview  (default)
 
                 """
             )
@@ -185,6 +190,7 @@ struct ConfigListCommandTests {
             #expect(object["alwaysOnTop"]?["value"] as? Bool == true)
             #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
             #expect(object["hideScrollBars"]?["value"] as? Bool == true)
+            #expect(object["openNotesIn"]?["value"] as? String == "preview")
             #expect(object.values.allSatisfy { $0.count == 2 })
         }
     }
@@ -253,6 +259,10 @@ struct ConfigListCommandTests {
                   "notesDir" : {
                     "source" : "env",
                     "value" : "/notes"
+                  },
+                  "openNotesIn" : {
+                    "source" : "default",
+                    "value" : "preview"
                   }
                 }
 

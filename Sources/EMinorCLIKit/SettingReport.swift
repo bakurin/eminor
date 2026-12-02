@@ -65,6 +65,8 @@ struct SettingReport: Equatable {
             value = .integer(Int64(settings.inactiveOpacity))
         case .hideScrollBars:
             value = .bool(settings.hidesScrollBars)
+        case .openNotesIn:
+            value = .string(settings.openNotesIn.rawValue)
         }
         let source: Source =
             switch settings.source(of: key) {
