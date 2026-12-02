@@ -1,4 +1,6 @@
 #if os(macOS)
+    import EMinorCore
+
     /// The text the editor view must show, delivered synchronously whenever the view must replace its text
     public struct NoteReload: Equatable, Sendable {
         public enum Selection: Equatable, Sendable {
@@ -13,11 +15,14 @@
         public let text: String
         public let revision: Int
         public let selection: Selection
+        /// The mode the note is shown in
+        public let mode: NoteOpenMode
 
-        public init(text: String, revision: Int, selection: Selection) {
+        public init(text: String, revision: Int, selection: Selection, mode: NoteOpenMode) {
             self.text = text
             self.revision = revision
             self.selection = selection
+            self.mode = mode
         }
     }
 #endif

@@ -80,6 +80,10 @@
         /// user's context changed.
         public private(set) var shownNoteRevision = 0
         public private(set) var banner: Banner?
+        /// The mode the shown note is in. Edit while no note is shown.
+        public private(set) var mode = NoteOpenMode.edit
+        /// The mode an existing note with text opens in; a change leaves the shown note's mode alone.
+        @ObservationIgnored public var openNotesIn = NoteOpenMode.preview
         /// Whether index changes of the current folder arrive through a watcher. While `false`, the index only
         /// changes when something rescans it.
         public private(set) var isWatching = false
@@ -89,6 +93,9 @@
         /// Called synchronously, with the new `reloadRevision`, whenever the view must replace its text: a note opened,
         /// switched to or reloaded.
         @ObservationIgnored public var onReload: (@MainActor (NoteReload) -> Void)?
+        /// Called synchronously when the shown note's mode changes without new text, so the view keeps its text and
+        /// undo history. A mode that arrives with new text is in `NoteReload` instead.
+        @ObservationIgnored public var onModeChange: (@MainActor (NoteOpenMode) -> Void)?
         /// Called synchronously after every successful write of the open note's text: a save, the creation of a new
         /// note's file, or a deleted note written as a new file. Also called when the write is part of leaving the
         /// note. Not called for tag writes of other notes or when only a conflict copy was written.
@@ -179,12 +186,23 @@
         /// Opens the note a ref names, saving the open note first. A ref that matches nothing triggers one rescan of
         /// the folder before it is given up on.
         ///
+        /// - Parameter mode: the mode to show the note in, also when it is the note already shown. Without it the
+        ///   opening rules of ``NoteOpenMode`` apply.
         /// - Throws: `OpenError.store` for an unknown, ambiguous or invalid ref or an unreadable note;
         ///   `OpenError.noFolder` before a folder is set; `OpenError.leave` when the open note's text could not be
-        ///   written, in which case it stays open.
-        public func open(ref: String) async throws(OpenError) -> OpenedNote {
-            let result = await enqueue { await self.openRefStep(ref) }.value
+        ///   written, in which case it stays open; the mode is not changed then.
+        public func open(ref: String, mode: NoteOpenMode? = nil) async throws(OpenError) -> OpenedNote {
+            let result = await enqueue { await self.openRefStep(ref, mode: mode) }.value
             return try result.get()
+        }
+
+        /// Switches the shown note between Edit and Preview. Does nothing while no note is shown. Neither the text nor
+        /// the note's saved state changes.
+        public func toggleMode() {
+            guard note != nil else {
+                return
+            }
+            setMode(mode == .edit ? .preview : .edit)
         }
 
         /// Opens the folder's last note, or a new one when it is gone or none is remembered.
@@ -504,14 +522,21 @@
 
         private func openStep(
             _ path: NotePath,
-            classifyingFailuresAsUnreadable: Bool = true
+            classifyingFailuresAsUnreadable: Bool = true,
+            mode requested: NoteOpenMode? = nil
         ) async -> Result<Void, OpenError> {
             guard let store else {
                 return .success(())
             }
             if note?.loaded?.path == path {
                 await checkStep()
-                return .success(())
+                // A check can replace the shown note, and then the request still has to open it
+                if note?.loaded?.path == path {
+                    if let requested {
+                        setMode(requested)
+                    }
+                    return .success(())
+                }
             }
             let target: Target
             switch await loadTarget(path, in: store) {
@@ -523,7 +548,7 @@
                 }
                 target = .placeholder(.unreadable(path))
             }
-            return await switchNote(to: target, in: store).mapError { .leave($0) }
+            return await switchNote(to: target, in: store, mode: requested).mapError { .leave($0) }
         }
 
         private func openLinkedNoteStep(_ linked: NotePath) async -> LinkOutcome {
@@ -545,7 +570,7 @@
             }
         }
 
-        private func openRefStep(_ ref: String) async -> Result<OpenedNote, OpenError> {
+        private func openRefStep(_ ref: String, mode: NoteOpenMode?) async -> Result<OpenedNote, OpenError> {
             guard let store else {
                 return .failure(.noFolder)
             }
@@ -555,7 +580,7 @@
             } catch {
                 return .failure(.store(error))
             }
-            if case .failure(let error) = await openStep(path, classifyingFailuresAsUnreadable: false) {
+            if case .failure(let error) = await openStep(path, classifyingFailuresAsUnreadable: false, mode: mode) {
                 return .failure(error)
             }
             let loaded = note?.loaded
@@ -776,13 +801,14 @@
         private func switchNote(
             to target: Target,
             in store: FolderStore,
-            selection: NoteReload.Selection = .start
+            selection: NoteReload.Selection = .start,
+            mode requested: NoteOpenMode? = nil
         ) async -> Result<Void, LeaveError> {
             switch await settleCurrentNote() {
             case .failure(let error):
                 return .failure(error)
             case .success(let discardable):
-                display(target, selection: selection)
+                display(target, selection: selection, mode: requested)
                 await discard(discardable, in: store)
                 return .success(())
             }
@@ -1178,7 +1204,11 @@
         }
 
         // Replaces the shown note and tells the view, with no suspension in between
-        private func display(_ target: Target, selection: NoteReload.Selection = .start) {
+        private func display(
+            _ target: Target,
+            selection: NoteReload.Selection = .start,
+            mode requested: NoteOpenMode? = nil
+        ) {
             let isSameNote = isShown(target)
             if !isSameNote {
                 shownNoteRevision += 1
@@ -1186,19 +1216,44 @@
             cancelAutosave()
             banner = nil
             let text: String
+            let resolvedMode: NoteOpenMode
             switch target {
             case .note(let opened):
                 note = opened
                 text = opened.text
                 content = .note(text: text, isDirty: false)
+                resolvedMode = NoteOpenMode.resolve(
+                    setting: openNotesIn,
+                    isNew: opened.loaded == nil || opened.isCreatedInSession,
+                    body: text,
+                    requested: requested,
+                    current: isSameNote ? mode : nil
+                )
             case .placeholder(let placeholder):
                 note = nil
                 text = ""
                 content = placeholder
+                resolvedMode = .edit
             }
+            mode = resolvedMode
             reloadRevision += 1
-            onReload?(NoteReload(text: text, revision: reloadRevision, selection: isSameNote ? .keep : selection))
+            onReload?(
+                NoteReload(
+                    text: text,
+                    revision: reloadRevision,
+                    selection: isSameNote ? .keep : selection,
+                    mode: resolvedMode
+                )
+            )
             remember()
+        }
+
+        private func setMode(_ newMode: NoteOpenMode) {
+            guard newMode != mode else {
+                return
+            }
+            mode = newMode
+            onModeChange?(newMode)
         }
 
         private func isShown(_ target: Target) -> Bool {

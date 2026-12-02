@@ -369,6 +369,7 @@ final class AppController {
 
 extension AppController: SettingsApplying {
     func applyPanelSettings(_ settings: PanelSettings) {
+        session.openNotesIn = settings.openNotesIn
         panel.configure(settings)
         settingsWindow?.setLevel(.panel(isAlwaysOnTop: settings.isAlwaysOnTop))
     }
