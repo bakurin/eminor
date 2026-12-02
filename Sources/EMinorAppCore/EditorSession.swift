@@ -75,11 +75,11 @@
 
         public private(set) var content = Content.loading
         public private(set) var reloadRevision = 0
-        public private(set) var indexRevision = 0
+        public internal(set) var indexRevision = 0
         /// Bumped whenever a note other than the one already shown is displayed, so an overlay can tell that the
         /// user's context changed.
         public private(set) var shownNoteRevision = 0
-        public private(set) var banner: Banner?
+        public internal(set) var banner: Banner?
         /// The mode the shown note is in. Edit while no note is shown.
         public private(set) var mode = NoteOpenMode.edit
         /// The mode an existing note with text opens in; a change leaves the shown note's mode alone.
@@ -90,6 +90,9 @@
         /// Called when applying watched folder changes fails; once per run of failures, so an unreadable folder does
         /// not repeat it on every event.
         @ObservationIgnored public var onWatchFailure: (@MainActor (any Error) -> Void)?
+        /// Called when keeping a note's iCloud conflict versions fails; once per run of failures, so a version that
+        /// keeps failing is not reported again on every event.
+        @ObservationIgnored public var onConflictVersionFailure: (@MainActor (any Error) -> Void)?
         /// Called synchronously, with the new `reloadRevision`, whenever the view must replace its text: a note opened,
         /// switched to or reloaded.
         @ObservationIgnored public var onReload: (@MainActor (NoteReload) -> Void)?
@@ -104,11 +107,15 @@
         @ObservationIgnored private let scheduler: AutosaveScheduler
         @ObservationIgnored private let uiState: any UIStateStoring
         @ObservationIgnored private let maximumNoteSize: Int
-        @ObservationIgnored private var store: FolderStore?
+        @ObservationIgnored var store: FolderStore?
         @ObservationIgnored private var rescan: (store: FolderStore, task: Task<Void, Never>)?
         @ObservationIgnored private var watchTask: Task<Void, Never>?
         @ObservationIgnored private var watchGeneration = 0
         @ObservationIgnored private var hasReportedApplyFailure = false
+        @ObservationIgnored var hasReportedConflictVersionFailure = false
+        // Notes with versions that are not local yet or could not be written; looked up again on the next batch
+        @ObservationIgnored var pendingConflictVersionPaths: Set<NotePath> = []
+        @ObservationIgnored var conflictSweep: Task<Void, Never>?
         @ObservationIgnored private var folderKey: String?
         @ObservationIgnored private var note: OpenNote?
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
@@ -256,6 +263,7 @@
                 let didScan = (try? await store.scan()) != nil
                 if didScan, self.store === store {
                     self.indexRevision += 1
+                    self.startConflictSweep(in: store)
                 }
                 if self.rescan?.store === store {
                     self.rescan = nil
@@ -320,6 +328,9 @@
         /// followed by its `id`.
         public func panelDidShow() async {
             await enqueue { await self.checkStep() }.value
+            if let store, !pendingConflictVersionPaths.isEmpty {
+                await keepAndShowConflictVersions(among: pendingConflictVersionPaths, in: store)
+            }
         }
 
         /// Writes the text of a note whose file was deleted elsewhere as a new note in the notes folder, which then
@@ -347,6 +358,11 @@
             await enqueue { await self.shownNoteDetailsStep() }.value
         }
 
+        // Resolves when the latest conflict version sweep has finished
+        func waitUntilConflictSweepSettled() async {
+            await conflictSweep?.value
+        }
+
         // Resolves when the operation chain is empty and every autosave whose deadline has passed has run
         func waitUntilIdle() async {
             while true {
@@ -364,8 +380,13 @@
 
         // MARK: Chain
 
+        // The path of the open note while its file exists
+        var shownNotePath: NotePath? {
+            note?.hasFile == true ? note?.loaded?.path : nil
+        }
+
         @discardableResult
-        private func enqueue<Output: Sendable>(_ operation: @escaping @MainActor () async -> Output) -> Task<
+        func enqueue<Output: Sendable>(_ operation: @escaping @MainActor () async -> Output) -> Task<
             Output, Never
         > {
             let previous = chainTail
@@ -448,6 +469,7 @@
             rememberedValue = nil
             indexRevision += 1
             startWatching(changes, store: newStore)
+            startConflictSweep(in: newStore)
             display(await lastTarget(in: newStore))
             return .switched
         }
@@ -464,9 +486,13 @@
         private func stopWatching() {
             watchTask?.cancel()
             watchTask = nil
+            conflictSweep?.cancel()
+            conflictSweep = nil
             watchGeneration += 1
             isWatching = false
             hasReportedApplyFailure = false
+            hasReportedConflictVersionFailure = false
+            pendingConflictVersionPaths = []
         }
 
         private func startWatching(_ changes: AsyncStream<FolderChange>?, store watchedStore: FolderStore) {
@@ -500,24 +526,56 @@
             if case .everything = change, let running = rescan, running.store === watchedStore {
                 await running.task.value
             }
-            do {
-                try await watchedStore.apply(change)
-            } catch is CancellationError {
-                return
-            } catch {
-                // An unreadable folder keeps the index, and the open note is not judged against it
-                if !hasReportedApplyFailure, store === watchedStore {
-                    hasReportedApplyFailure = true
-                    onWatchFailure?(error)
+            var changedPaths: Set<NotePath> = []
+            var metadataOnlyPaths: Set<NotePath> = []
+            if case .notes(let paths, let metadataOnly) = change {
+                changedPaths = paths
+                metadataOnlyPaths = metadataOnly
+            }
+            let isMetadataOnly = changedPaths.isEmpty && change != .everything
+            var check: Task<Void, Never>?
+            if !isMetadataOnly {
+                do {
+                    try await watchedStore.apply(change)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    // An unreadable folder keeps the index, and the open note is not judged against it
+                    if !hasReportedApplyFailure, store === watchedStore {
+                        hasReportedApplyFailure = true
+                        onWatchFailure?(error)
+                    }
+                    return
                 }
-                return
+                guard store === watchedStore else {
+                    return
+                }
+                hasReportedApplyFailure = false
+                indexRevision += 1
+                // Queued before the version lookups so that observers of the new revision find the check queued
+                check = enqueue { await self.checkStep() }
+                if change == .everything {
+                    startConflictSweep(in: watchedStore)
+                }
             }
-            guard store === watchedStore else {
-                return
+            var written: [NotePath: [NotePath]] = [:]
+            if change != .everything {
+                written = await keepConflictVersions(
+                    among: changedPaths.union(metadataOnlyPaths).union(pendingConflictVersionPaths),
+                    in: watchedStore
+                )
+                guard store === watchedStore else {
+                    return
+                }
             }
-            hasReportedApplyFailure = false
-            indexRevision += 1
-            await enqueue { await self.checkStep() }.value
+            if !written.isEmpty {
+                indexRevision += 1
+                check = check ?? enqueue { await self.checkStep() }
+            }
+            await check?.value
+            if !written.isEmpty {
+                await enqueue { await self.showConflictBanner(for: written, in: watchedStore) }.value
+            }
         }
 
         private func openStep(
@@ -1027,7 +1085,7 @@
             return .summary(summary, isDirty: current.isDirty, banner: banner)
         }
 
-        private func checkStep() async {
+        func checkStep() async {
             guard let store else {
                 return
             }

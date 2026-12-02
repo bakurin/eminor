@@ -47,6 +47,9 @@ final class AppController {
         session.onWatchFailure = { error in
             Self.storeLogger.error("applying folder changes failed: \(String(describing: error), privacy: .private)")
         }
+        session.onConflictVersionFailure = { error in
+            Self.storeLogger.error("keeping conflict versions failed: \(String(describing: error), privacy: .private)")
+        }
         self.panel = panel
         self.switcherModel = switcherModel
         menuModel = MenuModel(session: session)
@@ -331,6 +334,7 @@ final class AppController {
             FolderStore(
                 root: $0,
                 fileAccess: CoordinatedFileAccess(),
+                conflictVersions: ICloudConflictVersions(),
                 now: { Date.now },
                 timeZone: { TimeZone.current },
                 random: SystemRandomNumberGenerator()

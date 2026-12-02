@@ -372,10 +372,15 @@
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: directory.path)
     }
 
-    func makeStore(root: URL, fileAccess: some FileAccessCoordinating = PassThroughFileAccess()) -> FolderStore {
+    func makeStore(
+        root: URL,
+        fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+        conflictVersions: some ConflictVersionSource = NoConflictVersions()
+    ) -> FolderStore {
         FolderStore(
             root: root,
             fileAccess: fileAccess,
+            conflictVersions: conflictVersions,
             now: { Date(timeIntervalSince1970: 4_102_444_800) },
             timeZone: { TimeZone(secondsFromGMT: 0) ?? .gmt },
             random: SeededGenerator(seed: 7)
