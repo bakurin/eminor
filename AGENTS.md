@@ -168,3 +168,14 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Small, focused commits. Do not mix refactoring with behaviour changes
 - Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
 - Subject in the imperative mood, at most 72 characters; the body explains why when it is not obvious
+
+### Sensitive and personal data
+
+The repository is public, and a pushed commit cannot be taken back. Before every commit and push, review the staged diff (`git diff --cached`) and the commit messages for:
+
+- secrets: API keys, tokens, passwords, private keys, certificates, signing identities, provisioning profiles, `.env` files
+- personal data: email addresses other than the GitHub noreply address, absolute paths with a real user name (`/Users/<name>/…`), machine or host names, names of employers, clients or other people
+- note content: real notes, titles or folder names from the maintainer's notes; fixtures and examples are made up
+- images: screenshots and recordings show only the demo note and the app, no other windows, menu bar items, notifications or file names
+
+Tests and docs use placeholders (`/Users/someone`, `~/Notes`, `example.com`). Commits use `bakurin@users.noreply.github.com` as author and committer email. When anything above shows up, do not commit or push; remove it and tell the maintainer. A secret that was ever pushed is revoked and rotated, not only deleted from the tree
