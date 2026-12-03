@@ -265,6 +265,19 @@ Back up the real `~/.local/bin/eminor` first and restore it afterwards; the app 
 - [ ] the success message shows the `PATH` lines for zsh and fish
 - [ ] with a Debug build in `build/` and another copy in `/Applications`, `eminor panel show` through the link starts the build the link points into
 
+## Agent skill
+
+Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first and restore them afterwards; the app ignores `$HOME`.
+
+- [ ] with only `~/.claude` present, "Tools ▸ Install Agent Skill…" installs into `~/.claude/skills/eminor` and the alert lists only Claude Code
+- [ ] with only `~/.codex` (or an absolute `CODEX_HOME`) present, it installs into `~/.agents/skills/eminor` and the alert lists only Codex
+- [ ] with both present, both are installed and listed
+- [ ] with neither present, Claude Code is installed
+- [ ] installing again replaces the copy and `SKILL.md` ends with the `<!-- eminor-skill <version> -->` marker
+- [ ] a foreign `eminor` skill folder (no marker) is left untouched, shown as skipped in a warning alert
+- [ ] the alert always says to restart agent sessions, to reinstall after updating E Minor and that the skill needs the command-line tool
+- [ ] the built app contains `Contents/Resources/Skills/eminor/SKILL.md` and `reference.md`
+
 ## Shortcut recorder and launch at login
 
 - [ ] recording `⌃⌥M` writes `ctrl+opt+m` and the hotkey works at once

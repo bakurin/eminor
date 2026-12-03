@@ -20,6 +20,8 @@ final class AppController {
     @ObservationIgnored private let overlays: PanelOverlays
     @ObservationIgnored private let handler: AppControlHandler
     @ObservationIgnored private let homeDirectory: URL
+    @ObservationIgnored private let version: String
+    @ObservationIgnored private var isInstallingAgentSkill = false
     @ObservationIgnored private var notesDirectory: URL?
     @ObservationIgnored private var settingsController: SettingsController?
     @ObservationIgnored private var settingsWindow: SettingsWindowController?
@@ -53,7 +55,7 @@ final class AppController {
         self.panel = panel
         self.switcherModel = switcherModel
         menuModel = MenuModel(session: session)
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         handler = AppControlHandler(session: session, panel: panel, version: version)
         panel.onRevealNote = { [weak self] path in self?.revealNote(path) }
         panel.onOpenSettings = { [weak self] in self?.showSettings() }
@@ -170,6 +172,29 @@ final class AppController {
         }
     }
 
+    func installAgentSkill() {
+        guard !isInstallingAgentSkill else {
+            return
+        }
+        isInstallingAgentSkill = true
+        NSApp.activate()
+        let installation = AgentSkillInstallation(
+            bundleURL: Bundle.main.bundleURL,
+            homeDirectory: homeDirectory,
+            codexHomeEnvironmentValue: ProcessInfo.processInfo.environment["CODEX_HOME"],
+            version: version
+        )
+        Task {
+            defer { isInstallingAgentSkill = false }
+            do throws(AgentSkillInstallError) {
+                let report = try await installation.run()
+                Self.showAgentSkillReport(report, homeDirectory: homeDirectory)
+            } catch {
+                Self.showAgentSkillFailure(error)
+            }
+        }
+    }
+
     func revealNote(_ path: NotePath) {
         guard let notesDirectory else {
             return
@@ -248,6 +273,53 @@ final class AppController {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = String(localized: "The command-line tool was not installed")
+        alert.informativeText = error.text
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.runModal()
+    }
+
+    private static func showAgentSkillReport(_ report: AgentSkillInstallReport, homeDirectory: URL) {
+        let alert = NSAlert()
+        alert.alertStyle = report.needsAttention ? .warning : .informational
+        alert.messageText =
+            report.installed.isEmpty
+            ? String(localized: "The agent skill was not installed")
+            : String(localized: "The agent skill is installed")
+        var lines: [String] = []
+        for target in report.installed {
+            lines.append(
+                String(
+                    localized:
+                        "\(target.agent.displayName): \(target.displayPath(homeDirectory: homeDirectory))"
+                )
+            )
+        }
+        for skip in report.skipped {
+            lines.append(
+                String(
+                    localized:
+                        "\(skip.target.agent.displayName) (\(skip.target.displayPath(homeDirectory: homeDirectory))): \(skip.reason.text)"
+                )
+            )
+        }
+        lines.append("")
+        lines.append(String(localized: "Restart running agent sessions to pick up the skill."))
+        lines.append(String(localized: "Reinstall after updating E Minor to refresh the skill."))
+        lines.append(
+            String(
+                localized:
+                    "The skill uses the eminor command; install it with Tools ▸ Install Command-Line Tool… if you haven't."
+            )
+        )
+        alert.informativeText = lines.joined(separator: "\n")
+        alert.addButton(withTitle: String(localized: "OK"))
+        alert.runModal()
+    }
+
+    private static func showAgentSkillFailure(_ error: AgentSkillInstallError) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(localized: "The agent skill was not installed")
         alert.informativeText = error.text
         alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()

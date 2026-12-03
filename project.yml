@@ -41,6 +41,9 @@ targets:
     platform: macOS
     sources:
       - App
+      - path: Skills
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: EMinor
         product: EMinorCore

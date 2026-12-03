@@ -34,6 +34,9 @@ struct MenuBarContent: View {
             Button(String(localized: "Install Command-Line Tool…")) {
                 controller.installCommandLineTool()
             }
+            Button(String(localized: "Install Agent Skill…")) {
+                controller.installAgentSkill()
+            }
         }
         if !model.warnings.isEmpty {
             Divider()
