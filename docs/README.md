@@ -21,6 +21,8 @@ Each spec ends with **Open questions** to settle before its implementation is pl
 
 The app skeleton, editor styling, Preview, switcher and Settings window are implemented (`App/`, `Sources/EMinorAppCore`); `xcodegen generate` and `xcodebuild -scheme EMinor build` build it, see the repository [README](../README.md#building-and-running-the-app). The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#using-the-cli) shows how to install the CLI bundled in the app ("Tools ▸ Install Command-Line Tool…") and set the notes folder; "Tools ▸ Install Agent Skill…" installs the bundled agent skill that steers coding agents to the CLI ([spec/app.md](spec/app.md#agent-skill)). [architecture.md](architecture.md#cli) describes how a CLI command runs.
 
+CI runs on pushes to `main` and a `vX.Y.Z` tag publishes a release; see the repository [README](../README.md#releasing) and [D62](decisions.md#d62-ci-and-releases-run-on-github-actions).
+
 ## Process
 
 1. Review one spec at a time and resolve its open questions

@@ -48,6 +48,36 @@ make install                      # build a Release app and install or update /A
 
 `make app` runs `xcodegen generate` and `xcodebuild` and puts the locally signed (ad hoc) app in `build/Build/Products/<Configuration>/EMinor.app`. `make clean` removes `build/`, `.build/` and the generated project. Only one instance runs at a time: quit the running app from its menu before `make run` starts a new build. On first launch it offers to create the notes folder (`~/Library/Mobile Documents/com~apple~CloudDocs/Notes`, or `~/Notes` without iCloud Drive). The default global hotkey `⌃⌥N` toggles the panel. The manual UI checklist is in [`docs/app-checklist.md`](docs/app-checklist.md).
 
+## Releasing
+
+CI (`.github/workflows/ci.yml`) runs `make lint`, `make test` and a Release `make app` on every push to `main`. The release workflow (`.github/workflows/release.yml`) runs for every pushed `vX.Y.Z` tag: it checks that the tag equals `MARKETING_VERSION` in `project.yml` and `EMinorVersion.current`, runs the same three targets, and publishes a GitHub release with `EMinor-X.Y.Z.zip` and `EMinor-X.Y.Z.zip.sha256`. The release notes are the commit subjects since the previous tag. Both run on the `xcode-27` runner with Xcode 27.2 (D62).
+
+To release, bump `MARKETING_VERSION` and `EMinorVersion.current` to the same version in a `chore: release X.Y.Z` commit on `main`, then tag and push:
+
+```sh
+git tag vX.Y.Z && git push origin main vX.Y.Z
+```
+
+A tag that does not match both values fails before any build. To redo a failed release, delete the tag (and the release if it was created) and tag again.
+
+To install a release (Apple silicon only; the build is arm64 and signed ad hoc, not notarized), replace `X.Y.Z` with the version:
+
+```sh
+tmp=$(mktemp -d)
+gh release download vX.Y.Z -R bakurin/eminor -p 'EMinor-*' -D "$tmp"
+(cd "$tmp" && shasum -a 256 -c EMinor-X.Y.Z.zip.sha256 && ditto -x -k EMinor-X.Y.Z.zip .)
+```
+
+Quit E Minor from its menu so it saves the open note, then install and clean up:
+
+```sh
+rsync -a --delete "$tmp/EMinor.app/" /Applications/EMinor.app/
+rm -rf "$tmp"
+open /Applications/EMinor.app
+```
+
+`gh` downloads do not set the quarantine flag. A zip downloaded through a browser does, and macOS refuses to open the app: run `xattr -dr com.apple.quarantine /Applications/EMinor.app`, or open System Settings ▸ Privacy & Security and choose Open Anyway.
+
 ## Using the CLI
 
 Run the CLI from the repository with `swift run`, which builds it first:

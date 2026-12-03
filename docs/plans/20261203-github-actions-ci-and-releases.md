@@ -68,7 +68,7 @@ env:
 Steps:
 
 1. `actions/checkout` with `persist-credentials: false` (release: also `fetch-depth: 0`)
-2. select Xcode: `echo "DEVELOPER_DIR=/Applications/Xcode_$XCODE.app/Contents/Developer" >> "$GITHUB_ENV"` (no `sudo xcode-select`; the Xcode version lives only in `XCODE`)
+2. select Xcode: `echo "DEVELOPER_DIR=/Applications/Xcode_$XCODE.app/Contents/Developer" >> "$GITHUB_ENV"` (no `sudo xcode-select`; the Xcode version lives only in `XCODE`; the step fails with a clear error when the directory is missing)
 3. `brew install xcodegen`
 4. log the toolchain: `xcodebuild -version`, `swift --version`, `xcodegen --version`
 5. `actions/cache` for `.build` and `build/SourcePackages`, key `spm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE }}-${{ hashFiles('Package.resolved') }}`
@@ -138,10 +138,10 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 
 - Modify: `Tests/EMinorCLIKitTests/CLITests.swift`
 
-- [ ] change the `versionPrintsTheVersion` expectation to `"\(EMinorVersion.current)\n"` (add `@testable import EMinorCLIKit` only if the file lacks access)
-- [ ] confirm the test fails when the expectation is wrong (temporarily compare against a different literal) and passes with the change
-- [ ] run `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` - must pass before next task
-- [ ] commit `test: expect the CLI version from EMinorVersion`
+- [x] change the `versionPrintsTheVersion` expectation to `"\(EMinorVersion.current)\n"` (add `@testable import EMinorCLIKit` only if the file lacks access)
+- [x] confirm the test fails when the expectation is wrong (temporarily compare against a different literal) and passes with the change
+- [x] run `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` - must pass before next task
+- [x] commit `test: expect the CLI version from EMinorVersion`
 
 ### Task 2: Add the CI workflow
 
@@ -149,11 +149,11 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 
 - Create: `.github/workflows/ci.yml`
 
-- [ ] write `ci.yml` per Technical Details (shared setup + `ci.yml`)
-- [ ] clone the repository into `/Users/alexandr/Projects/eminor-ci-check` and run `make lint test` and `make app CONFIGURATION=Release` there from empty build folders
-- [ ] run the Xcode-selection snippet under `bash -eo pipefail` with `XCODE=27.2` and a temporary `GITHUB_ENV` file; check the line it writes
-- [ ] local checks pass - must pass before next task
-- [ ] commit `chore: run lint, tests and the app build on pushes to main`
+- [x] write `ci.yml` per Technical Details (shared setup + `ci.yml`)
+- [x] clone the repository into `/Users/alexandr/Projects/eminor-ci-check` and run `make lint test` and `make app CONFIGURATION=Release` there from empty build folders
+- [x] run the Xcode-selection snippet under `bash -eo pipefail` with `XCODE=27.2` and a temporary `GITHUB_ENV` file; check the line it writes
+- [x] local checks pass - must pass before next task
+- [x] commit `chore: run lint, tests and the app build on pushes to main`
 
 ### Task 3: Add the release workflow
 
@@ -161,12 +161,12 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 
 - Create: `.github/workflows/release.yml`
 
-- [ ] write `release.yml` per Technical Details
-- [ ] run the version-check snippet under `bash -eo pipefail` in the fresh clone: `TAG=v0.1.0` passes; `TAG=v0.1.1` fails naming both files; `TAG=v0.1` and `TAG=v0.1.0-beta` fail on the form; a `project.yml` copy with two `MARKETING_VERSION` lines fails
-- [ ] run the packaging snippet against the fresh clone's Release build: `codesign` verifies, `eminor --version` matches, `shasum -c` accepts the checksum, and `ditto -x -k` of the zip into a temporary folder in the clone yields an app that passes `codesign --verify --deep --strict` and whose `Contents/Helpers/eminor --version` prints `0.1.0`. Never launch the extracted app (it would share the real config, notes folder and socket, and register a stray copy with Launch Services); delete it afterwards
-- [ ] run the notes snippet under `bash -eo pipefail` in the fresh clone with no earlier tag (prints `First release`, exit 0) and with two temporary local tags (prints the range)
-- [ ] local checks pass - must pass before next task
-- [ ] commit `chore: publish a GitHub release for each version tag`
+- [x] write `release.yml` per Technical Details
+- [x] run the version-check snippet under `bash -eo pipefail` in the fresh clone: `TAG=v0.1.0` passes; `TAG=v0.1.1` fails naming both files; `TAG=v0.1` and `TAG=v0.1.0-beta` fail on the form; a `project.yml` copy with two `MARKETING_VERSION` lines fails
+- [x] run the packaging snippet against the fresh clone's Release build: `codesign` verifies, `eminor --version` matches, `shasum -c` accepts the checksum, and `ditto -x -k` of the zip into a temporary folder in the clone yields an app that passes `codesign --verify --deep --strict` and whose `Contents/Helpers/eminor --version` prints `0.1.0`. Never launch the extracted app (it would share the real config, notes folder and socket, and register a stray copy with Launch Services); delete it afterwards
+- [x] run the notes snippet under `bash -eo pipefail` in the fresh clone with no earlier tag (prints `First release`, exit 0) and with two temporary local tags (prints the range)
+- [x] local checks pass - must pass before next task
+- [x] commit `chore: publish a GitHub release for each version tag`
 
 ### Task 4: Document CI and releasing
 
@@ -177,19 +177,19 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 - Modify: `docs/README.md`
 - Modify: `AGENTS.md`
 
-- [ ] add D62 "CI and releases run on GitHub Actions":
+- [x] add D62 "CI and releases run on GitHub Actions":
   - decision: the two workflows and triggers, the `xcode-27` runner with Xcode 27.2 pinned, Release builds in both, the tag must equal both version values (checked by the release workflow, kept in sync by `EMinorVersionTests`), the arm64-only ad-hoc signed zip, not notarized, so D3 holds; builds follow D42's `Package.resolved` flow
   - why: 10× minutes on a private repo; tags can point anywhere; the source shows what shipped; same toolchain as local builds
   - trade-off: Apple silicon only; a browser download is quarantined; the runner image is a preview
   - rejected: CI on every push or on PRs, a Linux job, a CI-injected version, a DMG, a standalone CLI download, a universal build, `--generate-notes`, third-party actions, `macos-26` with Xcode 26.6
-- [ ] add a "Releasing" section to `README.md`:
+- [x] add a "Releasing" section to `README.md`:
   - release: bump `MARKETING_VERSION` and `EMinorVersion.current` in a `chore: release X.Y.Z` commit, then `git tag vX.Y.Z && git push origin main vX.Y.Z`
   - install (Apple silicon only): `gh release download vX.Y.Z -p 'EMinor-*'` into a temporary folder, `shasum -c EMinor-X.Y.Z.zip.sha256`, `ditto -x -k` the zip there, quit E Minor from its menu, then `rsync -a --delete <tmp>/EMinor.app/ /Applications/EMinor.app/` as `make install` does
   - a zip downloaded through a browser is quarantined: `xattr -dr com.apple.quarantine /Applications/EMinor.app` or System Settings ▸ Privacy & Security ▸ Open Anyway
-- [ ] add one line to `docs/README.md` "Building and running" linking to the README section
-- [ ] add a bullet to `AGENTS.md` "Build and test": `.github/workflows/ci.yml` runs the `make` targets on pushes to `main`, `release.yml` publishes `v*` tags, a version bump changes `MARKETING_VERSION` and `EMinorVersion.current` (`EMinorVersionTests` enforces the match)
-- [ ] check that every README link and anchor added resolves - must pass before next task
-- [ ] commit `docs: document CI and the release process`
+- [x] add one line to `docs/README.md` "Building and running" linking to the README section
+- [x] add a bullet to `AGENTS.md` "Build and test": `.github/workflows/ci.yml` runs the `make` targets on pushes to `main`, `release.yml` publishes `v*` tags, a version bump changes `MARKETING_VERSION` and `EMinorVersion.current` (`EMinorVersionTests` enforces the match)
+- [x] check that every README link and anchor added resolves - must pass before next task
+- [x] commit `docs: document CI and the release process`
 
 ### Task 5: Verify the workflows on GitHub
 

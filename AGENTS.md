@@ -139,6 +139,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - `make app` also builds the bundled CLI (`EMinorCLITool`, copied and signed into `EMinor.app/Contents/Helpers/eminor`); shared build settings live in the project-level `settings.base` of `project.yml` (D48)
 - `make project` copies `Package.resolved` into the generated Xcode project so `xcodebuild` builds against the same dependency versions (D42)
 - Local signing only, no paid developer account
+- `.github/workflows/ci.yml` runs the `make` targets on pushes to `main`; `release.yml` publishes a GitHub release for each `vX.Y.Z` tag (D62). A version bump changes `MARKETING_VERSION` in `project.yml` and `EMinorVersion.current` together (`EMinorVersionTests` enforces the match), and the release workflow rejects a tag that differs from either
 - Every target in `Package.swift` sets `.treatAllWarnings(as: .error)`; any compiler warning fails the build
 - Before considering a change done: `swift build`, `swift test` and the format lint pass, and the app builds when app code changed
 
