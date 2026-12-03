@@ -9,6 +9,10 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Do not install tools or system packages; ask the maintainer
 - A change to behaviour defined in `docs/spec/` updates the spec in the same change. An incompatible change bumps the spec version and adds an entry to `docs/decisions.md`
 
+## Agent skill
+
+`Skills/eminor/SKILL.md` and `Skills/eminor/reference.md` change together with the CLI spec (`docs/spec/cli.md`); a drift guard test in `EMinorCLIKitTests` fails when the skill and the command tree disagree. Any command or option added to or removed from the CLI also updates `reference.md`, and `SKILL.md` where the command appears. `Skills/` is copied into the app bundle by `project.yml`. Do not add the `<!-- eminor-skill -->` marker to the repository file; the installer appends it.
+
 ## Design documents
 
 `docs/` is the source of truth; keep it in sync with the code. Start at `docs/README.md`.

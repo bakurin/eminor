@@ -55,11 +55,11 @@
 | Agent | Present when | Destination |
 |---|---|---|
 | Claude Code | `~/.claude` exists | `~/.claude/skills/eminor` |
-| Codex | the Codex home exists: an absolute `CODEX_HOME` from the app's environment, else `~/.codex` | `<codex home>/skills/eminor` (to be confirmed in Task 1) |
+| Codex | the Codex home exists: an absolute `CODEX_HOME` from the app's environment, else `~/.codex` | `~/.agents/skills/eminor` (confirmed in Task 1) |
 
 - Each present agent is a target; with neither present, Claude Code is the only target (the action is never a no-op)
 - `App/` reads `CODEX_HOME` and passes the raw `String?` to `AgentSkillInstallation`; a pure helper in `EMinorAppCore` turns it into a URL: an absolute path is used as is, anything else (unset, empty, relative, `~`-prefixed, which Codex does not expand either) means `~/.codex`
-- ⚠️ Task 1 checks Codex's current documentation for the user skills folder. If current Codex scans `~/.agents/skills`, the Codex destination becomes `~/.agents/skills/eminor` (presence still detected through the Codex home), the `CODEX_HOME` helper is only used for presence, and this section is updated before Task 4
+- Task 1 result: current Codex documentation lists `$HOME/.agents/skills` as the user skills folder and does not mention `$CODEX_HOME/skills`. The Codex destination is therefore `~/.agents/skills/eminor`; presence is still detected through the Codex home, so `AgentSkillTarget.targets` takes the Codex destination from `homeDirectory` and uses `codexHome` only for the presence check. Codex documents no `name`/`description` length limit and says nothing about unknown frontmatter keys (assumed ignored); Claude Code truncates `description` plus `when_to_use` at 1,536 characters in the listing and accepts `allowed-tools` as a space- or comma-separated string or YAML list, e.g. `Bash(git add *) Bash(git status *)`
 
 ### Types (`Sources/EMinorAppCore`, each file wrapped in `#if os(macOS)`)
 
@@ -90,7 +90,7 @@
 
 ### Skill content (`Skills/eminor/`)
 
-- `SKILL.md` frontmatter: `name: eminor`; a single-line `description` that also carries the trigger phrases (my notes, E Minor, eminor, add to my inbox note, find a note, …), within Codex's and Claude Code's length limits (checked in Task 1); `allowed-tools` with exact read-only rules: `Bash(eminor note list *)`, `Bash(eminor note cat *)`, `Bash(eminor search *)`, `Bash(eminor folder list *)`, `Bash(eminor doctor --json)`, `Bash(eminor doctor)` (no wildcard on `doctor`, so `--fix` prompts). The `~/.local/bin/eminor` fallback is not pre-approved and prompts. No `when_to_use`
+- `SKILL.md` frontmatter: `name: eminor`; a single-line `description` that also carries the trigger phrases (my notes, E Minor, eminor, add to my inbox note, find a note, …), at most 1024 characters (Claude Code truncates at 1,536; Codex documents no limit); `allowed-tools` with exact read-only rules: `Bash(eminor note list *)`, `Bash(eminor note cat *)`, `Bash(eminor search *)`, `Bash(eminor folder list *)`, `Bash(eminor doctor --json)`, `Bash(eminor doctor)` (no wildcard on `doctor`, so `--fix` prompts). The `~/.local/bin/eminor` fallback is not pre-approved and prompts. No `when_to_use`
 - Body: always `--json`; refer to notes by full `id` from earlier output, never by guessed paths; `ambiguous` → show candidates; find with `search` (`#tag` quoted), `note list --folder/--tag`, `folder list`; create with `note new --title … --folder … --tag … --stdin` (heredoc); prefer `note append`; `note write --stdin` only for full rewrites after `note cat`; text starting with `-` after `--`; `note open <id> [--preview]` to show a note
 - Guardrails: ask the user before `note rm`, `note write`, `note mv`; `doctor --fix` only on request; never create, edit or delete `.md` files in the notes folder directly; never touch `.trash/` or `.eminor-*.tmp`; report conflict notes, never merge or delete them; do not copy note content outside the conversation unless asked
 - Setup problems: `eminor` not found → try `~/.local/bin/eminor`, else ask the user to choose "Tools ▸ Install Command-Line Tool…"; `no_notes_root` → choose a notes folder in E Minor's Settings; exit 3 → app unreachable (UI commands only); permission denied or a sandbox refusal (Codex's default sandbox blocks writes outside the workspace and may block the control socket) → ask the user to approve running the command outside the sandbox, never fall back to writing files directly
@@ -125,11 +125,11 @@
 - Modify: `docs/decisions.md`
 - Modify: `docs/plans/20261203-agent-skill.md` (if the checks change Targets or frontmatter)
 
-- [ ] check current Codex documentation for the user-level skills folder (`$CODEX_HOME/skills` or `~/.agents/skills`), the `name`/`description` limits, and whether unknown frontmatter keys (`allowed-tools`) are ignored or rejected; check Claude Code's limits and `allowed-tools` rule syntax; update "Targets" and "Skill content" in this plan with the results
-- [ ] `docs/spec/app.md`: add "Tools ▸ Install Agent Skill…" to "Menu bar" and an "Agent skill" section (targets and `CODEX_HOME`, marker and overwrite rule, atomic replacement, alert contents, reinstall to refresh, uninstall by removing the folder)
-- [ ] `docs/spec/cli.md`: in "Installation", note that `Skills/eminor/reference.md` documents the CLI for agents and changes with it
-- [ ] `docs/decisions.md`: D60 with decision, why and rejected options (symlink, login-shell probe for `CODEX_HOME`, plugin marketplaces, `eminor skill install`, replace after confirmation, marker after the frontmatter)
-- [ ] no code, no tests in this task; commit `docs: specify the agent skill`
+- [x] check current Codex documentation for the user-level skills folder (`$CODEX_HOME/skills` or `~/.agents/skills`), the `name`/`description` limits, and whether unknown frontmatter keys (`allowed-tools`) are ignored or rejected; check Claude Code's limits and `allowed-tools` rule syntax; update "Targets" and "Skill content" in this plan with the results
+- [x] `docs/spec/app.md`: add "Tools ▸ Install Agent Skill…" to "Menu bar" and an "Agent skill" section (targets and `CODEX_HOME`, marker and overwrite rule, atomic replacement, alert contents, reinstall to refresh, uninstall by removing the folder)
+- [x] `docs/spec/cli.md`: in "Installation", note that `Skills/eminor/reference.md` documents the CLI for agents and changes with it
+- [x] `docs/decisions.md`: D60 with decision, why and rejected options (symlink, login-shell probe for `CODEX_HOME`, plugin marketplaces, `eminor skill install`, replace after confirmation, marker after the frontmatter)
+- [x] no code, no tests in this task; commit `docs: specify the agent skill`
 
 ### Task 2: Write the skill
 
@@ -137,11 +137,11 @@
 - Create: `Skills/eminor/SKILL.md`
 - Create: `Skills/eminor/reference.md`
 
-- [ ] write `SKILL.md` per "Skill content" (about 150 lines; no marker in the source)
-- [ ] write `reference.md` per "Skill content" (common options section, one `### eminor <path>` section per command)
-- [ ] check every example command against `swift run eminor … --help` and a scratch notes folder (`--dir` inside the scratchpad)
-- [ ] review the `allowed-tools` rules against the syntax confirmed in Task 1 (read-only commands only, exact rules for `doctor`)
-- [ ] commit `feat: add the eminor agent skill`
+- [x] write `SKILL.md` per "Skill content" (about 150 lines; no marker in the source)
+- [x] write `reference.md` per "Skill content" (common options section, one `### eminor <path>` section per command)
+- [x] check every example command against `swift run eminor … --help` and a scratch notes folder (`--dir` inside the scratchpad)
+- [x] review the `allowed-tools` rules against the syntax confirmed in Task 1 (read-only commands only, exact rules for `doctor`)
+- [x] commit `feat: add the eminor agent skill`
 
 ### Task 3: Repository tests for the skill files
 
@@ -149,12 +149,12 @@
 - Create: `Tests/EMinorCLIKitTests/AgentSkillReferenceTests.swift`
 - Create: `Tests/EMinorCLIKitTests/AgentSkillFileTests.swift`
 
-- [ ] locate `Skills/eminor/` from `#filePath` as `EMinorVersionTests` does
-- [ ] load the command tree and options from `--experimental-dump-help` per "Drift guard"; test that a known set of paths and options is found, so an empty dump cannot pass
-- [ ] parameterized test per command: its options appear in its `reference.md` section (or "Common options"), and the section lists no option the command lacks
-- [ ] tests over `reference.md` and `SKILL.md`: every mentioned `eminor <path>` (including `Bash(eminor …)` rules) is a known path, and its `--long` options belong to that command
-- [ ] `SKILL.md` test: frontmatter present, `name: eminor` matches the folder name, `description` is one line within the limits from Task 1, the file has no marker line
-- [ ] run tests - must pass before task 4
+- [x] locate `Skills/eminor/` from `#filePath` as `EMinorVersionTests` does
+- [x] load the command tree and options from `--experimental-dump-help` per "Drift guard"; test that a known set of paths and options is found, so an empty dump cannot pass
+- [x] parameterized test per command: its options appear in its `reference.md` section (or "Common options"), and the section lists no option the command lacks
+- [x] tests over `reference.md` and `SKILL.md`: every mentioned `eminor <path>` (including `Bash(eminor …)` rules) is a known path, and its `--long` options belong to that command
+- [x] `SKILL.md` test: frontmatter present, `name: eminor` matches the folder name, `description` is one line of at most 1024 characters, the file has no marker line
+- [x] run tests - must pass before task 4
 
 ### Task 4: Targets, display paths and marker
 
@@ -165,13 +165,13 @@
 - Create: `Tests/EMinorAppCoreTests/AgentSkillTargetTests.swift`
 - Create: `Tests/EMinorAppCoreTests/AgentSkillMarkerTests.swift`
 
-- [ ] implement `AgentSkillTarget.targets(homeDirectory:codexHome:isPresent:)`, `codexHome(environmentValue:homeDirectory:)` and `displayPath(homeDirectory:)`
-- [ ] implement `AgentSkillMarker.marked(_:version:)` and `isMarked(_:)` without line splitting
-- [ ] parameterized tests for targets: Claude only, Codex only, both, neither → Claude; custom Codex home
-- [ ] parameterized tests for `codexHome`: nil, empty, relative, `~/x`, absolute → used as is only when absolute
-- [ ] tests for `displayPath`: inside home → `~/…`; outside home → absolute; a sibling sharing the home path as a string prefix (`/Users/al` vs `/Users/alex/…`) → absolute
-- [ ] marker tests (`expectSameBytes`): LF and CRLF text, with and without a final line break; `isMarked` true for marked text (including trailing blank lines), false for unmarked text and for a marker that is not on the last line
-- [ ] run tests - must pass before task 5
+- [x] implement `AgentSkillTarget.targets(homeDirectory:codexHome:isPresent:)`, `codexHome(environmentValue:homeDirectory:)` and `displayPath(homeDirectory:)`
+- [x] implement `AgentSkillMarker.marked(_:version:)` and `isMarked(_:)` without line splitting
+- [x] parameterized tests for targets: Claude only, Codex only, both, neither → Claude; custom Codex home
+- [x] parameterized tests for `codexHome`: nil, empty, relative, `~/x`, absolute → used as is only when absolute
+- [x] tests for `displayPath`: inside home → `~/…`; outside home → absolute; a sibling sharing the home path as a string prefix (`/Users/al` vs `/Users/alex/…`) → absolute
+- [x] marker tests (`expectSameBytes`): LF and CRLF text, with and without a final line break; `isMarked` true for marked text (including trailing blank lines), false for unmarked text and for a marker that is not on the last line
+- [x] run tests - must pass before task 5
 
 ### Task 5: Inspect the destination
 
@@ -180,9 +180,9 @@
 - Create: `Sources/EMinorAppCore/AgentSkillInstaller.swift`
 - Create: `Tests/EMinorAppCoreTests/AgentSkillInstallerTests.swift`
 
-- [ ] implement `AgentSkillInstaller.init` and internal `inspect(_:)` per "Install flow" step 2
-- [ ] parameterized table test (like `inspectClassifiesTheLinkPath`): absent, marked folder → `ours`; unmarked folder, folder without `SKILL.md`, `SKILL.md` that is not valid UTF-8, plain file, dangling link, link to a marked folder → `foreign`
-- [ ] run tests - must pass before task 6
+- [x] implement `AgentSkillInstaller.init` and internal `inspect(_:)` per "Install flow" step 2
+- [x] parameterized table test (like `inspectClassifiesTheLinkPath`): absent, marked folder → `ours`; unmarked folder, folder without `SKILL.md`, `SKILL.md` that is not valid UTF-8, plain file, dangling link, link to a marked folder → `foreign`
+- [x] run tests - must pass before task 6
 
 ### Task 6: Stage, move and report
 
@@ -194,12 +194,12 @@
 - Modify: `Sources/EMinorAppCore/AgentSkillInstaller.swift`
 - Modify: `Tests/EMinorAppCoreTests/AgentSkillInstallerTests.swift`
 
-- [ ] implement `install(into:)` per "Install flow" steps 1 and 3–6, with the default `makeStagingDirectory`
-- [ ] tests: fresh install copies both files and `SKILL.md` ends with the versioned marker; an `ours` copy is replaced and stale files are gone; two targets are both installed; a missing `skills/` is created; `needsAttention` false when all installed, true when one is skipped
-- [ ] tests: a `foreign` occupant is skipped and left byte for byte, and staging is never called for it; a missing source folder and a `SKILL.md` that is not valid UTF-8 throw `sourceMissing`
-- [ ] permission tests with `@Test(.enabled(if: getuid() != 0))`, cleaned up with `restorePermissions`: an unreadable (`0o000`) `reference.md` throws `sourceMissing`; a read-only `skills/` (`makeReadOnly`) gives `writeFailed`, with the old copy byte for byte when replacing and no destination when fresh; in both, the injected staging directories live under a test-owned parent that is empty afterwards
-- [ ] race tests through a recording `makeStagingDirectory` (runs after inspection): replacing the `ours` copy with a foreign folder → closure called exactly once, swapped back, `foreignSkill`, the foreign folder intact at the destination; creating a folder at an `absent` destination → `foreignSkill`, that folder untouched
-- [ ] run tests - must pass before task 7
+- [x] implement `install(into:)` per "Install flow" steps 1 and 3–6, with the default `makeStagingDirectory`
+- [x] tests: fresh install copies both files and `SKILL.md` ends with the versioned marker; an `ours` copy is replaced and stale files are gone; two targets are both installed; a missing `skills/` is created; `needsAttention` false when all installed, true when one is skipped
+- [x] tests: a `foreign` occupant is skipped and left byte for byte, and staging is never called for it; a missing source folder and a `SKILL.md` that is not valid UTF-8 throw `sourceMissing`
+- [x] permission tests with `@Test(.enabled(if: getuid() != 0))`, cleaned up with `restorePermissions`: an unreadable (`0o000`) `reference.md` throws `sourceMissing`; a read-only `skills/` (`makeReadOnly`) gives `writeFailed`, with the old copy byte for byte when replacing and no destination when fresh; in both, the injected staging directories live under a test-owned parent that is empty afterwards
+- [x] race tests through a recording `makeStagingDirectory` (runs after inspection): replacing the `ours` copy with a foreign folder → closure called exactly once, swapped back, `foreignSkill`, the foreign folder intact at the destination; creating a folder at an `absent` destination → `foreignSkill`, that folder untouched
+- [x] run tests - must pass before task 7
 
 ### Task 7: Installation facade
 
@@ -207,9 +207,9 @@
 - Create: `Sources/EMinorAppCore/AgentSkillInstallation.swift`
 - Create: `Tests/EMinorAppCoreTests/AgentSkillInstallationTests.swift`
 
-- [ ] `AgentSkillInstallation`: resolves the source in the bundle, resolves the Codex home from the raw `CODEX_HOME` value, checks which agents are present, runs the installer off the calling actor (`@concurrent`)
-- [ ] tests: a fake bundle in a temporary root installs into the expected targets for a home with `.claude`, with `.codex`, with both, with neither, and with an absolute `CODEX_HOME`; a bundle without the skill throws `sourceMissing`
-- [ ] run tests - must pass before task 8
+- [x] `AgentSkillInstallation`: resolves the source in the bundle, resolves the Codex home from the raw `CODEX_HOME` value, checks which agents are present, runs the installer off the calling actor (`@concurrent`)
+- [x] tests: a fake bundle in a temporary root installs into the expected targets for a home with `.claude`, with `.codex`, with both, with neither, and with an absolute `CODEX_HOME`; a bundle without the skill throws `sourceMissing`
+- [x] run tests - must pass before task 8
 
 ### Task 8: Bundle the skill and add the menu item
 
@@ -220,27 +220,27 @@
 - Create: `App/AgentSkill+Text.swift`
 - Modify: `docs/app-checklist.md`
 
-- [ ] `project.yml`: add `- path: Skills`, `type: folder`, `buildPhase: resources` to the `EMinor` target's `sources`, so the skill lands at `Contents/Resources/Skills/eminor`
-- [ ] menu item "Install Agent Skill…" under "Install Command-Line Tool…" in Tools
-- [ ] `AppController`: keep the version read in `init` as a property; `installAgentSkill()` reads `CODEX_HOME`, runs `AgentSkillInstallation`, shows the alert per "Alert"; `sourceMissing` → failure alert
-- [ ] `App/AgentSkill+Text.swift`: agent names, skip reason texts and the `sourceMissing` text; all strings `String(localized:)`
-- [ ] `docs/app-checklist.md`: rows for fresh install (Claude, Codex, both, neither), reinstall, a foreign `eminor` skill, the alert's hints
-- [ ] `make project` and `xcodebuild -scheme EMinor -configuration Debug build` succeed; the built app contains `Contents/Resources/Skills/eminor/SKILL.md`
+- [x] `project.yml`: add `- path: Skills`, `type: folder`, `buildPhase: resources` to the `EMinor` target's `sources`, so the skill lands at `Contents/Resources/Skills/eminor`
+- [x] menu item "Install Agent Skill…" under "Install Command-Line Tool…" in Tools
+- [x] `AppController`: keep the version read in `init` as a property; `installAgentSkill()` reads `CODEX_HOME`, runs `AgentSkillInstallation`, shows the alert per "Alert"; `sourceMissing` → failure alert
+- [x] `App/AgentSkill+Text.swift`: agent names, skip reason texts and the `sourceMissing` text; all strings `String(localized:)`
+- [x] `docs/app-checklist.md`: rows for fresh install (Claude, Codex, both, neither), reinstall, a foreign `eminor` skill, the alert's hints
+- [x] `make project` and `xcodebuild -scheme EMinor -configuration Debug build` succeed; the built app contains `Contents/Resources/Skills/eminor/SKILL.md`
 
 ### Task 9: Verify acceptance criteria
 
-- [ ] every requirement in Overview and Technical Details is implemented
-- [ ] `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App` pass
-- [ ] the app builds; walk the new `docs/app-checklist.md` rows, backing up any existing `skills/eminor` first
+- [x] every requirement in Overview and Technical Details is implemented
+- [x] `swift build`, `swift test`, `swift format lint --strict --recursive Sources Tests App` pass
+- [x] the app builds and contains the skill; checklist walk-through (skipped - manual, left for the maintainer)
 
 ### Task 10: [Final] Update documentation
 
-- [ ] `docs/architecture.md`: list the `AgentSkill*` types in `EMinorAppCore`, the bundled skill resource, and `Skills/` wherever top-level folders are listed
-- [ ] `docs/README.md`: mention the agent skill next to the CLI installation
-- [ ] `README.md`: status line and an "Agent skill" paragraph (what it does, menu item, reinstall after updates, uninstall by removing the skill folder)
-- [ ] `AGENTS.md`: `Skills/eminor/reference.md` and `SKILL.md` change with the CLI spec; the drift guard enforces it
-- [ ] `Tests/AGENTS.md`: the injected, recording staging directory used by the installer tests
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/architecture.md`: list the `AgentSkill*` types in `EMinorAppCore`, the bundled skill resource, and `Skills/` wherever top-level folders are listed
+- [x] `docs/README.md`: mention the agent skill next to the CLI installation
+- [x] `README.md`: status line and an "Agent skill" paragraph (what it does, menu item, reinstall after updates, uninstall by removing the skill folder)
+- [x] `AGENTS.md`: `Skills/eminor/reference.md` and `SKILL.md` change with the CLI spec; the drift guard enforces it
+- [x] `Tests/AGENTS.md`: the injected, recording staging directory used by the installer tests
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator at completion)
 
 ## Post-Completion
 
