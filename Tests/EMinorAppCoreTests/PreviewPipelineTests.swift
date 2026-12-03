@@ -1,6 +1,7 @@
 #if os(macOS)
     import EMinorCore
     import Foundation
+    import Synchronization
     import Testing
 
     @testable import EMinorAppCore
@@ -24,6 +25,21 @@
                 deliveries.all.append(Delivery(document: document, generation: generation))
             }
             return (pipeline, deliveries)
+        }
+
+        // A parse that blocks must hold the pipeline's thread, never one of the shared pool's
+        @Test func aRequestIsRenderedOnThePipelinesOwnThread() async {
+            let threadName = Mutex<String?>(nil)
+            let pipeline = PreviewPipeline(render: { text in
+                let name = Thread.current.name
+                threadName.withLock { $0 = name }
+                return PreviewRenderer().render(text)
+            })
+
+            pipeline.request("# one\n", generation: 1)
+            await pipeline.waitUntilIdle()
+
+            #expect(threadName.withLock { $0 } == "EMinor.PreviewPipeline")
         }
 
         @Test func requestDeliversItsDocumentAndGeneration() async {

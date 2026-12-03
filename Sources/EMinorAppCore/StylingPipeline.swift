@@ -14,6 +14,8 @@
         }
 
         private let style: @Sendable (String) -> MarkdownStyling
+        // A parse runs on a thread of its own, so a slow or blocked one never holds a thread of the shared pool
+        private let executor = ThreadExecutor(name: "EMinor.StylingPipeline")
         private var inFlight: Task<Void, Never>?
         private var pending: Request?
 
@@ -49,9 +51,12 @@
 
         private func start(_ request: Request) {
             let style = style
+            let executor = executor
             // The task holds the pipeline weakly, so dropping the pipeline does not wait for a parse
             inFlight = Task { [weak self] in
-                let styling = await Self.parse(request.text, with: style)
+                let styling = await withTaskExecutorPreference(executor) {
+                    await Self.parse(request.text, with: style)
+                }
                 self?.finish(styling, generation: request.generation)
             }
         }

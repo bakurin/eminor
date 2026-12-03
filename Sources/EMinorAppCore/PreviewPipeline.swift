@@ -14,6 +14,8 @@
         }
 
         private let render: @Sendable (String) -> PreviewDocument
+        // A parse runs on a thread of its own, so a slow or blocked one never holds a thread of the shared pool
+        private let executor = ThreadExecutor(name: "EMinor.PreviewPipeline")
         private var inFlight: Task<Void, Never>?
         private var pending: Request?
 
@@ -50,9 +52,12 @@
 
         private func start(_ request: Request) {
             let render = render
+            let executor = executor
             // The task holds the pipeline weakly, so dropping the pipeline does not wait for a render
             inFlight = Task { [weak self] in
-                let document = await Self.render(request.text, with: render)
+                let document = await withTaskExecutorPreference(executor) {
+                    await Self.render(request.text, with: render)
+                }
                 self?.finish(document, generation: request.generation)
             }
         }

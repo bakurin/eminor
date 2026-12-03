@@ -49,7 +49,7 @@
     }
 
     // Blocks the next coordinated read or write inside its block until released, so a test can act while a store call
-    // is in flight. Suites that use it are serialized: a blocked store call holds a cooperative thread
+    // is in flight. A held call blocks the store's own thread, never one of the shared pool's
     final class GatedFileAccess: FileAccessCoordinating {
         enum Gate {
             case reading
@@ -123,8 +123,8 @@
     }
 
     // Stands in for the styler: the next call armed with `holdNext()` blocks until released, so a test can act while a
-    // parse is in flight. Unarmed calls run straight through. Suites that use it are serialized: a held call blocks a
-    // cooperative thread
+    // parse is in flight. Unarmed calls run straight through. A held call blocks the pipeline's own thread, never one of
+    // the shared pool's
     final class GatedStyler: Sendable {
         private struct State {
             var holdsNext = false

@@ -103,11 +103,12 @@
 - Modify: `Tests/AGENTS.md`, `docs/architecture.md`
 - Delete: `docs/backlog/app-core-tests-hang-on-narrow-thread-pool.md`
 
-- [ ] write the tests first: the background parse and render run on a thread named like the pipeline's executor, recorded inside the styler/renderer closure; they fail before the change
-- [ ] run the `@concurrent` parse / render inside `withTaskExecutorPreference` on a per-pipeline `ThreadExecutor`; `styleNow` / `renderNow` unchanged
-- [ ] update the gated fakes' comments and `Tests/AGENTS.md`: a held call blocks the store's or pipeline's own thread, not the pool; re-justify `.serialized` per suite
-- [ ] update `docs/architecture.md` for the pipelines; `git rm` the backlog item in this commit
-- [ ] run the full suite, `make lint`, `make app`, and the full strict-pool run (all four targets pass)
+- [x] write the tests first: the background parse and render run on a thread named like the pipeline's executor, recorded inside the styler/renderer closure; they fail before the change
+- [x] run the `@concurrent` parse / render inside `withTaskExecutorPreference` on a per-pipeline `ThreadExecutor`; `styleNow` / `renderNow` unchanged
+- [x] update the gated fakes' comments and `Tests/AGENTS.md`: a held call blocks the store's or pipeline's own thread, not the pool; re-justify `.serialized` per suite
+  - ⚠️ the 17 `.serialized` suites keep the trait: its only documented reason (a held call blocking a pool thread) is gone, but removing it changes how the suites run and belongs in its own change; the docs no longer give the old reason
+- [x] update `docs/architecture.md` for the pipelines; `git rm` the backlog item in this commit
+- [x] run the full suite, `make lint`, `make app`, and the full strict-pool run (all four targets pass)
 
 ### Task 4: Strict-pool run in `make` and CI
 
