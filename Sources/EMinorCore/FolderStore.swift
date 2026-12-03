@@ -3,9 +3,10 @@ import Foundation
 /// The notes under one notes root and an index of them.
 ///
 /// A store serialises its file operations and index changes. Every read, write and move of a note file goes through
-/// the `FileAccessCoordinating` it was created with. Reading a note never writes it. Paths are resolved against the
-/// disk: a path that differs from a file's name only in case or Unicode normalisation names that file, and results
-/// carry the name as spelled on disk. Symbolic links inside the root are never followed.
+/// the `FileAccessCoordinating` it was created with, on a thread of the store's own: a coordinator that waits for
+/// another process never holds a thread of the shared pool. Reading a note never writes it. Paths are resolved
+/// against the disk: a path that differs from a file's name only in case or Unicode normalisation names that file,
+/// and results carry the name as spelled on disk. Symbolic links inside the root are never followed.
 public actor FolderStore {
     // A concrete type, so the generator can be passed `inout` to generic functions; an existential cannot be
     struct StoredGenerator: RandomNumberGenerator, Sendable {
@@ -26,6 +27,11 @@ public actor FolderStore {
     var random: StoredGenerator
     var index = NoteIndex()
     var keptConflictVersions = KeptConflictVersions()
+    nonisolated let executor = ThreadExecutor(name: "EMinor.FolderStore")
+
+    public nonisolated var unownedExecutor: UnownedSerialExecutor {
+        executor.asUnownedSerialExecutor()
+    }
 
     /// Creates a store for the notes folder at `root`; symbolic links in `root` itself are resolved once, here.
     ///

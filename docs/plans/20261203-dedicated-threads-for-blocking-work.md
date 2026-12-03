@@ -87,10 +87,10 @@
 - Modify: a store test file in `Tests/EMinorCoreTests/`
 - Modify: `docs/architecture.md`
 
-- [ ] write the test first: a store's coordinated read, write and move run on a thread named like the store's executor, never the test's thread; it fails before the change
-- [ ] give `FolderStore` its executor and `unownedExecutor`; update the type's `///` doc (coordinated access runs on the store's thread)
-- [ ] update `docs/architecture.md` "Concurrency model" for the store in the same commit
-- [ ] run the full suite, `make lint`, and `LIBDISPATCH_COOPERATIVE_POOL_STRICT=1 swift test --skip StylingPipelineTests --skip PreviewPipelineTests` (store-held suites no longer hang)
+- [x] write the test first: a store's coordinated read, write and move run on a thread named like the store's executor, never the test's thread; it fails before the change
+- [x] give `FolderStore` its executor and `unownedExecutor`; update the type's `///` doc (coordinated access runs on the store's thread)
+- [x] update `docs/architecture.md` "Concurrency model" for the store in the same commit
+- [x] run the full suite, `make lint`, and `LIBDISPATCH_COOPERATIVE_POOL_STRICT=1 swift test --skip StylingPipelineTests --skip PreviewPipelineTests` (store-held suites no longer hang)
 
 ### Task 3: Pipelines parse on their own thread
 

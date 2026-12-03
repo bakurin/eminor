@@ -146,7 +146,7 @@ iCloud / other app → file changes → FolderWatcher (FSEvents) → FolderChang
 ## Concurrency model
 
 - Swift 6 language mode with strict concurrency checking
-- `FolderStore` is an `actor`: all file operations and index mutations are serialised per store. File I/O is synchronous `FileManager` work inside the actor, so it never runs on the main actor
+- `FolderStore` is an `actor`: all file operations and index mutations are serialised per store. File I/O is synchronous `FileManager` work inside the actor, so it never runs on the main actor. The actor runs on its own `ThreadExecutor` thread, so a coordinated read, write or move that waits for another process (iCloud, another editor) blocks that thread and never one of the shared cooperative pool's few threads (D65). The conflict-version lookup is `nonisolated` and stays on the pool: it does not coordinate and returns promptly
 - `EditorSession` runs every operation (open, new, autosave, save now, trash, panel shown, folder change, quit) on one serial chain: each awaits the one before it, and operations call internal steps, never another public operation. Every edit carries the `reloadRevision` the view last applied, and an edit with an older revision is dropped, so a keystroke made against a previous note never reaches the next one. Leaving a note saves until no newer edits exist, then swaps notes without suspending in between
 - `FolderStore.discardIfEmpty` removes a session-created empty note inside `coordinateWriting`, which already flushes other writers' edits first, so `FileAccessCoordinating` needs no delete method (D39)
 - UI lives on the `@MainActor`. The editor calls the store asynchronously and never blocks the main thread on disk or iCloud
