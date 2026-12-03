@@ -74,10 +74,10 @@
 - Create: `Sources/EMinorCore/ThreadExecutor.swift`
 - Create: `Tests/EMinorCoreTests/ThreadExecutorTests.swift`
 
-- [ ] write tests first (thread identity is read in synchronous helpers, since `Thread.current` is unavailable in async code): tasks created in sequence with `Task(executorPreference:)` record into a `Mutex<[Int]>` in creation order; an actor whose `unownedExecutor` is the executor records the thread name from its methods and it is the executor's thread, not the test's; a `@concurrent` function under `withTaskExecutorPreference` runs on the executor's thread; releasing the executor (`var executor: ThreadExecutor? = …; executor = nil` after every task finished) ends the thread, observed through the internal `onExit` hook yielding to an `AsyncStream`
-- [ ] implement `ThreadExecutor` per Technical Details, with `///` docs on the public API (contract only)
-- [ ] check nothing in it is Darwin-only (`Thread`, `NSCondition`, standard library executors only)
-- [ ] run `swift test --filter ThreadExecutorTests`, the full suite and `make lint`
+- [x] write tests first (thread identity is read in synchronous helpers, since `Thread.current` is unavailable in async code): tasks created in sequence with `Task(executorPreference:)` record into a `Mutex<[Int]>` in creation order; an actor whose `unownedExecutor` is the executor records the thread name from its methods and it is the executor's thread, not the test's; a `@concurrent` function under `withTaskExecutorPreference` runs on the executor's thread; releasing the executor (`var executor: ThreadExecutor? = …; executor = nil` after every task finished) ends the thread, observed through the internal `onExit` hook yielding to an `AsyncStream`
+- [x] implement `ThreadExecutor` per Technical Details, with `///` docs on the public API (contract only)
+- [x] check nothing in it is Darwin-only (`Thread`, `NSCondition`, standard library executors only)
+- [x] run `swift test --filter ThreadExecutorTests`, the full suite and `make lint`
 
 ### Task 2: `FolderStore` on its own thread
 
