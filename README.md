@@ -78,6 +78,7 @@ Requires macOS 26, Xcode with Swift 6.2 or later, and [XcodeGen](https://github.
 
 ```sh
 make test                         # swift test
+make test-strict                  # the tests again on a one-thread concurrency pool
 make lint                         # swift format lint --strict --recursive Sources Tests App
 make format                       # format the sources in place
 make check                        # lint, test and build the app

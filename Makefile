@@ -6,7 +6,7 @@ BUNDLE_ID := app.eminor.EMinor
 SOURCES := Sources Tests App Design
 
 .DEFAULT_GOAL := help
-.PHONY: help project app run install cli icons test lint format check clean
+.PHONY: help project app run install cli icons test test-strict lint format check clean
 
 help:
 	@echo "make app      build EMinor.app ($(CONFIGURATION)) into $(APP)"
@@ -15,6 +15,7 @@ help:
 	@echo "make cli      build the release eminor binary into .build/release/eminor"
 	@echo "make icons    render the app icon and the menu-bar icon into App/Assets.xcassets"
 	@echo "make test     run the Swift package tests"
+	@echo "make test-strict  run the tests on a one-thread concurrency pool"
 	@echo "make lint     check formatting"
 	@echo "make format   format the sources in place"
 	@echo "make check    lint, test and build the app"
@@ -52,6 +53,10 @@ icons:
 
 test:
 	swift test
+
+# With one pool thread, a test or a code path that blocks a pool thread hangs here on every machine
+test-strict:
+	LIBDISPATCH_COOPERATIVE_POOL_STRICT=1 swift test
 
 lint:
 	swift format lint --strict --recursive $(SOURCES)

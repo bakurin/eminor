@@ -117,10 +117,11 @@
 - Modify: `.github/workflows/ci.yml`, `.github/workflows/release.yml`
 - Modify: `docs/releasing.md`
 
-- [ ] add `make test-strict` per Technical Details
-- [ ] measure wall-clock time of `make test` and `make test-strict`, and run `make test-strict` 5 times; record results here. If real-time tests (control-client timeout, watcher smoke tests) are marginal under one thread, skip them in the strict run with a stated reason or widen their deadlines
-- [ ] add the "Test on a one-thread pool" step after "Test" in both workflows (kept in sync); raise `timeout-minutes` only if the measurements call for it, with the reason in the commit body
-- [ ] mention the step in `docs/releasing.md`
+- [x] add `make test-strict` per Technical Details
+- [x] measure wall-clock time of `make test` and `make test-strict`, and run `make test-strict` 5 times; record results here. If real-time tests (control-client timeout, watcher smoke tests) are marginal under one thread, skip them in the strict run with a stated reason or widen their deadlines
+  - measured on an 11-core Mac after a build: `make test` 18 s; `make test-strict` 36, 33, 33, 34, 33 s, all four targets passing every time, no real-time test marginal, so nothing is skipped and `timeout-minutes` stays at 30
+- [x] add the "Test on a one-thread pool" step after "Test" in both workflows (kept in sync); raise `timeout-minutes` only if the measurements call for it, with the reason in the commit body
+- [x] mention the step in `docs/releasing.md`
 
 ### Task 5: Verify acceptance criteria
 
