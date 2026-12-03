@@ -1,0 +1,123 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+# keep in sync with ci.yml
+env:
+  XCODE: "27.2"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag against the version files
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$TAG' must look like vX.Y.Z"
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+
+          marketing=$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"[:space:]]+)"?[[:space:]]*$/\1/p' project.yml)
+          if [ "$(printf '%s\n' "$marketing" | grep -c .)" -ne 1 ]; then
+            echo "::error file=project.yml::Expected exactly one MARKETING_VERSION"
+            exit 1
+          fi
+          current=$(sed -nE 's/^[[:space:]]*static let current = "([^"]+)"$/\1/p' Sources/EMinorCLIKit/EMinorVersion.swift)
+
+          failed=0
+          if [ "$marketing" != "$VERSION" ]; then
+            echo "::error file=project.yml::MARKETING_VERSION is '$marketing' but the tag is '$TAG'"
+            failed=1
+          fi
+          if [ "$current" != "$VERSION" ]; then
+            echo "::error file=Sources/EMinorCLIKit/EMinorVersion.swift::EMinorVersion.current is '$current' but the tag is '$TAG'"
+            failed=1
+          fi
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Select Xcode
+        run: |
+          developer_dir="/Applications/Xcode_$XCODE.app/Contents/Developer"
+          if [ ! -d "$developer_dir" ]; then
+            echo "::error::Xcode $XCODE is not installed on this runner"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Log the toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+          xcodegen --version
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .build
+            build/SourcePackages
+          key: spm-${{ runner.os }}-${{ runner.arch }}-xcode-${{ env.XCODE }}-${{ hashFiles('Package.resolved') }}
+
+      - name: Lint
+        run: make lint
+
+      - name: Test
+        run: make test
+
+      - name: Build the app
+        run: make app CONFIGURATION=Release
+
+      - name: Package
+        run: |
+          APP=build/Build/Products/Release/EMinor.app
+          codesign --verify --deep --strict "$APP"
+          bundled=$("$APP/Contents/Helpers/eminor" --version)
+          if [ "$bundled" != "$VERSION" ]; then
+            echo "::error::The bundled eminor reports '$bundled', expected '$VERSION'"
+            exit 1
+          fi
+          mkdir dist
+          ditto -c -k --keepParent "$APP" "dist/EMinor-$VERSION.zip"
+          (cd dist && shasum -a 256 "EMinor-$VERSION.zip" > "EMinor-$VERSION.zip.sha256")
+
+      - name: Write the release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The previous tag is absent for the first release
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null) || prev=
+          if [ -n "$prev" ]; then
+            git log --pretty='- %s' "$prev..$TAG" > "$RUNNER_TEMP/notes.md"
+          else
+            echo "First release" > "$RUNNER_TEMP/notes.md"
+          fi
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --title "E Minor $VERSION" --verify-tag --notes-file "$RUNNER_TEMP/notes.md"
