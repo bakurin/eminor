@@ -13,9 +13,12 @@ struct EMinorVersionTests {
         let project = try String(contentsOf: projectURL, encoding: .utf8)
 
         let matches = project.matches(of: /MARKETING_VERSION:\s*"?([^"\s]+)"?/)
-        try #require(!matches.isEmpty, "project.yml has no MARKETING_VERSION")
-        for match in matches {
-            #expect(String(match.1) == EMinorVersion.current)
-        }
+        try #require(matches.count == 1, "project.yml must have exactly one MARKETING_VERSION")
+        let match = try #require(matches.first)
+        #expect(String(match.1) == EMinorVersion.current)
+    }
+
+    @Test func theCLIVersionHasTheReleaseTagForm() {
+        #expect(EMinorVersion.current.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+/) != nil)
     }
 }

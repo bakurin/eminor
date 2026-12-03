@@ -13,7 +13,7 @@ struct CLITests {
         }
 
         #expect(result.exitCode == 0)
-        expectSameBytes(result.standardOutput, "0.1.0\n")
+        expectSameBytes(result.standardOutput, "\(EMinorVersion.current)\n")
         expectSameBytes(result.standardError, "")
     }
 
