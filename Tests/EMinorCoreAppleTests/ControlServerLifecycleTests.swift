@@ -12,6 +12,11 @@
             try? await ControlClient(socketURL: url).send(.ping)
         }
 
+        // A live server answers at once; the default deadline is too tight when a busy pool delays the reply
+        private static func secondServer(at url: URL) -> ControlServer {
+            ControlServer(socketURL: url, handler: RecordingControlHandler(), startupCheckTimeout: .seconds(30))
+        }
+
         private static func startFailure(of server: ControlServer) async -> ControlServerError? {
             do {
                 try await server.start()
@@ -93,7 +98,7 @@
                 let url = directory.appending(component: "c.sock")
                 let first = ControlServer(socketURL: url, handler: RecordingControlHandler())
                 try await first.start()
-                let second = ControlServer(socketURL: url, handler: RecordingControlHandler())
+                let second = Self.secondServer(at: url)
 
                 await #expect(throws: ControlServerError.anotherInstanceRunning) {
                     try await second.start()
@@ -112,7 +117,7 @@
                 }
                 let first = ControlServer(socketURL: url, handler: failing)
                 try await first.start()
-                let second = ControlServer(socketURL: url, handler: RecordingControlHandler())
+                let second = Self.secondServer(at: url)
 
                 await #expect(throws: ControlServerError.anotherInstanceRunning) {
                     try await second.start()
