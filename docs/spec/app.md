@@ -5,6 +5,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 ## App type
 
 - Menu-bar app: `LSUIElement = YES`, no Dock icon, not in the ⌘⇥ app switcher
+- App icon: a ruled cream page with a red margin line and a red sharp (♯) in its top-left corner, the markdown heading mark and the key signature of E minor. The menu-bar item shows the same sharp after a short margin line, as a template image that follows the menu bar's appearance; VoiceOver reads it as "E Minor". Both are rendered by `Design/render-icons.swift` (`make icons`) into `App/Assets.xcassets`
 - Single instance (see [control-protocol.md](control-protocol.md#server-lifecycle))
 - Settings and the Settings window are specified in [settings.md](settings.md)
 

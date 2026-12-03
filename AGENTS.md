@@ -138,6 +138,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - App (`project.yml`): `xcodegen generate`, then `xcodebuild -scheme EMinor -configuration Debug build`. The `.xcodeproj` is generated and never committed
 - `make install` builds a Release app, quits the running instance through Apple Events (so it saves) and syncs the bundle into `INSTALL_DIR` (default `/Applications`)
 - `make app` also builds the bundled CLI (`EMinorCLITool`, copied and signed into `EMinor.app/Contents/Helpers/eminor`); shared build settings live in the project-level `settings.base` of `project.yml` (D48)
+- `make icons` renders the app icon and the menu-bar icon from `Design/render-icons.swift` into `App/Assets.xcassets`; change the script, not the generated images, and commit both (D64)
 - `make project` copies `Package.resolved` into the generated Xcode project so `xcodebuild` builds against the same dependency versions (D42)
 - Local signing only, no paid developer account
 - `.github/workflows/ci.yml` runs the `make` targets on pushes to `main`; `release.yml` publishes a GitHub release for each `vX.Y.Z` tag (D62). A version bump changes `MARKETING_VERSION` in `project.yml` and `EMinorVersion.current` together (`EMinorVersionTests` enforces the match), and the release workflow rejects a tag that differs from either

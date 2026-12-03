@@ -8,7 +8,7 @@ struct EMinorApp: App {
         MenuBarExtra(isInserted: Bindable(delegate.controller).isStatusItemInserted) {
             MenuBarContent(controller: delegate.controller)
         } label: {
-            Image(systemName: "music.note")
+            Image("MenuBarIcon")
                 .accessibilityLabel(String(localized: "E Minor"))
         }
         .menuBarExtraStyle(.menu)

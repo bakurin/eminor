@@ -3,16 +3,17 @@ BUILD_DIR := build
 APP = $(BUILD_DIR)/Build/Products/$(CONFIGURATION)/EMinor.app
 INSTALL_DIR ?= /Applications
 BUNDLE_ID := app.eminor.EMinor
-SOURCES := Sources Tests App
+SOURCES := Sources Tests App Design
 
 .DEFAULT_GOAL := help
-.PHONY: help project app run install cli test lint format check clean
+.PHONY: help project app run install cli icons test lint format check clean
 
 help:
 	@echo "make app      build EMinor.app ($(CONFIGURATION)) into $(APP)"
 	@echo "make run      build and open the app"
 	@echo "make install  build a Release app, quit the running one, install it into $(INSTALL_DIR) and open it"
 	@echo "make cli      build the release eminor binary into .build/release/eminor"
+	@echo "make icons    render the app icon and the menu-bar icon into App/Assets.xcassets"
 	@echo "make test     run the Swift package tests"
 	@echo "make lint     check formatting"
 	@echo "make format   format the sources in place"
@@ -45,6 +46,9 @@ install: app
 
 cli:
 	swift build -c release --product eminor
+
+icons:
+	swift Design/render-icons.swift App/Assets.xcassets
 
 test:
 	swift test

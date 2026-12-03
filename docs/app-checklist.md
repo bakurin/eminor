@@ -9,6 +9,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 ## Launch
 
 - [ ] the app shows no Dock icon and has no entry in the ⌘⇥ switcher; only the menu-bar item appears
+- [ ] Finder, Get Info and Spotlight show the app icon (ruled page, red margin line, red sharp in the top-left), not a generic app icon, at every Finder icon size
+- [ ] the menu-bar item shows the margin line and sharp at the weight of the neighbouring system icons, dark in a light menu bar, light in a dark one, and highlighted while the menu is open; VoiceOver reads it as "E Minor"
 - [ ] an invalid `config.json` (not JSON) starts the app with a warning item in the menu
 
 ## Panel
