@@ -26,7 +26,7 @@
 - complete each task fully before moving to the next
 - small, focused commits: `test:` for the test fix, `chore:` for workflows, `docs:` for documentation
 - no production Swift changes; `swift build`, `swift test` and the format lint must still pass
-- local checks run in a fresh clone at `/Users/alexandr/Projects/eminor-ci-check` (inside the projects directory, deleted at the end), so empty `build/` and `.build/` reproduce a runner
+- local checks run in a fresh clone in a scratch directory (deleted at the end), so empty `build/` and `.build/` reproduce a runner
 - **CRITICAL: update this plan file when scope changes during implementation**
 
 ## Testing Strategy
@@ -150,7 +150,7 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 - Create: `.github/workflows/ci.yml`
 
 - [x] write `ci.yml` per Technical Details (shared setup + `ci.yml`)
-- [x] clone the repository into `/Users/alexandr/Projects/eminor-ci-check` and run `make lint test` and `make app CONFIGURATION=Release` there from empty build folders
+- [x] clone the repository into a scratch directory and run `make lint test` and `make app CONFIGURATION=Release` there from empty build folders
 - [x] run the Xcode-selection snippet under `bash -eo pipefail` with `XCODE=27.2` and a temporary `GITHUB_ENV` file; check the line it writes
 - [x] local checks pass - must pass before next task
 - [x] commit `chore: run lint, tests and the app build on pushes to main`
@@ -201,7 +201,7 @@ Pushing and tagging are outward-facing: confirm with the maintainer before each 
 - [ ] `gh release download v0.1.0 -p 'EMinor-*'` into the fresh clone folder, `shasum -c`, unpack, `codesign --verify --deep --strict`, `Contents/Helpers/eminor --version` prints `0.1.0`; do not launch it
 - [ ] push a mismatched tag `v0.1.1` on the same commit; confirm the run fails at the version step within a minute and names both files
 - [ ] after confirmation, delete the mismatched tag: `git push --delete origin v0.1.1` and `git tag -d v0.1.1`
-- [ ] delete `/Users/alexandr/Projects/eminor-ci-check`
+- [ ] delete the scratch clone
 
 ### Task 6: Verify acceptance criteria
 

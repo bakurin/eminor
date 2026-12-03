@@ -110,7 +110,7 @@
 **Build-and-run checklist for the maintainer**
 
 1. Quit the installed E Minor (menu bar item, Quit)
-2. `cd /Users/alexandr/Projects/my-eminor && git switch spike-preview-tables && make run` (builds Debug into `build/Build/Products/Debug/EMinor.app` and opens it)
+2. `git switch spike-preview-tables && make run` (builds Debug into `build/Build/Products/Debug/EMinor.app` and opens it)
 3. Show the panel with the hotkey. It shows the spike content instead of the editor: a heading, a paragraph with a link, a table, a paragraph, a code block on a tinted full-width background
 4. Resize the panel narrower and wider: the table follows the width, the Notes column wraps, row heights follow, the code block background stays full width, no clipping or stale drawing
 5. Drag-select across the text, table and code block, and press `⌘C`: nothing crashes, selection highlights sensibly (a selection spanning the table copies it as one object; plain text per cell is Task 9/12 work)
