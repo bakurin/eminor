@@ -14,14 +14,15 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |
 | [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1; folder watching implemented; iCloud conflict versions implemented (two-device verification pending) |
 | [app-checklist.md](app-checklist.md) | Manual checklist that verifies the app's UI | Draft |
+| [releasing.md](releasing.md) | CI, tagging and publishing a release | Current |
 
 Each spec ends with **Open questions** to settle before its implementation is planned; the section is removed once all are resolved.
 
 ## Building and running
 
-The app skeleton, editor styling, Preview, switcher and Settings window are implemented (`App/`, `Sources/EMinorAppCore`); `xcodegen generate` and `xcodebuild -scheme EMinor build` build it, see the repository [README](../README.md#building-and-running-the-app). The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#using-the-cli) shows how to install the CLI bundled in the app ("Tools ▸ Install Command-Line Tool…") and set the notes folder; "Tools ▸ Install Agent Skill…" installs the bundled agent skill that steers coding agents to the CLI ([spec/app.md](spec/app.md#agent-skill)). [architecture.md](architecture.md#cli) describes how a CLI command runs.
+The app skeleton, editor styling, Preview, switcher and Settings window are implemented (`App/`, `Sources/EMinorAppCore`); `xcodegen generate` and `xcodebuild -scheme EMinor build` build it, see the repository [README](../README.md#building-from-source). The Swift package builds and tests with `swift build` and `swift test`. `swift run eminor …` runs the CLI from the repository (for example `swift run eminor note list --dir ~/Notes`); the repository [README](../README.md#getting-started) shows how to install the CLI bundled in the app ("Tools ▸ Install Command-Line Tool…") and set the notes folder; "Tools ▸ Install Agent Skill…" installs the bundled agent skill that steers coding agents to the CLI ([spec/app.md](spec/app.md#agent-skill)). [architecture.md](architecture.md#cli) describes how a CLI command runs.
 
-CI runs on pushes to `main` and a `vX.Y.Z` tag publishes a release; see the repository [README](../README.md#releasing) and [D62](decisions.md#d62-ci-and-releases-run-on-github-actions).
+CI runs on pushes to `main` and a `vX.Y.Z` tag publishes a release; see [releasing.md](releasing.md) and [D62](decisions.md#d62-ci-and-releases-run-on-github-actions). Issues are welcome and pull requests are not accepted ([CONTRIBUTING.md](../CONTRIBUTING.md), [D63](decisions.md#d63-public-repository-issues-only)).
 
 ## Process
 

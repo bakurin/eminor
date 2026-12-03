@@ -222,7 +222,7 @@ Pushing and tagging are outward-facing: confirm with the maintainer before each 
 
 **Manual verification:**
 
-- install the `v0.1.0` release by following the README "Releasing" steps with the installed app quit, and launch it once
+- install the `v0.1.0` release by following the README "Install" steps with the installed app quit, and launch it once
 
 **Release habit:**
 
