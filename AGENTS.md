@@ -48,7 +48,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - **Platforms:** the app targets macOS 26+. `EMinorCore` targets macOS, iOS and Linux; `EMinorCoreApple` macOS and iOS; `EMinorAppCore` macOS only (app logic without views or user-facing strings, D35); the CLI macOS (Linux later)
 - **No network:** the app and the CLI make no network requests and collect no telemetry. Sync is the file system's job
-- **No sandbox, no App Store APIs:** distribution is personal and locally signed (see `docs/decisions.md` D3). Do not add entitlements, iCloud containers or App Store-only APIs
+- **No sandbox, no App Store APIs:** releases are public, signed ad hoc and not notarized (see `docs/decisions.md` D3, D63). Do not add entitlements, iCloud containers or App Store-only APIs
 - **No storyboards or XIBs:** UI is built in code. SwiftUI for the switcher and the Settings window; AppKit for the panel and the editor
 - **Linux-safe core:** in `EMinorCore`, do not use Darwin-only APIs (`NSFileCoordinator`, `NSFileVersion`, `NSMetadataQuery`, ubiquity resource keys, CryptoKit, `os.Logger`, Combine). When unsure whether an API exists in swift-corelibs-foundation, keep it out of the core. Timestamps go through `Timestamp`, not `DateFormatter` or `ISO8601DateFormatter`; NFC comes from `precomposedStringWithCanonicalMapping`; note bytes are decoded with `String(validating:as: UTF8.self)` (`String(data:encoding:)` strips a BOM on Darwin, `String(decoding:as:)` replaces invalid bytes); case- and accent-insensitive matching folds through `SearchText`, not `folding(options:locale:)`
 - **Scale:** design for thousands of notes and notes up to a few MB. No file I/O and no markdown parsing of the whole folder on the main actor
