@@ -143,10 +143,10 @@ final class AppController {
 
     func showSettings() {
         if settingsWindow == nil, let settingsController {
-            let homeDirectory = homeDirectory
+            let home = homeDirectory
             settingsWindow = SettingsWindowController(
                 controller: settingsController,
-                notesFolderSuggestion: { NotesFolderSetup.suggestedFolder(homeDirectory: homeDirectory) },
+                notesFolderSuggestion: { NotesFolderSetup.suggestedFolder(homeDirectory: home) },
                 restorePanelFocus: { [panel] in panel.restoreKeyIfVisible() }
             )
         }
