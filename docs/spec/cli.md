@@ -325,4 +325,6 @@ The binary ships inside `EMinor.app/Contents/Helpers/eminor` (D48). The menu ite
 - `~/.local/bin` does not have to be on `PATH`; the app does not detect this and never edits shell profiles. The success message says how to add it
 - Uninstall by removing the link: `rm ~/.local/bin/eminor`
 
+`Skills/eminor/reference.md` documents the CLI for coding agents (see [app.md](app.md#agent-skill)). It lists every command and option and changes together with this spec; a test compares it with the command tree.
+
 Shell completion scripts are generated with `eminor --generate-completion-script <shell>` (`zsh`, `bash` or `fish`).

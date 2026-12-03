@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation and panel window options (scroll bars, always on top, inactive opacity).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation, agent skill installation and panel window options (scroll bars, always on top, inactive opacity).
 
 ## App type
 
@@ -103,6 +103,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Open Notes Folder in Finder
 - Settings… (`⌘,`)
 - Tools ▸ Install Command-Line Tool… (links the bundled `eminor` at `~/.local/bin`, `cli.md` "Installation")
+- Tools ▸ Install Agent Skill… (copies the bundled agent skill into the user skills folders of the agents present, [Agent skill](#agent-skill))
 - A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start, and "Conflict notes to review: N" while the index holds any conflict note ([sync-and-conflicts.md](sync-and-conflicts.md#conflict-notes)). Choosing the conflicts warning shows the panel and opens the [conflicts-only switcher](#conflicts-only-switcher)
 - Quit
 
@@ -310,3 +311,14 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 - Autosave 500 ms after the last keystroke, and immediately on panel hide, note switch, and quit
 - Saves go through `FolderStore`; conflicts follow [sync-and-conflicts.md](sync-and-conflicts.md)
 - A failed save shows a non-blocking banner in the panel and is retried on the next edit; the text stays in the editor
+
+## Agent skill
+
+`EMinor.app/Contents/Resources/Skills/eminor/` holds an agent skill (`SKILL.md` and `reference.md`, the `SKILL.md` format shared by Claude Code and Codex) that teaches a coding agent to manage notes through the `eminor` CLI and its `--json` output instead of editing the `.md` files directly (D60). The menu item "Tools ▸ Install Agent Skill…" copies it.
+
+- **Targets:** Claude Code when `~/.claude` exists: `~/.claude/skills/eminor`. Codex when its home exists (an absolute `CODEX_HOME` from the app's environment, else `~/.codex`): `~/.agents/skills/eminor`, the user skills folder Codex scans. A `CODEX_HOME` that is empty, relative or starts with `~` counts as unset. With neither agent present, Claude Code is the only target, so the action is never a no-op
+- **Marker and overwrite rule:** the installed `SKILL.md` ends with the line `<!-- eminor-skill <version> -->`, added by the installer. A destination folder whose `SKILL.md` ends with such a line is ours and is replaced. Any other occupant (a folder without the marker, a file, a link, an unreadable folder) is skipped and left untouched; the app never asks and never replaces it
+- **Atomic replacement:** the skill is copied into a staging directory outside `skills/` and moved into place with one `rename`, so an agent never sees a half-written skill and a failure keeps the old copy. A destination that appears or changes between inspection and the move is detected and left alone
+- **Alert:** one alert lists the agents the skill was installed for with their paths, and the agents that were skipped with the reason. It always says to restart running agent sessions, to reinstall after updating E Minor, and that the skill uses the `eminor` command (install it with "Tools ▸ Install Command-Line Tool…"). When the skill is not bundled in the build, the alert reports a failure
+- **Refreshing:** the copy is not updated by the app; reinstall after updating E Minor
+- **Uninstall:** remove the skill folder, for example `rm -r ~/.claude/skills/eminor`
