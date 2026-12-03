@@ -26,8 +26,10 @@
             let loader = ControlledFontFamilyLoader()
             let model = EditorFontMenuModel(loadFamilies: loader.load, isInstalled: { _ in true })
             let first = model.refresh()
+            // Each load reaches the loader off the main actor, so call indices follow refreshes only when awaited
+            await loader.waitUntilCalled(times: 1)
             let second = model.refresh()
-            await loader.waitUntilCalled(times: 2)
+            await loader.waitUntilCalled(times: 1)
             loader.resume(call: 1, with: ["Monaco"])
             loader.resume(call: 0, with: ["Menlo"])
             await first.value
