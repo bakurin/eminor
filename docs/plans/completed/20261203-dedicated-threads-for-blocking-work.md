@@ -125,16 +125,16 @@
 
 ### Task 5: Verify acceptance criteria
 
-- [ ] `make test-strict` passes for all four targets
-- [ ] `swift build`, `swift test`, `make lint` and `make app` pass
-- [ ] no `DispatchQueue` added; the only `@unchecked Sendable` is the executor state, with its comment
-- [ ] `EMinorCore` still has no Darwin-only API (diff read against the AGENTS.md list)
+- [x] `make test-strict` passes for all four targets
+- [x] `swift build`, `swift test`, `make lint` and `make app` pass
+- [x] no `DispatchQueue` added; the only `@unchecked Sendable` is the executor state, with its comment
+- [x] `EMinorCore` still has no Darwin-only API (diff read against the AGENTS.md list)
 
 ### Task 6: [Final] Decision and rules
 
-- [ ] `docs/decisions.md`: D65 "Blocking work runs on dedicated threads" (decision, why, trade-offs including thread priority and the conflict-version lookup staying on the pool, rejected alternatives)
-- [ ] `AGENTS.md` Concurrency: synchronous work that can block or run long goes to a `ThreadExecutor`, never the shared pool; `make test-strict` must pass
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `docs/decisions.md`: D65 "Blocking work runs on dedicated threads" (decision, why, trade-offs including thread priority and the conflict-version lookup staying on the pool, rejected alternatives)
+- [x] `AGENTS.md` Concurrency: synchronous work that can block or run long goes to a `ThreadExecutor`, never the shared pool; `make test-strict` must pass
+- [x] move this plan to `docs/plans/completed/`
 
 ## Post-Completion
 

@@ -106,6 +106,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - No `@unchecked Sendable`, `nonisolated(unsafe)` or `Task.detached` without a comment explaining why it is safe
 - No `DispatchQueue` in new code, except to bridge callback-based system APIs (FSEvents, sockets) into `async` code at the edge
 - Long-running work checks for cancellation
+- Synchronous work that can block or run long without suspending (file coordination, parsing) runs on a `ThreadExecutor`, as the executor of the actor that owns it or as a task's preferred executor, never on the shared cooperative pool (D65). `make test-strict` runs the tests on a one-thread pool and must pass
 
 ### Logging and output
 
