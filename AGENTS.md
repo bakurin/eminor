@@ -6,6 +6,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 - Work proceeds one spec at a time: review the spec, resolve its open questions, plan it in `docs/plans/`, implement
 - Dependencies are limited to `swift-markdown` and `swift-argument-parser`. Adding another package needs maintainer approval
+- `Licenses/<package>/` holds the license (and `NOTICE`, when the package has one) of every package pinned in `Package.resolved`, copied verbatim from that package; `project.yml` bundles it with `LICENSE` into the app's resources. A dependency change updates `Licenses/` in the same commit; `ThirdPartyLicenseTests` fails when the folders and the pins disagree
 - Do not install tools or system packages; ask the maintainer
 - A change to behaviour defined in `docs/spec/` updates the spec in the same change. An incompatible change bumps the spec version and adds an entry to `docs/decisions.md`
 

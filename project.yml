@@ -44,6 +44,11 @@ targets:
       - path: Skills
         type: folder
         buildPhase: resources
+      - path: Licenses
+        type: folder
+        buildPhase: resources
+      - path: LICENSE
+        buildPhase: resources
     dependencies:
       - package: EMinor
         product: EMinorCore
