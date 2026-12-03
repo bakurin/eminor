@@ -22,7 +22,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 - [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
-- [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the switcher open; `⌘⌫` deletes to the start of the line and trashes nothing
+- [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the note info open; with the switcher open it trashes the selected row instead; `⌘⌫` deletes to the start of the line and trashes nothing
 - [ ] `⌘E` switches between Edit and Preview in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
 - [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
 
@@ -36,7 +36,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
 - [ ] Preview is checked while the note is shown in Preview and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
-- [ ] Move to Trash from the switcher acts on the editor note and closes the switcher
+- [ ] Move to Trash from the switcher acts on the selected row like `⌃X` and keeps the switcher open; it is disabled with no row selected and while the tag field is open
 - [ ] a click on the button with the switcher's tag field open opens the menu
 - [ ] `Esc` or a click outside keeps the panel visible and typing continues in the editor or the query field
 - [ ] Settings… opens the Settings window in front of the panel
@@ -162,6 +162,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a 5,000-note folder (generated with the CLI) filters without visible lag, and typing in the editor there shows no hitch at autosave
 - [ ] on that folder, `⌘P`, typing and `↵` at once opens the note without a visible wait for the rescan (if it fails, record it here with ⚠️ and plan the changed-files-only rescan named in D44)
 - [ ] `⌘↵` with a query creates a note `# query` with its `#tags` in the root and puts the cursor below the heading; with only tags it beeps and creates nothing
+- [ ] `⌃X` in the switcher moves the selected note to `.trash/`, keeps the switcher open and selects the next row (the row above for the last row); repeated `⌃X` trashes notes one after another
+- [ ] `⌃X` on the row of the note in the editor saves its unsaved text into the trashed file, shows a new empty note behind the switcher and keeps the switcher open
+- [ ] `⌃X` with no results beeps; with the tag field open it does nothing; on a row whose file was deleted in Finder it beeps and the row disappears
 - [ ] `⌘T` turns the selected row's tags into a field; `↵` saves them, invalid words are named under the field and nothing is saved; `Esc` cancels the field, a second `Esc` closes the switcher, a third hides the panel
 - [ ] `⌘N` (also with an already empty new note) and `eminor note open` close the switcher; hiding the panel closes it
 - [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field deletes to the field's line start and trashes nothing
@@ -169,12 +172,14 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
 - [ ] a failed create shows its message under the search field even with results listed
 - [ ] the hint bar is shown below the list (and below the empty state) whenever the switcher is open
-- [ ] hint bar with results and no text words: `↵ Open`, `⌘T Tags`, `Esc Close`
-- [ ] hint bar with results and text words: the same plus `⌘↵ Create “query”` last
-- [ ] hint bar without results: `Esc Close`, plus the create hint when the query has text words
-- [ ] hint bar while the tag field is open: `↵ Save`, `Esc Cancel` only
+- [ ] hint bar with results and no text words: `Open ↵`, `Tags ⌘T`, `Trash ⌃X`, `Close esc`
+- [ ] hint bar with results and text words: the same plus `Create “query” ⌘↵` last
+- [ ] hint bar without results: `Close esc`, plus the create hint when the query has text words
+- [ ] hint bar while the tag field is open: `Save ↵`, `Cancel esc` only
+- [ ] every key in the hint bar is a separate rounded key cap after its label (`⌘` and `T` are two caps), readable in light and dark appearance
+- [ ] with a long query in a narrow panel the create title is truncated and its `⌘ ↵` caps stay visible
 - [ ] at the 320 pt minimum width a long create title is cut with an ellipsis and the fixed keys stay readable
-- [ ] VoiceOver reads the hint bar as one element with spelled-out keys ("Return, Open", "Command Return, Create ...")
+- [ ] VoiceOver reads the hint bar as one element with spelled-out keys ("Open, Return", "Move to Trash, Control X", "Create ..., Command Return")
 - [ ] an empty folder or empty query without results shows "No notes"; a query without matches shows "No matching notes"
 - [ ] the empty tag field shows the placeholder "Tags, separated by spaces"; VoiceOver still reads it as "Tags"
 - [ ] switching the notes folder in the menu while the switcher is open closes it

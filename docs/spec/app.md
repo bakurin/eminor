@@ -48,7 +48,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 |---|---|
 | `⌘P` | Open the switcher |
 | `⌘N` | New note |
-| `⌃X` | Move the current note to trash |
+| `⌃X` | Move the current note to trash; in the switcher, the selected note |
 | `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
 | `⌘E` | Switch the open note between Edit and Preview (does nothing without a note in the editor) |
 | `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
@@ -61,7 +61,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⌘X` / `⌘C` / `⌘V` / `⌘A` | Cut / copy / paste / select all |
 
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
-- `⌃X` is taken before any view sees it, so it trashes the note in the editor from anywhere in the panel and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55)
+- `⌃X` is taken before any view sees it, so it works from anywhere in the panel. With the switcher open it trashes the switcher's selected note ([Switcher](#switcher)); otherwise it trashes the note in the editor and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55, D61)
 - In the switcher's fields `⌘Z` edits the field, never the note
 
 ## Action menu
@@ -84,12 +84,12 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | Hide Panel | `⌘W` |
 
 - Choosing an item does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
-- Move to Trash acts on the note in the editor, never on the switcher's selection
+- Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
 - Disabled items:
   - New Note, Open Note…, Note Info, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
   - Note Info and Preview while there is no note in the editor
-  - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace
+  - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace; with the switcher open, no selected row or the tag field open
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
 - `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
 - The panel hiding (the global hotkey, `eminor panel hide`) closes the menu first
@@ -116,16 +116,18 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Each row shows the title, folder, tags and relative update time. A conflict note shows a "Conflict" badge (`sync-and-conflicts.md`)
 - Opening the switcher shows the last list at once. While the folder is watched, the list follows the index, which the watcher keeps current, and opening never rescans (D57). A folder that is not watched is rescanned in the background on each opening, so notes written by the CLI or other apps appear when the scan finishes (D44)
 - `↑`/`↓` move, `↵` opens the selected note and closes the switcher. A single click on a row opens it. A row whose file is gone beeps, the folder is rescanned and the switcher stays open
+- `⌃X` moves the selected note to the trash (`.trash/`, as `eminor note rm`) without asking, since the trash keeps it. The switcher stays open and the row that takes its place is selected, or the row above when it was the last. When the selected note is the one in the editor, its text is saved first and the editor shows a new empty note behind the switcher. A row whose file is gone beeps, the folder is rescanned and the row disappears. Without a selected row `⌃X` beeps (D61)
+- When the selected note leaves the list for any other reason (deleted elsewhere, renamed), the row that takes its place is selected
 - `⌘↵` creates a note from the query: the body is `# <title>` and a line break, where the title is the query's text words as typed, joined with single spaces; the query's `#tag` words become its tags. The file is created in the notes root and saved at once, then opened with the cursor on the line below the heading. A query without text words has no title and `⌘↵` beeps
-- A hint bar at the bottom of the switcher lists the keys that apply, in this order: "↵ Open" and "⌘T Tags" when the list has results, "Esc Close", then "⌘↵ Create “<title>”" when the query has text words. It is always shown, in the secondary colour, and truncated at the end when the panel is too narrow, so a long title is cut before the keys. VoiceOver reads it as one label, with the keys spelled out as words
+- A hint bar at the bottom of the switcher lists the keys that apply, in this order: "Open ↵", "Tags ⌘T" and "Trash ⌃X" when the list has results, "Close esc", then "Create “<title>” ⌘↵" when the query has text words. Each hint is its label in the secondary colour followed by its keys, each key drawn as a small rounded key cap. The bar is always shown. When the panel is too narrow, the create hint's title is truncated first, keeping its keys, and then the bar is cut at the end. VoiceOver reads it as one label, with the keys spelled out as words after each action ("Open, Return")
 - An empty list shows "No notes" for an empty query and "No matching notes" otherwise
 - `⌘T` turns the selected row's tags into an inline text field holding the tags separated by spaces (a leading `#` is optional)
   - An empty field shows the placeholder "Tags, separated by spaces"
-  - While the field is open the hint bar lists "↵ Save" and "Esc Cancel" instead
+  - While the field is open the hint bar lists "Save ↵" and "Cancel esc" instead
   - `↵` saves, `Esc` cancels a field that has not been committed. Any invalid word is named under the field and nothing is saved
   - A failed save of the open note's tags leaves them unchanged
-  - While the field is open, `↑`/`↓`, `↵` (open) and `⌘↵` do nothing
-- The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note keeps it open
+  - While the field is open, `↑`/`↓`, `↵` (open), `⌘↵` and `⌃X` do nothing
+- The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note and the empty note shown after `⌃X` trashed the open note keep it open
 
 ### Conflicts-only switcher
 

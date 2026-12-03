@@ -30,6 +30,11 @@
             SwitcherHint.hints(isEditingTags: tagField != nil, hasResults: !results.isEmpty, createTitle: createTitle)
         }
 
+        /// Whether ``trashSelected()`` has a note to move to the trash.
+        public var canTrashSelected: Bool {
+            isPresented && tagField == nil && selectedPath != nil
+        }
+
         @ObservationIgnored let session: EditorSession
         @ObservationIgnored private var store: FolderStore?
         @ObservationIgnored private var ranking: SwitcherRanking?
@@ -37,6 +42,7 @@
         @ObservationIgnored private var shownNoteRevision = 0
         @ObservationIgnored private var presentationGeneration = 0
         @ObservationIgnored private var isCreating = false
+        @ObservationIgnored private var isTrashing = false
         @ObservationIgnored var isCommittingTags = false
         @ObservationIgnored var tagFieldGeneration = 0
 
@@ -142,8 +148,15 @@
                 return
             }
             if session.shownNoteRevision != shownNoteRevision {
-                dismiss()
-            } else if session.indexRevision != appliedRevision {
+                // Trashing the open note shows a new empty note behind the switcher, which must stay open for the
+                // next row
+                guard isTrashing else {
+                    dismiss()
+                    return
+                }
+                shownNoteRevision = session.shownNoteRevision
+            }
+            if session.indexRevision != appliedRevision {
                 await refresh()
             }
         }
@@ -229,6 +242,34 @@
             return true
         }
 
+        /// Moves the selected note to the trash and keeps the switcher open, with the row that took its place
+        /// selected. The open note is saved first and replaced by a new empty note.
+        ///
+        /// - Returns: `false` when nothing is selected, the tag field is open or the note could not be moved; a note
+        ///   whose file is gone is dropped from the list after a rescan. A call while a move is in flight is ignored
+        ///   and returns `true`.
+        public func trashSelected() async -> Bool {
+            guard canTrashSelected, let path = selectedPath else {
+                return false
+            }
+            guard !isTrashing else {
+                return true
+            }
+            isTrashing = true
+            defer { isTrashing = false }
+            let generation = presentationGeneration
+            let didTrash = await session.trash(path)
+            guard generation == presentationGeneration else {
+                return didTrash
+            }
+            shownNoteRevision = session.shownNoteRevision
+            if !didTrash {
+                await session.rescanIndex()
+            }
+            await refresh()
+            return didTrash
+        }
+
         /// Closes the tag field, or else the switcher.
         ///
         /// - Returns: `false` when neither was open, so the caller hides the panel instead.
@@ -253,6 +294,7 @@
                 return
             }
             appliedRevision = revision
+            let selectedIndex = selectedPath.flatMap { path in results.firstIndex { $0.path == path } }
             ranking = SwitcherRanking(summaries)
             results = rankedResults()
             if let field = tagField, summary(at: field.path) == nil {
@@ -261,7 +303,13 @@
             if let selectedPath, summary(at: selectedPath) != nil {
                 return
             }
-            selectedPath = firstResultPath
+            // A selected note that left the list hands the selection to the row now in its place, so trashing
+            // several notes in a row needs no arrow keys
+            guard let selectedIndex, !results.isEmpty else {
+                selectedPath = firstResultPath
+                return
+            }
+            selectedPath = results[min(selectedIndex, results.count - 1)].path
         }
 
         // MARK: Private helpers

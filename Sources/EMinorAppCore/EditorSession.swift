@@ -323,6 +323,19 @@
             return await enqueue { await self.trashCurrentStep() }.value
         }
 
+        /// Moves the note at `path` to the trash. The open note goes through ``trashCurrent()``, so its text is saved
+        /// first and a new empty note is shown; any other note is moved as it is on disk.
+        ///
+        /// - Returns: `false` when there is no folder or the note could not be moved, for example because its file is
+        ///   gone.
+        @discardableResult
+        public func trash(_ path: NotePath) async -> Bool {
+            if isOpenNote(path) {
+                cancelAutosave()
+            }
+            return await enqueue { await self.trashStep(path) }.value
+        }
+
         /// Checks whether the open note's file changed since it was read. A note without unsaved edits reloads; one
         /// with them is left for the next save, which keeps the disk version as a conflict note. A file that moved is
         /// followed by its `id`.
@@ -834,6 +847,29 @@
             }
             display(.note(.empty))
             return true
+        }
+
+        private func trashStep(_ path: NotePath) async -> Bool {
+            guard let store else {
+                return false
+            }
+            if isOpenNote(path) {
+                return await trashCurrentStep()
+            }
+            do throws(StoreError) {
+                _ = try await store.trash(path)
+            } catch {
+                return false
+            }
+            indexRevision += 1
+            return true
+        }
+
+        private func isOpenNote(_ path: NotePath) -> Bool {
+            guard let current = note, !current.isDeletedElsewhere else {
+                return false
+            }
+            return current.loaded?.path == path
         }
 
         // The text of a note whose file is gone exists only in the editor, so it goes to a new file before that file is

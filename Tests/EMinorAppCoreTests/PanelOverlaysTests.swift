@@ -42,6 +42,61 @@
             }
         }
 
+        @Test func moveToTrashActsOnTheEditorNoteWhileTheSwitcherIsClosed() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                #expect(overlays.canTrash)
+
+                #expect(await overlays.moveToTrash())
+
+                #expect(session.content == .note(text: "", isDirty: false))
+                #expect(noteFileExists(".trash/acme.md", in: root))
+            }
+        }
+
+        @Test func moveToTrashActsOnTheSwitchersSelectionWhileItIsOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                await session.rescanIndex()
+                await overlays.toggleSwitcher()
+                overlays.switcher.select(try NotePath("other.md"))
+
+                #expect(await overlays.moveToTrash())
+
+                #expect(overlays.switcher.isPresented)
+                #expect(noteFileExists(".trash/other.md", in: root))
+                #expect(session.content == .note(text: "# Acme\n", isDirty: false))
+            }
+        }
+
+        @Test func moveToTrashWithTheTagFieldOpenTrashesNothing() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.beginTagEdit()
+                #expect(!overlays.canTrash)
+
+                #expect(await overlays.moveToTrash())
+
+                #expect(!noteFileExists(".trash/acme.md", in: root))
+                #expect(session.content == .note(text: "# Acme\n", isDirty: false))
+            }
+        }
+
+        @Test func moveToTrashInAnEmptySwitcherReportsFailureAndKeepsTheEditorNote() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.setQuery("zzzzzz")
+                #expect(!overlays.canTrash)
+
+                #expect(await overlays.moveToTrash() == false)
+
+                #expect(session.content == .note(text: "# Acme\n", isDirty: false))
+            }
+        }
+
         @Test func openingTheSwitcherClosesTheNoteInfo() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, _) = try await makeOverlays(in: root)

@@ -36,7 +36,7 @@
                 let fixture = await SessionFixture(root: root)
                 let model = model(for: fixture)
                 await model.toggle()
-                #expect(model.hints == [.open, .editTags, .close])
+                #expect(model.hints == [.open, .editTags, .moveToTrash, .close])
 
                 model.setQuery("zzzz")
                 #expect(model.results.isEmpty)
@@ -490,6 +490,115 @@
 
                 #expect(await model.openSelected() == false)
                 #expect(model.isPresented)
+            }
+        }
+
+        // MARK: Trash
+
+        @Test func trashSelectedMovesTheNoteToTheTrashAndSelectsTheRowInItsPlace() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("mid.md"))
+
+                let didTrash = await model.trashSelected()
+
+                #expect(didTrash)
+                #expect(model.isPresented)
+                #expect(paths(model) == ["new.md", "old.md"])
+                #expect(model.selectedPath == (try NotePath("old.md")))
+                #expect(!noteFileExists("mid.md", in: root))
+                #expect(noteFileExists(".trash/mid.md", in: root))
+            }
+        }
+
+        @Test func trashSelectedOnTheLastRowSelectsTheRowAboveIt() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("old.md"))
+
+                #expect(await model.trashSelected())
+
+                #expect(model.selectedPath == (try NotePath("mid.md")))
+            }
+        }
+
+        @Test func trashSelectedLeavesAnotherOpenNoteShown() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("new.md"))
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("old.md"))
+
+                #expect(await model.trashSelected())
+                await model.sessionDidChange()
+
+                #expect(model.isPresented)
+                #expect(fixture.session.content == .note(text: "# Newest\n", isDirty: false))
+            }
+        }
+
+        @Test func trashSelectedOnTheOpenNoteSavesItShowsANewEmptyNoteAndStaysOpen() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("mid.md"))
+                fixture.session.edit("# Meeting\nunsaved", revision: fixture.session.reloadRevision)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("mid.md"))
+
+                #expect(await model.trashSelected())
+                await model.sessionDidChange()
+
+                #expect(model.isPresented)
+                #expect(paths(model) == ["new.md", "old.md"])
+                #expect(fixture.session.content == .note(text: "", isDirty: false))
+                #expect(try readNoteFile(".trash/mid.md", in: root).hasSuffix("# Meeting\nunsaved"))
+            }
+        }
+
+        @Test func trashSelectedOnARowWhoseFileIsGoneReturnsFalseAndDropsTheRow() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("mid.md"))
+                try FileManager.default.removeItem(at: root.appendingPathComponent("mid.md"))
+
+                let didTrash = await model.trashSelected()
+
+                #expect(!didTrash)
+                #expect(model.isPresented)
+                #expect(paths(model) == ["new.md", "old.md"])
+            }
+        }
+
+        @Test func trashSelectedDoesNothingWithoutAResultOrWithTheTagFieldOpen() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.beginTagEdit()
+                #expect(!model.canTrashSelected)
+                #expect(await model.trashSelected() == false)
+
+                model.cancelTagField()
+                model.setQuery("zzzzzz")
+                #expect(!model.canTrashSelected)
+                #expect(await model.trashSelected() == false)
+
+                #expect(!noteFileExists(".trash", in: root))
+                #expect(noteFileExists("new.md", in: root))
             }
         }
 

@@ -22,7 +22,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -58,7 +58,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: hasFolder,
                 hasNote: true,
-                canTrashCurrent: canTrash,
+                canTrash: canTrash,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -75,7 +75,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -93,7 +93,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: hasFolder,
                 hasNote: hasNote,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -106,7 +106,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: isNoteInfoPresented,
                 isPreviewing: false
@@ -124,7 +124,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: hasFolder,
                 hasNote: hasNote,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -137,7 +137,7 @@
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
-                canTrashCurrent: true,
+                canTrash: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: isPreviewing

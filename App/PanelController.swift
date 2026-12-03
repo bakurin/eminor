@@ -175,7 +175,7 @@ final class PanelController: PanelControlling {
         case .togglePreview:
             overlays.togglePreview()
         case .moveToTrash:
-            trashCurrent()
+            moveToTrash()
         case .openSettings:
             onOpenSettings?()
         case .hidePanel:
@@ -202,7 +202,7 @@ final class PanelController: PanelControlling {
         let entries = ActionMenu.entries(
             hasFolder: session.content != .noFolder,
             hasNote: hasNote,
-            canTrashCurrent: session.canTrashCurrent,
+            canTrash: overlays.canTrash,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isPreviewing: session.mode == .preview
@@ -272,9 +272,11 @@ final class PanelController: PanelControlling {
         return true
     }
 
-    private func trashCurrent() {
-        Task { [session] in
-            await session.trashCurrent()
+    private func moveToTrash() {
+        Task { [overlays] in
+            if !(await overlays.moveToTrash()) {
+                NSSound.beep()
+            }
         }
     }
 

@@ -3,6 +3,7 @@
     public enum SwitcherHint: Equatable, Sendable {
         case open
         case editTags
+        case moveToTrash
         case close
         case create(title: String)
         case save
@@ -16,7 +17,7 @@
             }
             var hints: [SwitcherHint] = []
             if hasResults {
-                hints += [.open, .editTags]
+                hints += [.open, .editTags, .moveToTrash]
             }
             hints.append(.close)
             if let createTitle {

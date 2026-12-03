@@ -15,14 +15,13 @@
         /// The ordered entries of the menu
         ///
         /// Without a folder there is no editor, so New Note, Open Note… and Move to Trash are disabled. Move to Trash
-        /// is also disabled when there is nothing to move to the trash. Open Note… is checked while the switcher is
-        /// open.
+        /// is also disabled when `canTrash` is `false`. Open Note… is checked while the switcher is open.
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
         /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
         public static func entries(
             hasFolder: Bool,
             hasNote: Bool,
-            canTrashCurrent: Bool,
+            canTrash: Bool,
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
             isPreviewing: Bool
@@ -36,7 +35,7 @@
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 item(.togglePreview, isEnabled: hasFolder && hasNote, isChecked: isPreviewing),
                 .separator,
-                item(.moveToTrash, isEnabled: hasFolder && canTrashCurrent),
+                item(.moveToTrash, isEnabled: hasFolder && canTrash),
                 .separator,
                 item(.openSettings),
                 item(.hidePanel),

@@ -6,8 +6,8 @@
     struct SwitcherHintTests {
         @Test(arguments: [
             (isEditingTags: false, hasResults: false, title: nil as String?, expected: [SwitcherHint.close]),
-            (false, true, nil, [.open, .editTags, .close]),
-            (false, true, "Plan", [.open, .editTags, .close, .create(title: "Plan")]),
+            (false, true, nil, [.open, .editTags, .moveToTrash, .close]),
+            (false, true, "Plan", [.open, .editTags, .moveToTrash, .close, .create(title: "Plan")]),
             (false, false, "Plan", [.close, .create(title: "Plan")]),
             (true, true, nil, [.save, .cancel]),
             (true, true, "Plan", [.save, .cancel]),

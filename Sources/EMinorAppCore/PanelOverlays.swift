@@ -56,6 +56,28 @@
             session.toggleMode()
         }
 
+        /// Whether Move to Trash has a note to act on: the switcher's selection while the switcher is open, otherwise
+        /// the note in the editor.
+        public var canTrash: Bool {
+            switcher.isPresented ? switcher.canTrashSelected : session.canTrashCurrent
+        }
+
+        /// Moves the switcher's selected note to the trash while the switcher is open, otherwise the note in the
+        /// editor. Does nothing while the switcher's tag field is open, like the switcher's other keys.
+        ///
+        /// - Returns: `false` when the switcher is open and its selected note could not be moved, so the caller can
+        ///   signal it; the editor reports its own failures.
+        public func moveToTrash() async -> Bool {
+            guard switcher.isPresented else {
+                await session.trashCurrent()
+                return true
+            }
+            if switcher.tagField != nil {
+                return true
+            }
+            return await switcher.trashSelected()
+        }
+
         public func dismissAll() {
             switcher.dismiss()
             noteInfo.dismiss()
