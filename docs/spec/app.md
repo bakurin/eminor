@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation, agent skill installation and panel window options (scroll bars, always on top, inactive opacity).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity) and the note title in the panel's title bar.
 
 ## App type
 
@@ -27,6 +27,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - Whenever the panel is not the key window, including while the Settings window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
 - With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings) does not hide it
+- The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. Centring, truncation clear of the buttons and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
 - Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged

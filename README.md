@@ -9,6 +9,7 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 ## Features
 
 - Floating panel with a global hotkey, always on top if you want it, and fading when inactive
+- The panel's title bar shows the title of the open note
 - Markdown styled in place (markers dimmed, not hidden), syntax highlighting in fenced code blocks, clickable task checkboxes and `⌘`-click links
 - Read-only Preview of the rendered note (`⌘E`)
 - Switcher (`⌘P`) with fuzzy search, tag editing and note creation; action menu (`⌘K`)

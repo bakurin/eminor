@@ -22,6 +22,7 @@ final class PanelController: PanelControlling {
     }
 
     private static let fadeDuration: TimeInterval = 0.15
+    private static let maximumTitleLength = 200
 
     private var switcher: SwitcherModel { overlays.switcher }
 
@@ -31,6 +32,7 @@ final class PanelController: PanelControlling {
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, overlays: overlays, editor: editor)
         panel.contentViewController = content
+        panel.title = Self.windowTitle(session.panelTitle)
         panel.addTitlebarAccessoryViewController(actionMenu.accessory)
         actionMenu.onClick = { [weak self] in self?.showActionMenu() }
         panel.onShowActionMenu = { [weak self] in self?.showActionMenuUnlessEditingTags() }
@@ -53,6 +55,15 @@ final class PanelController: PanelControlling {
                 MainActor.assumeIsolated { self?.panelResignedKey() }
             },
         ]
+        // The task ends with the app: the controller and the session live as long as the panel
+        Task { [weak self] in
+            for await title in Observations({ session.panelTitle }) {
+                let text = Self.windowTitle(title)
+                if let panel = self?.panel, panel.title != text {
+                    panel.title = text
+                }
+            }
+        }
         workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil,
@@ -326,5 +337,9 @@ final class PanelController: PanelControlling {
                 hide()
             }
         }
+    }
+
+    private static func windowTitle(_ title: EditorSession.PanelTitle) -> String {
+        String(title.text.prefix(maximumTitleLength))
     }
 }

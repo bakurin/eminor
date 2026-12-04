@@ -15,6 +15,15 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Panel
 
+- [ ] a new note shows "New Note" in the title bar
+- [ ] typing a first line with or without a leading `#` updates the title on every keystroke, before saving
+- [ ] a note without a title line shows its filename without `.md`
+- [ ] with no reachable notes folder (the "Choose Notes Folder…" message), the title is empty
+- [ ] the title does not change while the switcher or Note Info is open
+- [ ] at the 320 pt minimum width a long title is truncated with an ellipsis clear of the close button and the "…" button
+- [ ] a note whose first line is thousands of characters long still types smoothly and shows a truncated title
+- [ ] the title is dimmed when the panel is not key
+- [ ] VoiceOver reads the note title as the window title
 - [ ] typing in the panel leaves the previous app frontmost
 - [ ] the panel shows over a full-screen app and on another Space
 - [ ] with `hideOnDeactivate` on, clicking into the app you came from hides the panel; opening the folder picker does not

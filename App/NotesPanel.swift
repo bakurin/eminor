@@ -17,7 +17,6 @@ final class NotesPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        titleVisibility = .hidden
         titlebarAppearsTransparent = true
         isMovableByWindowBackground = true
         standardWindowButton(.miniaturizeButton)?.isHidden = true
