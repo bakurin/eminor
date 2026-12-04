@@ -19,6 +19,8 @@ struct MarkdownStylerRobustnessTests {
         "| a | b |\n|---|---|\n| *c* | [d](e.md) |\n", "<div>html</div>\n", "<b>inline</b>", "\\*escaped\\*",
         "[[wiki]]",
         "\n", "\n\n", "\r\n", "\r", "\0", "\u{FEFF}", " ", "  ", "\t", "text", "é", "e\u{301}", "😀", "👨‍👩‍👧", "日本語", "-->",
+        "https://x.y/a_b_(c)).", "www.x.org/p?q=1&amp;r=2", "see foo@bar.baz, ", "http://localhost:3000/",
+        "https://a.b/&hl;",
         "\"quoted\"", "\"\"\"", "/*", "'", "#", "--", "\\\n",
         "```py\nx = '''a\nb''' # c\n```\n",
     ]

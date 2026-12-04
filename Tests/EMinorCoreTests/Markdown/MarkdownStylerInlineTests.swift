@@ -157,16 +157,86 @@ struct MarkdownStylerInlineTests {
         #expect(kinds.filter { !$0.contains(.syntax) } == [.link])
     }
 
-    // Bare URLs are not links for the parser, so they stay plain text until bare-URL support lands
-    @Test(arguments: ["see https://x.com now", "see www.example.com now", "é https://x.com/a--b www.x.org"])
-    func bareURLsAreNotStyledOrClickable(_ body: String) {
+    @Test(arguments: [
+        ("see https://x.com now", ["https://x.com -> https://x.com"]),
+        ("see www.example.com now", ["www.example.com -> http://www.example.com"]),
+        ("mail foo@bar.baz now", ["foo@bar.baz -> mailto:foo@bar.baz"]),
+        (
+            "é😀 https://x.com/a--b www.x.org",
+            ["https://x.com/a--b -> https://x.com/a--b", "www.x.org -> http://www.x.org"]
+        ),
+        ("see https://example.com.", ["https://example.com -> https://example.com"]),
+        ("https://x.y/a_b_c", ["https://x.y/a_b_c -> https://x.y/a_b_c"]),
+        ("# https://x.y/h", ["https://x.y/h -> https://x.y/h"]),
+        ("- https://x.y/l", ["https://x.y/l -> https://x.y/l"]),
+        ("> https://x.y/q", ["https://x.y/q -> https://x.y/q"]),
+        ("*see https://x.y/e now*", ["https://x.y/e -> https://x.y/e"]),
+        ("**www.x.y**", ["www.x.y -> http://www.x.y"]),
+        ("^[https://x.y/a](rel: 1)", ["https://x.y/a -> https://x.y/a"]),
+        ("https://x.y/a  \nmore", ["https://x.y/a -> https://x.y/a"]),
+        ("https://x.y\r\nz", ["https://x.y -> https://x.y"]),
+        ("é😀\nsee https://x.y/é", ["https://x.y/é -> https://x.y/é"]),
+        ("https://example.com/pkg/__init__.py", ["https://example.com/pkg/ -> https://example.com/pkg/"]),
+        ("`code`www.example.com", ["www.example.com -> http://www.example.com"]),
+        ("[a https://x.y", ["https://x.y -> https://x.y"]),
+        ("<b>https://a.b</b>", ["https://a.b -> https://a.b"]),
+    ])
+    func bareLinksAreLinks(_ body: String, _ expected: [String]) {
+        #expect(linkTexts(body) == expected)
         let styling = MarkdownStyler().style(body)
-        #expect(styling.links.isEmpty)
-        #expect(styling.runs.allSatisfy { !$0.kinds.contains(.link) })
+        let nsBody = body as NSString
+        for link in styling.links {
+            let covered = styling.runs.filter { NSIntersectionRange($0.range, link.range).length > 0 }
+            #expect(!covered.isEmpty && covered.allSatisfy { $0.kinds.contains(.link) && !$0.kinds.contains(.syntax) })
+            #expect(!nsBody.substring(with: link.range).isEmpty)
+        }
     }
 
-    @Test func angleAutolinkNextToBareURLsIsTheOnlyLink() {
-        #expect(linkTexts("https://a.com <https://b.com> www.c.com") == ["<https://b.com> -> https://b.com"])
+    @Test func bareLinkRunCoversExactlyTheLink() {
+        #expect(pieces("see https://x.y/a_b now") == [Piece(.link, "https://x.y/a_b")])
+    }
+
+    @Test(arguments: [
+        "`https://a.b`",
+        "```\nhttps://a.b\n```",
+        "    https://a.b",
+        "[text https://a.b](u)",
+        "[*www.x.y*](u)",
+        "![**https://a.b**](i)",
+        "<a href=\"https://a.b\">x</a>",
+        "<div>\nhttps://a.b\n</div>",
+        "https://x.y/a\\_b",
+        "> a\nb https://x.y/p",
+        "- a\n    b https://x.y/a_b",
+        "a\\\nhttps://x.y",
+    ])
+    func nothingIsLinked(_ body: String) {
+        let styling = MarkdownStyler().style(body)
+        let bareLinks = styling.links.filter { link in
+            let text = (body as NSString).substring(with: link.range)
+            return !text.hasPrefix("[") && !text.hasPrefix("<")
+        }
+        #expect(bareLinks.isEmpty)
+    }
+
+    @Test(arguments: ["x &amp; https://a.b", "https://a.b/\\_c", "a \\* https://a.b"])
+    func editorSkipsTextWithEscapesAndEntities(_ body: String) {
+        let editorLinks = MarkdownStyler().style(body).links.map(\.destination)
+        #expect(editorLinks.isEmpty)
+        #expect(!PreviewRenderer().render(body).links.isEmpty)
+    }
+
+    // The preview links table cells (PreviewRendererTableTests.cellsLinkBareURLsAndEmails); the editor leaves tables unstyled
+    @Test func editorSkipsTableCells() {
+        #expect(MarkdownStyler().style("| a |\n|---|\n| https://a.b |").links.isEmpty)
+    }
+
+    @Test func angleAutolinkNextToBareURLsKeepsAllLinks() {
+        #expect(
+            linkTexts("https://a.com <https://b.com> www.c.com") == [
+                "https://a.com -> https://a.com", "<https://b.com> -> https://b.com", "www.c.com -> http://www.c.com",
+            ]
+        )
     }
 
     // MARK: Shifted and unplaceable ranges

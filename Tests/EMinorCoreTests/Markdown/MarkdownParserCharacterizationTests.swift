@@ -189,6 +189,68 @@ struct MarkdownParserCharacterizationTests {
         #expect(links.map { covered($0.range, in: source) } == ["<https://a.com>", "<https://c.com>"])
     }
 
+    // MARK: Text nodes
+
+    @Test(arguments: [
+        "a_b c",
+        "a\\_b",
+        "x &amp; y",
+        "see https://example.com/a_b_c and foo*bar",
+    ])
+    func adjacentTextIsConsolidatedIntoOneNode(_ source: String) throws {
+        let paragraph = try #require(parse(source).child(at: 0) as? Paragraph)
+        #expect(paragraph.childCount == 1)
+        #expect(paragraph.child(at: 0) is Text)
+    }
+
+    @Test(arguments: [
+        ("a\\_b", "a_b"),
+        ("x &amp; y", "x & y"),
+    ])
+    func textDecodesEscapesAndEntitiesButItsRangeCoversTheSource(source: String, decoded: String) throws {
+        let text = try #require(parse(source).child(at: 0)?.child(at: 0) as? Text)
+        #expect(text.string == decoded)
+        #expect(covered(text.range, in: source) == source)
+    }
+
+    private func texts(_ source: String) -> [Text] {
+        descendants(of: Text.self, in: parse(source))
+    }
+
+    @Test(arguments: [
+        "> a\nb https://x.y/p",
+        "- a\n    b https://x.y/a_b",
+    ])
+    func textRangeIsShiftedOnLazyQuoteAndUnevenListLines(_ source: String) throws {
+        let text = try #require(texts(source).last)
+        #expect(covered(text.range, in: source) != text.string)
+    }
+
+    // The text after a backslash break keeps the line of the break and counts its columns from the start of
+    // that line, so the bytes it covers are still the right ones when read from the line start
+    @Test func backslashHardBreakTextStaysOnTheLineOfTheBreak() throws {
+        let source = "a\\\nhttps://x.y"
+        let found = texts(source)
+        #expect(found.map(\.string) == ["a", "https://x.y"])
+        #expect(bounds(found.last?.range) == [1, 4, 1, 15])
+        #expect(covered(found.last?.range, in: source) == "https://x.y")
+    }
+
+    @Test func twoSpaceHardBreakPadsTheTextRangeWithItsTrailingBlanks() throws {
+        let source = "text  \nmore"
+        let text = try #require(texts(source).first)
+        #expect(text.string == "text")
+        #expect(covered(text.range, in: source) == "text  ")
+    }
+
+    @Test func inlineAttributesContainTheirText() throws {
+        let source = "^[https://x.y/a](rel: 1)"
+        let attributes = descendants(of: InlineAttributes.self, in: parse(source))
+        #expect(attributes.count == 1)
+        let text = try #require(attributes.first?.child(at: 0) as? Text)
+        #expect(text.string == "https://x.y/a")
+    }
+
     // MARK: Shifted positions
 
     @Test func emphasisOnALazyQuoteLineIsShifted() {

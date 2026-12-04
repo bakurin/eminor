@@ -56,7 +56,9 @@ extension MarkdownStyler.SpanCollector {
         {
             links.append(ByteLink(range: range, destination: destination))
         }
+        linkDepth += 1
         descendInto(link)
+        linkDepth -= 1
     }
 
     mutating func visitImage(_ image: Image) {
@@ -64,7 +66,9 @@ extension MarkdownStyler.SpanCollector {
             // An image is never a link target, so whether its delimiters matched changes nothing here
             _ = addLinkSpans(range: range, children: image.children, isImage: true)
         }
+        linkDepth += 1
         descendInto(image)
+        linkDepth -= 1
     }
 
     // MARK: Ranges
@@ -142,7 +146,7 @@ extension MarkdownStyler.SpanCollector {
     }
 
     // Adds `kinds` once per line the range covers, so no span includes a line terminator
-    private mutating func addInlineSpans(_ kinds: SpanKinds, range: Range<Int>) {
+    mutating func addInlineSpans(_ kinds: SpanKinds, range: Range<Int>) {
         var start = range.lowerBound
         for position in range where bytes[position] == UInt8(ascii: "\n") {
             let end = position > start && bytes[position - 1] == UInt8(ascii: "\r") ? position - 1 : position

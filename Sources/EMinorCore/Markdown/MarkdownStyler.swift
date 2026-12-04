@@ -50,6 +50,7 @@ extension MarkdownStyler {
         var checkboxes: [ByteCheckbox] = []
         var links: [ByteLink] = []
         var quoteDepth = 0
+        var linkDepth = 0
 
         init(bytes: [UInt8], offsets: TextOffsets) {
             self.bytes = bytes
