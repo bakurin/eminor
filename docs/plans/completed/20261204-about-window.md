@@ -128,11 +128,11 @@ public struct AboutCredits: Equatable, Sendable {
 - Create: `App/PanelFocusHandback.swift`
 - Modify: `App/Settings/SettingsWindowController.swift`
 
-- [ ] move the deactivate-then-restore logic and its observer from `SettingsWindowController` into `PanelFocusHandback`, behaviour unchanged
-- [ ] `SettingsWindowController.windowWillClose` keeps `endRecordingShortcut()` and calls the handback
-- [ ] no unit tests: `App/` only, no behaviour change; re-run the Settings rows of `docs/app-checklist.md` about closing Settings and focus returning to the panel
-- [ ] run `xcodegen generate`, `xcodebuild -scheme EMinor -configuration Debug build` and the format lint - must pass before task 2
-- [ ] commit: `refactor: share the panel focus handback with other windows`
+- [x] move the deactivate-then-restore logic and its observer from `SettingsWindowController` into `PanelFocusHandback`, behaviour unchanged
+- [x] `SettingsWindowController.windowWillClose` keeps `endRecordingShortcut()` and calls the handback
+- [x] no unit tests: `App/` only, no behaviour change; re-run the Settings rows of `docs/app-checklist.md` about closing Settings and focus returning to the panel (skipped - not automatable, manual checklist)
+- [x] run `xcodegen generate`, `xcodebuild -scheme EMinor -configuration Debug build` and the format lint - must pass before task 2
+- [x] commit: `refactor: share the panel focus handback with other windows`
 
 ### Task 2: Load the About credits from the resources directory
 
@@ -141,13 +141,13 @@ public struct AboutCredits: Equatable, Sendable {
 - Create: `Tests/EMinorAppCoreTests/AboutCreditsTests.swift`
 - Create: `Sources/EMinorAppCore/AboutCredits.swift`
 
-- [ ] write tests first: `LICENSE` becomes `appLicense`; package folders become `packages` in name order; a folder's files are joined in name order (`LICENSE.txt` before `NOTICE.txt`) with a blank line between them; a file without a trailing newline gets one before joining
-- [ ] write tests for edge cases: missing `LICENSE` gives a nil `appLicense` and the packages; missing `Licenses/` gives no packages; an empty resources directory gives nothing and no unreadable paths; hidden files and folders (`.DS_Store`, `.git`) are ignored; a subdirectory inside a package folder is ignored; an empty package folder gets no entry
-- [ ] write tests for failures: a non-UTF-8 file is skipped and listed in `unreadablePaths`; with `@Test(.enabled(if: getuid() != 0))`, a file set to 0o000, `LICENSE` set to 0o000, a package folder set to 0o000 and `Licenses/` set to 0o000 are skipped and listed by relative path while the other entries remain. Directories are set back to 0o755 before `withTemporaryRoot` cleans up (`makeReadOnly`'s 0o555 still allows listing, so it does not fit)
-- [ ] write a test that loads the repository's real `LICENSE` and `Licenses/` (root from `#filePath`, as `ThirdPartyLicenseTests`) and expects a non-nil `appLicense`, one package per non-hidden `Licenses/` folder and no unreadable paths
-- [ ] implement `AboutCredits.load(resourcesDirectory:)` until the tests pass
-- [ ] run `swift build`, `swift test`, `make test-strict` and `swift format lint --strict --recursive Sources Tests App` - must pass before task 3
-- [ ] commit: `feat: load the bundled licenses for the About panel`
+- [x] write tests first: `LICENSE` becomes `appLicense`; package folders become `packages` in name order; a folder's files are joined in name order (`LICENSE.txt` before `NOTICE.txt`) with a blank line between them; a file without a trailing newline gets one before joining
+- [x] write tests for edge cases: missing `LICENSE` gives a nil `appLicense` and the packages; missing `Licenses/` gives no packages; an empty resources directory gives nothing and no unreadable paths; hidden files and folders (`.DS_Store`, `.git`) are ignored; a subdirectory inside a package folder is ignored; an empty package folder gets no entry
+- [x] write tests for failures: a non-UTF-8 file is skipped and listed in `unreadablePaths`; with `@Test(.enabled(if: getuid() != 0))`, a file set to 0o000, `LICENSE` set to 0o000, a package folder set to 0o000 and `Licenses/` set to 0o000 are skipped and listed by relative path while the other entries remain. Directories are set back to 0o755 before `withTemporaryRoot` cleans up (`makeReadOnly`'s 0o555 still allows listing, so it does not fit)
+- [x] write a test that loads the repository's real `LICENSE` and `Licenses/` (root from `#filePath`, as `ThirdPartyLicenseTests`) and expects a non-nil `appLicense`, one package per non-hidden `Licenses/` folder and no unreadable paths
+- [x] implement `AboutCredits.load(resourcesDirectory:)` until the tests pass
+- [x] run `swift build`, `swift test`, `make test-strict` and `swift format lint --strict --recursive Sources Tests App` - must pass before task 3
+- [x] commit: `feat: load the bundled licenses for the About panel`
 
 ### Task 3: Show the About panel from the menu-bar menu
 
@@ -158,13 +158,13 @@ public struct AboutCredits: Equatable, Sendable {
 - Modify: `App/MenuBarContent.swift`
 - Modify: `project.yml`
 
-- [ ] create `App/AboutPanelController.swift`: credits from `AboutCredits`, logging of unreadable paths, `orderFrontStandardAboutPanel(options:)` with `.applicationName`, `.version: ""` and `.credits`, window lookup, level, close observer calling `PanelFocusHandback`
-- [ ] add `AppController.showAbout()` and the `aboutPanel?.setLevel` call in `applyPanelSettings`
-- [ ] add `Button(String(localized: "About E Minor"))` as the first item of `MenuBarContent`, followed by a `Divider`
-- [ ] add `INFOPLIST_KEY_NSHumanReadableCopyright` to the `EMinor` target in `project.yml`
-- [ ] no unit tests: `App/` holds no logic beyond formatting and window wiring; covered by the checklist rows in task 4
-- [ ] run `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`, plus the format lint - must pass before task 4
-- [ ] run the app: confirm the window lookup, that About opens above the notes panel with `alwaysOnTop` on and off, and that closing it returns focus to the notes panel; record the lookup used in this plan
+- [x] create `App/AboutPanelController.swift`: credits from `AboutCredits`, logging of unreadable paths, `orderFrontStandardAboutPanel(options:)` with `.applicationName`, `.version: ""` and `.credits`, window lookup, level, close observer calling `PanelFocusHandback`
+- [x] add `AppController.showAbout()` and the `aboutPanel?.setLevel` call in `applyPanelSettings`
+- [x] add `Button(String(localized: "About E Minor"))` as the first item of `MenuBarContent`, followed by a `Divider`
+- [x] add `INFOPLIST_KEY_NSHumanReadableCopyright` to the `EMinor` target in `project.yml`
+- [x] no unit tests: `App/` holds no logic beyond formatting and window wiring; covered by the checklist rows in task 4
+- [x] run `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`, plus the format lint - must pass before task 4
+- [x] run the app: confirm the window lookup, that About opens above the notes panel with `alwaysOnTop` on and off, and that closing it returns focus to the notes panel; record the lookup used in this plan (skipped - not automatable, visual confirmation left to the manual checklist). Lookup chosen: the first visible window in `NSApp.windows` that was not present before `orderFrontStandardAboutPanel`, kept as a weak reference while alive; when the diff finds nothing, `NSApp.keyWindow` unless it is the notes panel or the Settings window
 
 ### Task 4: Update spec, architecture, decision log and checklist
 
@@ -176,26 +176,26 @@ public struct AboutCredits: Equatable, Sendable {
 - Modify: `docs/app-checklist.md`
 - Modify: `docs/README.md` (only if its row lists implemented features)
 
-- [ ] `docs/spec/app.md`: add the About panel to the status line; § Menu bar: add "About E Minor" as the first item; add an "About" subsection: standard About panel with icon, "E Minor", "Version X.Y.Z", copyright, repository link, credits order (E Minor's `LICENSE`, then package folders by name, files by name); like the Settings window it opens above the panel in both `alwaysOnTop` modes, follows a live `alwaysOnTop` change, does not hide the panel while open, and closing it gives focus back to the panel when the panel is visible
-- [ ] `docs/architecture.md`: add `AboutCredits` to the `EMinorAppCore` row and "Built so far", and the About panel to the app row
-- [ ] `docs/decisions.md`: D68 "The About panel is the standard panel with the bundled licenses as credits" (Why: platform idiom, credits follow `Licenses/` automatically, little window code (level and focus handback only, shared with Settings); Trade-off: small scrolling credits area, no per-package navigation, name and version passed explicitly because the defaults show `EMinor` and the build number, the panel's window is found after showing it because AppKit gives no handle; Rejected: a custom SwiftUI window with a package list and license viewer, revealing `Licenses/` in Finder, showing package versions (`Package.resolved` is not bundled))
-- [ ] `docs/app-checklist.md` § Menu: update the menu listing row to start with About E Minor; add rows: the panel shows the icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and "© 2026 Alexandr Bakurin"; the link opens the repository in the browser; credits show E Minor, swift-argument-parser, swift-cmark and swift-markdown (with its NOTICE) and scroll to the end; choosing About again brings the same panel forward; with `hideOnDeactivate` on and the notes panel visible, opening About leaves the notes panel visible, closing About returns focus to the notes panel, and clicking another app then hides it; credits are readable in light and dark appearance
-- [ ] `docs/app-checklist.md` § Always on top: add "About opens above the panel in both modes, and toggling the setting while About is open keeps it above"
-- [ ] commit: `feat: add the About panel to the menu bar` with `App/`, `project.yml`, spec, architecture, D68 and checklist (review `git diff --cached` first)
+- [x] `docs/spec/app.md`: add the About panel to the status line; § Menu bar: add "About E Minor" as the first item; add an "About" subsection: standard About panel with icon, "E Minor", "Version X.Y.Z", copyright, repository link, credits order (E Minor's `LICENSE`, then package folders by name, files by name); like the Settings window it opens above the panel in both `alwaysOnTop` modes, follows a live `alwaysOnTop` change, does not hide the panel while open, and closing it gives focus back to the panel when the panel is visible
+- [x] `docs/architecture.md`: add `AboutCredits` to the `EMinorAppCore` row and "Built so far", and the About panel to the app row
+- [x] `docs/decisions.md`: D68 "The About panel is the standard panel with the bundled licenses as credits" (Why: platform idiom, credits follow `Licenses/` automatically, little window code (level and focus handback only, shared with Settings); Trade-off: small scrolling credits area, no per-package navigation, name and version passed explicitly because the defaults show `EMinor` and the build number, the panel's window is found after showing it because AppKit gives no handle; Rejected: a custom SwiftUI window with a package list and license viewer, revealing `Licenses/` in Finder, showing package versions (`Package.resolved` is not bundled))
+- [x] `docs/app-checklist.md` § Menu: update the menu listing row to start with About E Minor; add rows: the panel shows the icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and "© 2026 Alexandr Bakurin"; the link opens the repository in the browser; credits show E Minor, swift-argument-parser, swift-cmark and swift-markdown (with its NOTICE) and scroll to the end; choosing About again brings the same panel forward; with `hideOnDeactivate` on and the notes panel visible, opening About leaves the notes panel visible, closing About returns focus to the notes panel, and clicking another app then hides it; credits are readable in light and dark appearance
+- [x] `docs/app-checklist.md` § Always on top: add "About opens above the panel in both modes, and toggling the setting while About is open keeps it above"
+- [x] commit: `feat: add the About panel to the menu bar` with `App/`, `project.yml`, spec, architecture, D68 and checklist (review `git diff --cached` first)
 
 ### Task 5: Verify acceptance criteria
 
-- [ ] verify all requirements from Overview are implemented
-- [ ] verify edge cases are handled (missing, unreadable and hidden files and folders)
-- [ ] run full test suite: `swift test`, and `make test-strict`
-- [ ] run `swift format lint --strict --recursive Sources Tests App`
-- [ ] build the app: `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`
+- [x] verify all requirements from Overview are implemented
+- [x] verify edge cases are handled (missing, unreadable and hidden files and folders)
+- [x] run full test suite: `swift test`, and `make test-strict`
+- [x] run `swift format lint --strict --recursive Sources Tests App`
+- [x] build the app: `xcodegen generate` and `xcodebuild -scheme EMinor -configuration Debug build`
 
 ### Task 6: [Final] Update documentation
 
-- [ ] update README.md if needed (likely not: the About panel needs no instructions)
-- [ ] update AGENTS.md if new patterns discovered
-- [ ] move this plan to `docs/plans/completed/` and commit: `docs: move completed plan 20261204-about-window.md to completed/`
+- [x] update README.md if needed (one sentence added to the License section)
+- [x] update AGENTS.md if new patterns discovered (`///` docs are on the `public` API of `EMinorAppCore`)
+- [x] move this plan to `docs/plans/completed/` (done by the orchestrator after reviews)
 
 ## Post-Completion
 
