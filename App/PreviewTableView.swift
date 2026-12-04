@@ -137,7 +137,7 @@ final class PreviewTableView: NSView, NSTextViewDelegate {
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.textContainer?.widthTracksTextView = true
-        view.linkTextAttributes = PreviewTheme.linkTextAttributes
+        view.linkTextAttributes = PreviewTheme.tableLinkTextAttributes
         view.links = cell.links
         view.delegate = self
         view.textStorage?.setAttributedString(cell.text)

@@ -99,8 +99,15 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         ])
         pipeline.onStyled = { [weak self] styling, generation in
             self?.applyStyling(styling, generation: generation)
+            self?.textView.updatePointer()
         }
         textView.stylingForClick = { [weak self] in self?.stylingMatchingText() }
+        textView.stylingForPointer = { [weak self] in
+            guard let self, let latestStyling, latestStyling.generation == textGeneration else {
+                return nil
+            }
+            return latestStyling.styling
+        }
         textView.openLink = { [weak self] link in self?.open(link) }
         previewPipeline.onRendered = { [weak self] document, generation in
             self?.applyRendered(document, generation: generation)
@@ -275,6 +282,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             return
         }
         previewController.show(document, generation: generation)
+        previewController.textView.updatePointer()
     }
 
     private func currentTopSourceOffset() -> Int {

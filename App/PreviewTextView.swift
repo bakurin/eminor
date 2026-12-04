@@ -10,6 +10,7 @@ final class PreviewTextView: NSTextView, NSTextViewDelegate {
     // The editor text generation the document was rendered from
     private(set) var documentGeneration = 0
     private var isInsideMouseDown = false
+    private var pointerTrackingArea: NSTrackingArea?
     var openLink: (@MainActor (LinkSpan) -> Void)?
     // Called with the checkbox and the generation of the document that was clicked
     var toggleCheckbox: (@MainActor (TaskCheckbox, Int) -> Void)?
@@ -83,6 +84,48 @@ final class PreviewTextView: NSTextView, NSTextViewDelegate {
         case .passThrough:
             passToTextView(event)
         }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerTrackingArea {
+            removeTrackingArea(pointerTrackingArea)
+        }
+        let area = makePointerTrackingArea()
+        addTrackingArea(area)
+        pointerTrackingArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        updatePointer()
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        super.cursorUpdate(with: event)
+        updatePointer()
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        super.flagsChanged(with: event)
+        updatePointer()
+    }
+
+    func updatePointer() {
+        guard let point = pointerLocation() else {
+            return
+        }
+        let hit = document.flatMap { document in
+            characterIndex(at: point).map { PreviewHit.at(displayOffset: $0, in: document) }
+        }
+        setPointer(
+            EditorPointer.at(
+                modifiers: Set(NSEvent.modifierFlags),
+                checkbox: hit?.checkbox,
+                link: hit?.link,
+                opensLinksOnPlainClick: true
+            )
+        )
     }
 
     // MARK: Pasteboard

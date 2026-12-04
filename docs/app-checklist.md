@@ -129,6 +129,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] switching notes never flashes unstyled text; text is readable in dark appearance
 - [ ] in a debug build, opening, typing, clicking checkboxes and `⌘`-clicking never trigger the TextKit 1 assertion
 - [ ] clicking `[ ]` checks it and the change is autosaved; clicking the right half of `]` toggles; clicking just left of `[` or past the line end does not
+- [ ] the pointer is a hand over `[ ]` / `[x]` and the I-beam over the rest of the line, and again after leaving the checkbox; over a link the I-beam turns into a hand while `⌘` is held and back on release, without moving the mouse; hovering right after typing never stalls
+- [ ] while composing marked text (Japanese or Chinese input) over a link or checkbox the pointer stays the I-beam
 - [ ] after clicking a banner button, a checkbox click or a `⌘`-click on a link returns keyboard focus to the editor
 - [ ] with Caps Lock on, a click on a checkbox still toggles
 - [ ] typing then toggling, `⌘Z` undoes only the toggle; toggling then typing, `⌘Z` undoes only the typing
@@ -309,6 +311,9 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] a table shows a bold header, a rule under each row and the column alignments; cells wrap when the panel is narrowed and the table follows a resize
 - [ ] task checkboxes and images show as symbols; VoiceOver reads "Checked task", "Unchecked task" and "Image"
 - [ ] VoiceOver announces a table with rows and cells
+- [ ] a link shows the hand cursor with no modifier and with `⌘` held, and keeps it after the mouse moves within the link
+- [ ] checkboxes show the hand cursor; with the preview focused, `⌘` over a checkbox shows the I-beam; a link with `⌥` held does not flicker between hand and I-beam
+- [ ] no hand cursor over the switcher or note info when a link or checkbox lies underneath; with the panel key and another app frontmost, the hand appears and `⌘` switches it in Edit
 - [ ] links show the hand cursor and the destination as a tooltip, in text and in table cells; a click goes to the link opener, not straight to the browser
 - [ ] a bare URL, a `www.` link and an email address in text and in a table cell are link-coloured with the hand cursor and open on click; a URL in inline code is plain text
 - [ ] `⌘C` on a selection copies plain text (checkboxes as ☐ and ☑, tables as tab-separated rows); dragging a selection out of the view drops the same text; `⌘X` and `⌘V` change nothing and leave the pasteboard alone

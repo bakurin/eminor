@@ -22,12 +22,16 @@ struct PreviewTheme {
 
     let editorTheme: EditorTheme
 
+    // The main preview view sets its cursor itself, so a cursor attribute would only compete with it
     static var linkTextAttributes: [NSAttributedString.Key: Any] {
         [
             .foregroundColor: NSColor.linkColor,
             .underlineStyle: NSUnderlineStyle.single.rawValue,
-            .cursor: NSCursor.pointingHand,
         ]
+    }
+
+    static var tableLinkTextAttributes: [NSAttributedString.Key: Any] {
+        linkTextAttributes.merging([.cursor: NSCursor.pointingHand]) { $1 }
     }
 
     var quoteIndent: CGFloat { editorTheme.pointSize * 1.2 }

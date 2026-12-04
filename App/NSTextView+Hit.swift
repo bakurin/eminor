@@ -18,6 +18,54 @@ extension NSTextView {
         return candidates.first { frame(ofCharacterAt: $0)?.contains(point) == true }
     }
 
+    // The mouse location in the view's coordinates, or nil when another view (the switcher, note info, a scroller,
+    // a table cell) is the one under the pointer
+    func pointerLocation() -> NSPoint? {
+        guard let window, let contentView = window.contentView else {
+            return nil
+        }
+        let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        guard visibleRect.contains(point),
+            let hit = contentView.hitTest(contentView.superview.map { convert(point, to: $0) } ?? point),
+            isOwnHit(hit)
+        else {
+            return nil
+        }
+        return point
+    }
+
+    // Subviews of this text view count, except another text view such as a table cell, which sets its own cursor
+    private func isOwnHit(_ hit: NSView) -> Bool {
+        var view: NSView? = hit
+        while let current = view {
+            if current === self {
+                return true
+            }
+            if current is NSTextView {
+                return false
+            }
+            view = current.superview
+        }
+        return false
+    }
+
+    // The pointer must follow the mouse and the modifier keys whenever the panel is key
+    func makePointerTrackingArea() -> NSTrackingArea {
+        NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .cursorUpdate, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+    }
+
+    func setPointer(_ pointer: EditorPointer) {
+        switch pointer {
+        case .hand: NSCursor.pointingHand.set()
+        case .text: NSCursor.iBeam.set()
+        }
+    }
+
     func frame(ofCharacterAt index: Int) -> NSRect? {
         guard let textLayout = textLayoutManager, let contentStorage = textContentStorage,
             let start = contentStorage.location(contentStorage.documentRange.location, offsetBy: index),

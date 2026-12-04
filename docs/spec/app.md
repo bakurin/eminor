@@ -196,6 +196,7 @@ A read-only overview of the open note's metadata (D54).
 - Inside code, `syntax` (the fences) wins over a highlight kind, and a highlight kind wins over the code colour. A link around inline code keeps the link colour; code inside a block quote or list keeps the code colour rather than the secondary colour
 
 - A single plain click on a task checkbox (`- [ ]` / `- [x]`) toggles it as an undoable edit (its own undo step). Modified clicks and double clicks do not start a toggle gesture beyond the first click; a drag selects as usual
+- The pointer is a hand over a checkbox when a plain click would toggle it, and over a link while `⌘` alone is held; otherwise it is the I-beam. Pressing or releasing `⌘` updates it without moving the mouse. It stays the I-beam while the text is being composed (marked text) or the styling does not match the text yet
 - `⌘`-click on a link opens it (D41):
   - a destination with an `http:`, `https:` or `mailto:` scheme (case-insensitive) opens in its default app; a destination with any other scheme (`file:`, `smb:`, `ssh:`, `tel:`, `javascript:`, …) is ignored
   - a relative path ending in `.md` that resolves inside the notes folder opens that note in the panel, saving the current note first; a leading `/` is relative to the notes root. A missing note beeps
@@ -300,7 +301,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 - Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, an image as its alt text, a table row as its cells separated by tabs
 - `↑`/`↓`, `Page Up`/`Page Down`, `Space`/`⇧Space` and `Home`/`End` scroll. Typing, paste and cut change nothing
 - The other panel shortcuts (`⌘P`, `⌘I`, `⌘N`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit, also while a table cell has the keyboard focus after a click; the scroll keys scroll the preview from a cell too
-- A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link
+- A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link and over a checkbox, by the same modifier rule as the click: a plain click or a `⌘`-click on a link, and a plain click on a checkbox, show the hand; any other modifier combination shows the I-beam, and so does `⌘` over a checkbox. Pressing or releasing a modifier updates it without moving the mouse
 - Links inside table cells open like any other link, by a plain click or a `⌘`-click, with the pointer a hand over them. Cell text is selectable within the cell, and a selection that spans the table copies the whole table as tab-separated rows
 - A single plain click on a checkbox toggles it: the note's `[ ]` or `[x]` changes as an undoable edit (its own undo step), saved by autosave, and the preview updates in place at the same position. When the note's text no longer has a checkbox at that place (it changed after the preview was drawn), nothing changes and the app beeps
 - `⌘Z` / `⇧⌘Z` undo and redo the note's edits in both modes, checkbox toggles included

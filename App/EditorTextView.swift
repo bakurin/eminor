@@ -6,7 +6,10 @@ import EMinorCore
 final class EditorTextView: NSTextView {
     // Returns the styling that matches the current text; called only for a click that could act
     var stylingForClick: (@MainActor () -> MarkdownStyling?)?
+    // Returns the styling only when it matches the current text; hovering never restyles
+    var stylingForPointer: (@MainActor () -> MarkdownStyling?)?
     var openLink: (@MainActor (LinkSpan) -> Void)?
+    private var pointerTrackingArea: NSTrackingArea?
 
     override func mouseDown(with event: NSEvent) {
         let click = ClickEvent(clickCount: event.clickCount, modifiers: Set(event.modifierFlags))
@@ -33,6 +36,46 @@ final class EditorTextView: NSTextView {
         case .trackLink, .passThrough:
             super.mouseDown(with: event)
         }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let pointerTrackingArea {
+            removeTrackingArea(pointerTrackingArea)
+        }
+        let area = makePointerTrackingArea()
+        addTrackingArea(area)
+        pointerTrackingArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        super.mouseMoved(with: event)
+        updatePointer()
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        super.cursorUpdate(with: event)
+        updatePointer()
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        super.flagsChanged(with: event)
+        updatePointer()
+    }
+
+    func updatePointer() {
+        guard let point = pointerLocation() else {
+            return
+        }
+        let hit =
+            hasMarkedText()
+            ? nil
+            : characterIndex(at: point).flatMap { index in
+                stylingForPointer?().map { (checkbox: $0.checkbox(at: index), link: $0.link(at: index)) }
+            }
+        setPointer(
+            EditorPointer.at(modifiers: Set(NSEvent.modifierFlags), checkbox: hit?.checkbox, link: hit?.link)
+        )
     }
 
     private func line(containing index: Int) -> String {
