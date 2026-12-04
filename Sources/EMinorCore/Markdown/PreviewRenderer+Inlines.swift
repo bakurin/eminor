@@ -3,13 +3,15 @@ import Markdown
 
 extension PreviewRenderer.Collector {
     mutating func visitText(_ text: Text) {
-        guard literalToSkip > 0 else {
-            append(text.string)
-            return
+        var appended = text.string
+        if literalToSkip > 0 {
+            let dropped = min(literalToSkip, appended.utf8.count)
+            literalToSkip -= dropped
+            appended = String(decoding: appended.utf8.dropFirst(dropped), as: UTF8.self)
         }
-        let dropped = min(literalToSkip, text.string.utf8.count)
-        literalToSkip -= dropped
-        append(String(decoding: text.string.utf8.dropFirst(dropped), as: UTF8.self))
+        let start = length
+        append(appended)
+        addBareLinks(in: appended, startingAt: start)
     }
 
     mutating func visitSoftBreak(_ softBreak: SoftBreak) {
@@ -50,7 +52,9 @@ extension PreviewRenderer.Collector {
 
     mutating func visitLink(_ link: Link) {
         let start = length
+        linkDepth += 1
         descendInto(link)
+        linkDepth -= 1
         addSpan(.link, from: start)
         if let destination = link.destination, length > start {
             links.append(
@@ -67,7 +71,9 @@ extension PreviewRenderer.Collector {
             imageOffsets.append(length)
             append("\u{FFFC}")
         }
+        linkDepth += 1
         descendInto(image)
+        linkDepth -= 1
         addSpan(.secondary, from: start)
     }
 }

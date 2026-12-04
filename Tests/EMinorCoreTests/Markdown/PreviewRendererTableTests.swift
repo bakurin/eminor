@@ -96,6 +96,28 @@ struct PreviewRendererTableTests {
         #expect(rendered?.rows[0][0].links == [LinkSpan(range: NSRange(location: 3, length: 1), destination: "x.md")])
     }
 
+    @Test func cellsLinkBareURLsAndEmails() {
+        let rendered = table("| 😀 https://x.y/a | me@x.y |\n|---|---|\n| www.x.y | `https://x.y` |")
+        #expect(
+            rendered?.rows[0][0].links
+                == [LinkSpan(range: NSRange(location: 3, length: 13), destination: "https://x.y/a")]
+        )
+        #expect(
+            rendered?.rows[0][0].runs.contains(StyleRun(range: NSRange(location: 3, length: 13), kinds: .link)) == true
+        )
+        #expect(
+            rendered?.rows[0][1].links == [
+                LinkSpan(range: NSRange(location: 0, length: 6), destination: "mailto:me@x.y")
+            ]
+        )
+        #expect(
+            rendered?.rows[1][0].links == [
+                LinkSpan(range: NSRange(location: 0, length: 7), destination: "http://www.x.y")
+            ]
+        )
+        #expect(rendered?.rows[1][1].links == [])
+    }
+
     @Test func linesWithoutDelimiterRowStayAParagraph() {
         let document = PreviewRenderer().render("| a | b |\n| c | d |")
         #expect(document.tables.isEmpty)

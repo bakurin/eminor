@@ -45,6 +45,8 @@ extension PreviewRenderer {
         var tables: [PreviewTable] = []
         var imageOffsets: [Int] = []
         var isInTableCell = false
+        // Above zero inside link text and image alt text, where bare links are not detected
+        var linkDepth = 0
         // Source characters of a quoted task item's `[ ] ` still to be dropped from the item's first text
         var literalToSkip = 0
 

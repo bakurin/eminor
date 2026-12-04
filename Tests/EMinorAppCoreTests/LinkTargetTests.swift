@@ -33,6 +33,12 @@
             #expect(LinkTarget.resolve(destination: destination, from: nil) == .external(url))
         }
 
+        @Test(arguments: ["https://x.y/é?q=ü", "http://www.x.y", "mailto:me@example.com"])
+        func bareLinkDestinationsAreExternal(_ destination: String) throws {
+            let url = try #require(URL(string: destination))
+            #expect(LinkTarget.resolve(destination: destination, from: nil) == .external(url))
+        }
+
         @Test(arguments: [
             "file:///etc/hosts", "FILE:///x.md", "smb://host/share", "afp://host/share", "vnc://host", "ssh://host",
             "applescript://com.apple.scripteditor", "x-apple.systempreferences:com.apple.preference.security",

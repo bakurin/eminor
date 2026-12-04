@@ -109,11 +109,72 @@ struct PreviewRendererInlineTests {
         ("[ref][id]\n\n[id]: note.md", ["ref -> note.md"]),
         ("[short]\n\n[short]: note.md", ["short -> note.md"]),
         ("[**bold** link](n.md)", ["bold link -> n.md"]),
-        ("[[wiki]] https://bare.example [^1]", []),
+        ("[[wiki]] [^1]", []),
         ("😀 [é](n.md) 😀", ["é -> n.md"]),
     ])
     func links(_ body: String, _ expected: [String]) {
         #expect(linkTexts(body) == expected)
+    }
+
+    @Test(arguments: [
+        ("see https://example.com/a_b now", ["https://example.com/a_b -> https://example.com/a_b"]),
+        ("go to www.example.com.", ["www.example.com -> http://www.example.com"]),
+        ("mail me@example.com please", ["me@example.com -> mailto:me@example.com"]),
+        ("# Title https://x.y/h", ["https://x.y/h -> https://x.y/h"]),
+        ("> quoted https://x.y/q", ["https://x.y/q -> https://x.y/q"]),
+        ("- item www.x.y\n- other", ["www.x.y -> http://www.x.y"]),
+        ("> - [ ] task https://x.y/t", ["https://x.y/t -> https://x.y/t"]),
+        ("- [x] done www.x.y", ["www.x.y -> http://www.x.y"]),
+        ("😀 é https://x.y/é", ["https://x.y/é -> https://x.y/é"]),
+        ("**bold https://x.y/b** tail", ["https://x.y/b -> https://x.y/b"]),
+        ("https://x.y/?a=1&amp;b=2", ["https://x.y/?a=1&b=2 -> https://x.y/?a=1&b=2"]),
+        ("https://a.b and https://c.d", ["https://a.b -> https://a.b", "https://c.d -> https://c.d"]),
+        ("https://example.com/pkg/__init__.py", ["https://example.com/pkg/ -> https://example.com/pkg/"]),
+        ("`code`www.example.com", ["www.example.com -> http://www.example.com"]),
+        ("[a https://x.y", ["https://x.y -> https://x.y"]),
+        ("<b>https://a.b</b>", ["https://a.b -> https://a.b"]),
+    ])
+    func bareLinks(_ body: String, _ expected: [String]) {
+        #expect(linkTexts(body) == expected)
+    }
+
+    @Test func bareLinkHasLinkRun() {
+        let document = PreviewRenderer().render("a https://x.y b")
+        #expect(document.links == [LinkSpan(range: NSRange(location: 2, length: 11), destination: "https://x.y")])
+        #expect(document.runs.contains(StyleRun(range: NSRange(location: 2, length: 11), kinds: .link)))
+    }
+
+    @Test(arguments: [
+        ("a\nwww.x.y", NSRange(location: 2, length: 7)),
+        ("![i](p) https://x.y", NSRange(location: 3, length: 11)),
+        ("https://x.y/*a*", NSRange(location: 0, length: 12)),
+        ("é😀 https://x.y", NSRange(location: 4, length: 11)),
+    ])
+    func bareLinkRangesFollowNonTextContent(body: String, expected: NSRange) {
+        let document = PreviewRenderer().render(body)
+        #expect(document.links.map(\.range) == [expected])
+        #expect(document.runs.contains(StyleRun(range: expected, kinds: .link)))
+    }
+
+    @Test(arguments: [
+        "`https://x.y/c`",
+        "```\nhttps://x.y/c\nwww.x.y\n```",
+        "    https://x.y/c",
+        "[*www.x.y*](u)",
+        "[see https://x.y/c](u)",
+        "![**https://a.b**](i)",
+        "<span title=\"https://a.b\">",
+    ])
+    func nothingIsLinkedInside(_ body: String) {
+        #expect(PreviewRenderer().render(body).links.map(\.destination).filter { $0 != "u" && $0 != "i" } == [])
+    }
+
+    @Test func linkDepthIsRestoredAfterALink() {
+        #expect(
+            linkTexts("[a](u) https://x.y [b](v) www.x.y") == [
+                "a -> u", "https://x.y -> https://x.y", "b -> v", "www.x.y -> http://www.x.y",
+            ]
+        )
     }
 
     @Test func blocksCoverEachLeafBlockInOrder() {
