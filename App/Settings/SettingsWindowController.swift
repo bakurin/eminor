@@ -6,14 +6,13 @@ import SwiftUI
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let controller: SettingsController
     private let notesFolderSuggestion: () -> URL
-    private let restorePanelFocus: () -> Void
+    private let focusHandback: PanelFocusHandback
     private let loginItem = LoginItemModel(service: SMAppServiceLoginItem())
     private let fontMenu = EditorFontMenuModel(
         loadFamilies: FixedPitchFontFamilies.load,
         isInstalled: { EditorFontFaces.isInstalled($0) }
     )
     private var window: SettingsWindow?
-    private var activationObserver: (any NSObjectProtocol)?
 
     init(
         controller: SettingsController,
@@ -22,7 +21,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     ) {
         self.controller = controller
         self.notesFolderSuggestion = notesFolderSuggestion
-        self.restorePanelFocus = restorePanelFocus
+        self.focusHandback = PanelFocusHandback(restorePanelFocus: restorePanelFocus)
     }
 
     func show() {
@@ -50,33 +49,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         controller.endRecordingShortcut()
-        guard let window, window.isKeyWindow, NSApp.isActive else {
-            return
+        if let window {
+            focusHandback.windowWillClose(window)
         }
-        // Handing activation back first lets the previously active app regain focus; the panel is a nonactivating
-        // window, so it takes key afterwards without bringing this app forward
-        if let activationObserver {
-            NotificationCenter.default.removeObserver(activationObserver)
-        }
-        activationObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didResignActiveNotification,
-            object: NSApp,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.appResignedActive() }
-        }
-        NSApp.deactivate()
     }
 
     // MARK: Private helpers
-
-    private func appResignedActive() {
-        if let activationObserver {
-            NotificationCenter.default.removeObserver(activationObserver)
-        }
-        activationObserver = nil
-        restorePanelFocus()
-    }
 
     private func makeWindow() -> SettingsWindow {
         let tabs = NSTabViewController()
