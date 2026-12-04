@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity) and the note title in the panel's title bar.
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity) and the note title in the panel's title bar.
 
 ## App type
 
@@ -24,9 +24,9 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
   - stays visible when you click into another app
 - Default size 480 × 600 pt, resizable, minimum 320 × 240. Position and size are remembered across launches (UI state, not a setting)
 - Appearance follows the `appearance` setting
-- Whenever the panel is not the key window, including while the Settings window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
+- Whenever the panel is not the key window, including while the Settings or About window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
 - With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
-- With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings) does not hide it
+- With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings, About) does not hide it
 - The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. Centring, truncation clear of the buttons and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
@@ -99,6 +99,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 ## Menu bar
 
+- About E Minor, followed by a separator ([About](#about))
 - Show Notes (with the hotkey shown)
 - New Note
 - Five most recently updated notes, from the index
@@ -108,6 +109,13 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Tools ▸ Install Agent Skill… (copies the bundled agent skill into the user skills folders of the agents present, [Agent skill](#agent-skill))
 - A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start, and "Conflict notes to review: N" while the index holds any conflict note ([sync-and-conflicts.md](sync-and-conflicts.md#conflict-notes)). Choosing the conflicts warning shows the panel and opens the [conflicts-only switcher](#conflicts-only-switcher)
 - Quit
+
+## About
+
+- "About E Minor" opens the standard macOS About panel: the app icon, "E Minor", "Version X.Y.Z" (the release version, without a build number) and the copyright line. The credits area starts with the repository link, which opens in the default browser
+- The credits then list the license texts bundled with the app: E Minor's `LICENSE` first, then each package folder under `Licenses/`, in name order, headed by the folder name, followed by the texts of its files in file-name order, separated by a blank line. Symlinks, hidden files and empty files are ignored. E Minor's entry is headed "E Minor". A missing or unreadable file is left out and logged by path only; the panel still opens
+- Choosing About again while the panel is open brings the same panel forward. The copyright line comes from `NSHumanReadableCopyright` in `project.yml`; its year is updated by hand
+- Like the Settings window, it opens above the panel in both `alwaysOnTop` modes and follows a change of the setting while it is open. Opening it does not hide the panel, including with `hideOnDeactivate` on. Closing it gives focus back to the panel when the panel is visible, without bringing other windows forward
 
 ## Switcher
 

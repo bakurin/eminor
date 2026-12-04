@@ -105,4 +105,4 @@ Bug reports and suggestions are welcome as issues; pull requests are not accepte
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The licenses of the bundled third-party packages are in [`Licenses/`](Licenses) and inside the app at `EMinor.app/Contents/Resources/Licenses`.
+MIT, see [LICENSE](LICENSE). The licenses of the bundled third-party packages are in [`Licenses/`](Licenses) and inside the app at `EMinor.app/Contents/Resources/Licenses`; "About E Minor" in the menu bar menu shows the version and these licenses.

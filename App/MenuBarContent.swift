@@ -7,6 +7,10 @@ struct MenuBarContent: View {
 
     var body: some View {
         let model = controller.menuModel
+        Button(String(localized: "About E Minor")) {
+            controller.showAbout()
+        }
+        Divider()
         Button(showNotesTitle(hotkey: model.hotkey)) {
             controller.showNotes()
         }

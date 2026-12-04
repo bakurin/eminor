@@ -97,9 +97,18 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Menu
 
-- [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Quit E Minor
+- [ ] the menu lists About E Minor, a separator, Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Quit E Minor
 - [ ] choosing a recent note opens it; Quit E Minor quits
 - [ ] while conflict notes exist, the menu shows "Conflict notes to review: N" as a button; it disappears when none remain; choosing it shows the panel and opens the conflicts-only switcher, also with the note info open
+
+## About
+
+- [ ] choosing About E Minor shows the app icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and "© 2026 Alexandr Bakurin"
+- [ ] the repository link opens the repository in the browser
+- [ ] the credits list E Minor, swift-argument-parser, swift-cmark and swift-markdown (with its NOTICE), and scroll to the end
+- [ ] choosing About again while it is open brings the same panel forward
+- [ ] with `hideOnDeactivate` on and the notes panel visible, opening About leaves the notes panel visible; closing About returns focus to the notes panel, and clicking another app then hides it
+- [ ] the credits are readable in light and dark appearance
 
 ## Editor
 
@@ -358,6 +367,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] off: clicking another app's window covers the panel, and the hotkey brings it back to the front
 - [ ] Settings opens above the panel in both modes, including the first time it is opened after launch with the option off
 - [ ] with the option off, opening Settings from the panel and closing it leaves the panel visible in front and taking typing
+- [ ] About opens above the panel in both modes, and toggling the setting while About is open keeps it above
 - [ ] toggling the option or changing opacity does not restyle the editor (no flicker or delay on a large note)
 - [ ] `eminor config set alwaysOnTop false` applies live
 - [ ] with the option off, the panel still appears over another app's full-screen space, and a window of that app can cover it

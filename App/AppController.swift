@@ -25,6 +25,7 @@ final class AppController {
     @ObservationIgnored private var notesDirectory: URL?
     @ObservationIgnored private var settingsController: SettingsController?
     @ObservationIgnored private var settingsWindow: SettingsWindowController?
+    @ObservationIgnored private var aboutPanel: AboutPanelController?
     @ObservationIgnored private var configWatcher: ConfigWatcher?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
     @ObservationIgnored private var server: ControlServer?
@@ -153,6 +154,16 @@ final class AppController {
             )
         }
         settingsWindow?.show()
+    }
+
+    func showAbout() {
+        guard let settingsController else {
+            return
+        }
+        if aboutPanel == nil {
+            aboutPanel = AboutPanelController(restorePanelFocus: { [panel] in panel.restoreKeyIfVisible() })
+        }
+        aboutPanel?.show(isAlwaysOnTop: settingsController.settings.isAlwaysOnTop)
     }
 
     func installCommandLineTool() {
@@ -455,6 +466,7 @@ extension AppController: SettingsApplying {
         session.openNotesIn = settings.openNotesIn
         panel.configure(settings)
         settingsWindow?.setLevel(.panel(isAlwaysOnTop: settings.isAlwaysOnTop))
+        aboutPanel?.setLevel(.panel(isAlwaysOnTop: settings.isAlwaysOnTop))
     }
 
     func registerHotKey(_ shortcut: Shortcut?) -> MenuModel.HotKeyProblem? {
