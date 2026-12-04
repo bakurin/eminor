@@ -99,7 +99,6 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 ## Menu bar
 
-- About E Minor, followed by a separator ([About](#about))
 - Show Notes (with the hotkey shown)
 - New Note
 - Five most recently updated notes, from the index
@@ -108,13 +107,14 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Tools ▸ Install Command-Line Tool… (links the bundled `eminor` at `~/.local/bin`, `cli.md` "Installation")
 - Tools ▸ Install Agent Skill… (copies the bundled agent skill into the user skills folders of the agents present, [Agent skill](#agent-skill))
 - A warning item for each problem: shortcut unavailable or Option-only, `config.json` invalid or partly invalid, control server failed to start, and "Conflict notes to review: N" while the index holds any conflict note ([sync-and-conflicts.md](sync-and-conflicts.md#conflict-notes)). Choosing the conflicts warning shows the panel and opens the [conflicts-only switcher](#conflicts-only-switcher)
+- Help ▸ About E Minor ([About](#about))
+- Help ▸ Documentation (opens the repository in the default browser)
 - Quit
 
 ## About
 
-- "About E Minor" opens the standard macOS About panel: the app icon, "E Minor", "Version X.Y.Z" (the release version, without a build number) and the copyright line. The credits area starts with the repository link, which opens in the default browser
-- The credits then list the license texts bundled with the app: E Minor's `LICENSE` first, then each package folder under `Licenses/`, in name order, headed by the folder name, followed by the texts of its files in file-name order, separated by a blank line. Symlinks, hidden files and empty files are ignored. E Minor's entry is headed "E Minor". A missing or unreadable file is left out and logged by path only; the panel still opens
-- Choosing About again while the panel is open brings the same panel forward. The copyright line comes from `NSHumanReadableCopyright` in `project.yml`; its year is updated by hand
+- "Help ▸ About E Minor" opens the standard macOS About panel with only the app icon, "E Minor", "Version X.Y.Z" (the release version, without a build number) and, as its footer, "© <year> <author> · MIT License". No credits and no license texts (they ship in the bundle, `Contents/Resources/LICENSE` and `Contents/Resources/Licenses/`). The footer comes from `NSHumanReadableCopyright` in `project.yml`; its year is updated by hand
+- Choosing About again while the panel is open brings the same panel forward
 - Like the Settings window, it opens above the panel in both `alwaysOnTop` modes and follows a change of the setting while it is open. Opening it does not hide the panel, including with `hideOnDeactivate` on. Closing it gives focus back to the panel when the panel is visible, without bringing other windows forward
 
 ## Switcher

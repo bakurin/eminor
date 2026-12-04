@@ -166,6 +166,12 @@ final class AppController {
         aboutPanel?.show(isAlwaysOnTop: settingsController.settings.isAlwaysOnTop)
     }
 
+    func openDocumentation() {
+        if let repository = URL.repository {
+            NSWorkspace.shared.open(repository)
+        }
+    }
+
     func installCommandLineTool() {
         NSApp.activate()
         let installation = CommandLineToolInstallation(bundleURL: Bundle.main.bundleURL, homeDirectory: homeDirectory)

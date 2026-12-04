@@ -97,18 +97,17 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Menu
 
-- [ ] the menu lists About E Minor, a separator, Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Quit E Minor
+- [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Help (About E Minor, Documentation), Quit E Minor
+- [ ] Help ▸ Documentation opens the repository in the browser
 - [ ] choosing a recent note opens it; Quit E Minor quits
 - [ ] while conflict notes exist, the menu shows "Conflict notes to review: N" as a button; it disappears when none remain; choosing it shows the panel and opens the conflicts-only switcher, also with the note info open
 
 ## About
 
-- [ ] choosing About E Minor shows the app icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and "© 2026 Alexandr Bakurin"
-- [ ] the repository link opens the repository in the browser
-- [ ] the credits list E Minor, swift-argument-parser, swift-cmark and swift-markdown (with its NOTICE), and scroll to the end
+- [ ] choosing Help ▸ About E Minor shows only the app icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and the footer "© 2026 Alexandr Bakurin · MIT License"; no credits, no license texts, no scrolling
 - [ ] choosing About again while it is open brings the same panel forward
 - [ ] with `hideOnDeactivate` on and the notes panel visible, opening About leaves the notes panel visible; closing About returns focus to the notes panel, and clicking another app then hides it
-- [ ] the credits are readable in light and dark appearance
+- [ ] the panel is readable in light and dark appearance
 
 ## Editor
 

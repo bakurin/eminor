@@ -7,10 +7,6 @@ struct MenuBarContent: View {
 
     var body: some View {
         let model = controller.menuModel
-        Button(String(localized: "About E Minor")) {
-            controller.showAbout()
-        }
-        Divider()
         Button(showNotesTitle(hotkey: model.hotkey)) {
             controller.showNotes()
         }
@@ -55,6 +51,14 @@ struct MenuBarContent: View {
             }
         }
         Divider()
+        Menu(String(localized: "Help")) {
+            Button(String(localized: "About E Minor")) {
+                controller.showAbout()
+            }
+            Button(String(localized: "Documentation")) {
+                controller.openDocumentation()
+            }
+        }
         Button(String(localized: "Quit E Minor")) {
             controller.quit()
         }
