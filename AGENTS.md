@@ -121,7 +121,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Comments must not describe the implementation details of an abstraction being used
 - No retrospective comments ("previously", "now uses", "changed from"); comments describe the code as it is
 - Put a space after `//` and do not end the comment with a period
-- `///` documentation comments are allowed on the `public` API of `EMinorCore`, because other frontends consume it, and on the `internal` API of `EMinorAppCore`, which `App/` consumes. They describe the contract (behaviour, errors, invariants), not the implementation
+- `///` documentation comments are allowed on the `public` API of `EMinorCore`, because other frontends consume it, and on the `public` API of `EMinorAppCore`, which `App/` consumes. They describe the contract (behaviour, errors, invariants), not the implementation
 
 ### App UI
 
