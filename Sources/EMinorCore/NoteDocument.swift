@@ -110,13 +110,21 @@ public struct NoteDocument: Sendable {
     /// The first body line with text after removing leading `#` characters and surrounding whitespace, else
     /// `fallback`.
     public func title(fallback: String) -> String {
-        for line in LineIterator(Substring(bodyText)) {
+        Self.title(ofBody: bodyText) ?? fallback
+    }
+
+    /// The title of `body`: its first line with text after removing leading `#` characters and surrounding
+    /// whitespace, or `nil` when no line has text.
+    ///
+    /// The scan stops at the first such line, so it stays cheap on large bodies.
+    public static func title(ofBody body: String) -> String? {
+        for line in LineIterator(Substring(body)) {
             let text = line.content.trimmingWhitespace().drop(while: { $0 == "#" }).trimmingWhitespace()
             if !text.isEmpty {
                 return String(text)
             }
         }
-        return fallback
+        return nil
     }
 
     /// Whether this is a conflict note: its frontmatter is valid and has a key named exactly `conflict-of`.

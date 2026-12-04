@@ -184,6 +184,24 @@ struct NoteDocumentTests {
         expectSameBytes(NoteDocument(text: text).title(fallback: "fallback"), title)
     }
 
+    @Test(arguments: [
+        ("# Title", "Title"),
+        ("# Title #", "Title #"),
+        ("#\n###\n# After bare hashes", "After bare hashes"),
+        ("\n \t\n   \nText", "Text"),
+        ("\r\n# CRLF title\r\nnext", "CRLF title"),
+        ("   # Indented", "Indented"),
+        ("Plain first line\n# Later", "Plain first line"),
+    ])
+    func titleOfBodyIsTheFirstLineWithText(body: String, title: String) {
+        expectSameBytes(NoteDocument.title(ofBody: body) ?? "", title)
+    }
+
+    @Test(arguments: ["", " \n\t\n", "#\n###\n  ##  \n"])
+    func titleOfBodyIsNilWithoutTextLine(body: String) {
+        #expect(NoteDocument.title(ofBody: body) == nil)
+    }
+
     // MARK: - Delimiter at end of file
 
     @Test(arguments: [
