@@ -31,6 +31,11 @@ enum CharacterClass {
         (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte) ? byte + 0x20 : byte
     }
 
+    /// Whether `byte` is ASCII whitespace: space, tab, line feed, vertical tab, form feed or carriage return.
+    static func isASCIIWhitespace(_ byte: UInt8) -> Bool {
+        byte == UInt8(ascii: " ") || (UInt8(ascii: "\t")...UInt8(ascii: "\r")).contains(byte)
+    }
+
     private static func isEmojiMarker(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0xFE0F, 0x20E3, 0x200D:
