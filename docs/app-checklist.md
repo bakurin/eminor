@@ -138,6 +138,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a plain click on a link moves the caret
 - [ ] a plain click in a 1 MiB note right after typing places the caret without a pause
 - [ ] `⌘`-click opens an https link and a `mailto:` link in their default apps
+- [ ] a bare `https://` URL, a `www.` link and an email address are link-coloured; `⌘`-click opens them in the browser or the mail app; the period in `see https://example.com.` is not part of the link; a URL in inline code is not a link
 - [ ] `⌘`-click on a relative note link opens that note after saving the current edits; on a missing note it beeps
 - [ ] `⌘`-click does nothing on a `file:` or `smb:` link, an `#anchor` link or an image
 - [ ] pasting a note with a thousand nested `>` or `- ` levels does not crash the app and is styled like any other note
@@ -309,6 +310,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] task checkboxes and images show as symbols; VoiceOver reads "Checked task", "Unchecked task" and "Image"
 - [ ] VoiceOver announces a table with rows and cells
 - [ ] links show the hand cursor and the destination as a tooltip, in text and in table cells; a click goes to the link opener, not straight to the browser
+- [ ] a bare URL, a `www.` link and an email address in text and in a table cell are link-coloured with the hand cursor and open on click; a URL in inline code is plain text
 - [ ] `⌘C` on a selection copies plain text (checkboxes as ☐ and ☑, tables as tab-separated rows); dragging a selection out of the view drops the same text; `⌘X` and `⌘V` change nothing and leave the pasteboard alone
 - [ ] typing changes nothing
 - [ ] `↑`, `↓`, `Space`, `⇧Space`, `Page Up`, `Page Down`, `Home` and `End` scroll the view while another app stays frontmost

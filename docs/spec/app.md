@@ -201,11 +201,17 @@ A read-only overview of the open note's metadata (D54).
   - a relative path ending in `.md` that resolves inside the notes folder opens that note in the panel, saving the current note first; a leading `/` is relative to the notes root. A missing note beeps
   - anything else (in-note `#anchors`, other files, paths escaping the root) does nothing
   - images are styled like links but are not clickable
-  - bare URLs (`https://…`, `www.…`) are not styled or clickable yet; only `[text](url)` links and `<url>` autolinks are
+  - bare links are detected in text outside code, links, images and tables (the preview does link them in table cells), by the GFM extended autolink rules, and are styled in the link colour like other links; text between inline HTML tags is ordinary text, the tags themselves are not linked:
+    - `http://` and `https://` (case-insensitive) not directly after an ASCII letter, followed by a domain; a domain without a period (`http://localhost:3000`) is accepted. The destination is the text as written
+    - `www.` (lowercase only) at the start of the text or after whitespace, `*`, `_`, `~` or `(`, followed by a domain. The destination is `http://` plus the text
+    - an email address (ASCII only), with the destination `mailto:` plus the address; a `mailto:` written directly before it is part of the link and the destination is the text as written
+    - a domain is made of letters, digits, `_` and `-` separated by periods, with no `_` in its last two segments; non-ASCII letters and digits are accepted. The path runs up to whitespace or `<`
+    - trailing `? ! . , : * _ ~ ' " ;` are not part of the link, nor is a `)` that has no matching `(` in the link; a trailing named entity (`&` plus letters plus `;`, as in `&hl;`) is dropped whole
+    - differences from GitHub: emphasis splits the text first, so `https://example.com/pkg/__init__.py` links only up to `pkg/`; the start of a text run counts as a `www.` boundary, so `` `code`www.example.com `` links; there is no `ftp://`; emoji and symbols are not domain characters; the underscore rule applies at any number of periods; links are also found inside an unclosed `[`; a trailing `]` is not trimmed, so `[https://x.y]` links `https://x.y]`; a `.` or `_` followed by a combining mark is one character and does not act as a separator in a domain
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
 - Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled
-- Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
+- Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Bare links follow the same rule, and text that contains a backslash escape or an entity reference is not scanned for them in the editor (the preview links it). Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
 - Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
 - Fonts (D51): base size from the `fontSize` setting. The font comes from the `editorFont` setting:
   - `"monospaced"` or a family name: all text, code included, in that font
@@ -278,6 +284,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 | Numbered lists | numbers counted up from the list's first number (`1.` `1.` `1.` shows 1, 2, 3), with the `.` or `)` delimiter as written |
 | Task items | an empty or a checked checkbox in place of the list marker and `[ ]` / `[x]` |
 | Links and autolinks | the link text (an autolink's address without `<>`) in the link colour; the destination as a tooltip |
+| Bare links | `http://`, `https://` and `www.` addresses and email addresses as in the [editor](#editor), in the link colour, with the destination as a tooltip, also in table cells; not inside code, links, images or inline HTML tags |
 | Reference links | resolved through their link reference definitions, which are not shown |
 | Images | an image symbol and the alt text, in the secondary colour; nothing is loaded |
 | Thematic breaks | a thin line across the full width |
@@ -285,7 +292,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 | HTML blocks and inline HTML | the source text as written, never interpreted |
 | Backslash escapes, entity references | the character they stand for (`\*` is `*`, `&amp;` is `&`) |
 
-- Footnotes, wiki links and bare URLs are plain text, as in the editor
+- Footnotes and wiki links are plain text, as in the editor
 - A body that the editor shows unstyled because of its nesting depth (see [Editor](#editor)) is shown as plain source text, as is a body when rendering cannot run
 
 ### Interaction
