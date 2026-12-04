@@ -5,6 +5,7 @@
     import EMinorCore
     import EMinorTestSupport
     import Foundation
+    import Observation
     import Synchronization
     import Testing
 
@@ -361,6 +362,22 @@
             await Task.yield()
         }
         #expect(condition(), "the awaited condition never became true", sourceLocation: sourceLocation)
+    }
+
+    // Whether `action` invalidates what a reader of `session.panelTitle` tracked, so a view driven by it is told
+    @MainActor
+    func panelTitleChanges<Failure: Error>(
+        of session: EditorSession,
+        during action: () async throws(Failure) -> Void
+    ) async throws(Failure) -> Bool {
+        let didChange = Mutex(false)
+        withObservationTracking {
+            _ = session.panelTitle
+        } onChange: {
+            didChange.withLock { $0 = true }
+        }
+        try await action()
+        return didChange.withLock { $0 }
     }
 
     func makeReadOnly(_ directory: URL) throws {

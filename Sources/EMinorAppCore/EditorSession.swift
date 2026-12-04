@@ -20,6 +20,16 @@
             case unreadable(NotePath)
         }
 
+        /// What the panel's title bar names.
+        public enum PanelTitle: Equatable, Sendable {
+            /// Nothing to name: no folder is set yet or none is usable.
+            case empty
+            /// A note without a file and without a title line; the view supplies the words for it.
+            case newNote
+            /// A title line of the note or, without one, the stem of its filename.
+            case text(String)
+        }
+
         /// A condition the view shows next to the text.
         public enum Banner: Equatable, Sendable {
             /// A write failed; the next edit and leaving the note retry it.
@@ -117,7 +127,7 @@
         @ObservationIgnored var pendingConflictVersionPaths: Set<NotePath> = []
         @ObservationIgnored var conflictSweep: Task<Void, Never>?
         @ObservationIgnored private var folderKey: String?
-        @ObservationIgnored private var note: OpenNote?
+        private var note: OpenNote?
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
         @ObservationIgnored private var autosaveGeneration = 0
         @ObservationIgnored private var chainTail: Task<Void, Never>?
@@ -132,6 +142,25 @@
             scheduler = AutosaveScheduler(clock: clock)
             self.uiState = uiState
             self.maximumNoteSize = maximumNoteSize
+        }
+
+        /// The title of the shown note, following unsaved edits. Reading it tracks the shown note, so a switch between
+        /// notes with equal text is observed as well.
+        public var panelTitle: PanelTitle {
+            switch content {
+            case .loading, .noFolder:
+                return .empty
+            case .tooLarge(let path), .unreadable(let path):
+                return .text(path.filenameStem)
+            case .note(let text, _):
+                if let title = NoteDocument.title(ofBody: text) {
+                    return .text(title)
+                }
+                guard let path = note?.loaded?.path else {
+                    return .newNote
+                }
+                return .text(path.filenameStem)
+            }
         }
 
         // MARK: Public API
