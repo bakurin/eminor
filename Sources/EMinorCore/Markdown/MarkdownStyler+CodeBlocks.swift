@@ -15,7 +15,8 @@ extension MarkdownStyler.SpanCollector {
         let first = range.lowerBound.line
         let last = lastLine(of: range)
         let start = offset(of: range.lowerBound)
-        guard let fence = fence(of: codeBlock, at: start, line: first) else {
+        let codeLines = Array(LineIterator(codeBlock.code[...]))
+        guard let fence = fence(of: codeBlock, codeLines, at: start, line: first) else {
             addLineSpans(.codeBlock, range: range, startingAtRange: false)
             return
         }
@@ -23,7 +24,6 @@ extension MarkdownStyler.SpanCollector {
 
         // The parser's content lines decide where the block ends; the range can reach into the line after a
         // container that closes the block
-        let codeLines = Array(LineIterator(codeBlock.code[...]))
         let contentLineCount = codeLines.count
         let rangeEnd = offset(of: range.upperBound)
         let lastContentLine = min(first + contentLineCount, last)
@@ -44,7 +44,10 @@ extension MarkdownStyler.SpanCollector {
             return
         }
         let prefix = bytes[lineStart(closingLine)..<closing.lowerBound]
-        if prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) {
+        // Fenced code has no lazy continuation, so a closing fence repeats every quote marker of the opening one;
+        // a line with fewer is past the quote that closed the block
+        let isInsideOpeningQuote = quoteDepth(prefix) == quoteDepth(bytes[lineStart(first)..<start])
+        if isInsideOpeningQuote, prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) {
             addCodeBlockLine(closingLine, firstLine: first, rangeStart: start, rangeEnd: rangeEnd)
             spans.append(ByteSpan(range: closing, kinds: .syntax))
         }
@@ -80,28 +83,44 @@ extension MarkdownStyler.SpanCollector {
         }
     }
 
-    // A block with an info string is fenced even where the byte check misses its fence (after a tab or deep list
-    // indentation); the parser puts the range start at the fence there
-    private func fence(of codeBlock: CodeBlock, at start: Int, line: Int) -> (character: UInt8, length: Int)? {
-        if let fence = openingFence(at: start, line: line) {
-            return fence
-        }
-        return codeBlock.language != nil ? fenceRun(at: start, line: line) : nil
-    }
-
-    // A fence has at least three backticks or tildes and fewer than four columns of indentation; four or more
-    // make the line indented code that merely looks like a fence
-    private func openingFence(at start: Int, line: Int) -> (character: UInt8, length: Int)? {
-        guard let run = fenceRun(at: start, line: line), run.length >= Self.minFenceLength else {
+    // Columns before a fence count from the container's content column, which the bytes do not reveal after a tab
+    // or deep list indentation. The parser does: an indented block's first code line is the line that looks like
+    // a fence, while a fenced block's code starts on the next line. Only a fenced block whose first content line
+    // repeats its fence, indented as code, looks the same both ways
+    private func fence(
+        of codeBlock: CodeBlock,
+        _ codeLines: [Line],
+        at start: Int,
+        line: Int
+    ) -> (character: UInt8, length: Int)? {
+        guard let run = fenceRun(at: start, line: line) else {
             return nil
         }
+        if codeBlock.language != nil {
+            return run
+        }
+        guard run.length >= Self.minFenceLength else {
+            return nil
+        }
+        let firstCode = codeLines.first.map { $0.content.utf8.drop(while: Line.isSpaceOrTab) }
+        if let firstCode, firstCode.elementsEqual(bytes[start..<lineEnd(line)]) {
+            return hasFewerThanIndentedCodeColumns(before: start, line: line) ? run : nil
+        }
+        return run
+    }
+
+    private func hasFewerThanIndentedCodeColumns(before start: Int, line: Int) -> Bool {
         var indentation = 0
         var position = start
         while position > lineStart(line), isBlank(at: position - 1) {
             position -= 1
             indentation += byte(at: position) == UInt8(ascii: "\t") ? Self.indentedCodeColumns : 1
         }
-        return indentation >= Self.indentedCodeColumns ? nil : run
+        return indentation < Self.indentedCodeColumns
+    }
+
+    private func quoteDepth(_ prefix: ArraySlice<UInt8>) -> Int {
+        prefix.count { $0 == UInt8(ascii: ">") }
     }
 
     private func fenceRun(at start: Int, line: Int) -> (character: UInt8, length: Int)? {

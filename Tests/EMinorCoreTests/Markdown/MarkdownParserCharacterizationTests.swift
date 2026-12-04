@@ -381,6 +381,35 @@ struct MarkdownParserCharacterizationTests {
     }
 
     @Test(arguments: [
+        ">\t```\n> x\nafter",
+        "-\t```\n\tx\n\t```",
+        "- a\n\n\t```\n\tx\n\t```",
+        "-    ```\n     x\n     ```",
+    ])
+    func fenceWithoutInfoInAContainerHoldsOnlyTheLinesAfterIt(_ source: String) throws {
+        let block = try #require(codeBlock(source))
+        #expect(String(block.code.drop { $0 == " " || $0 == "\t" }) == "x\n")
+        #expect(covered(block.range, in: source)?.hasPrefix("```") == true)
+    }
+
+    @Test(arguments: [
+        ("    ```\n    x", "```\nx\n"),
+        ("\t```\n\tx", "```\nx\n"),
+        ("- a\n\n      ```\n      x", "```\nx\n"),
+        (">     ```\n>     x", "```\nx\n"),
+    ])
+    func indentedBlockThatLooksLikeAFenceHoldsTheFenceLine(source: String, expected: String) {
+        #expect(codeBlock(source)?.language == nil)
+        #expect(codeBlock(source)?.code == expected)
+    }
+
+    @Test func indentedLineAfterAQuotedFenceIsItsOwnBlock() {
+        let blocks = descendants(of: CodeBlock.self, in: parse("> ```py\n> x\n    ```"))
+        #expect(blocks.map(\.code) == ["x\n", "```\n"])
+        #expect(blocks.last?.range?.lowerBound.line == 3)
+    }
+
+    @Test(arguments: [
         ">\t```py\n>\tx\n>\t\ty",
         "  ```py\n\tx\n a\n  ```",
         "- a\n\n\t```py\n\tx\n\t```",

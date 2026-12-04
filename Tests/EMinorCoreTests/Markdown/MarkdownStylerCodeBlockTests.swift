@@ -15,6 +15,7 @@ struct MarkdownStylerCodeBlockTests {
     }
 
     private static let codeSyntax: SpanKinds = [.codeBlock, .syntax]
+    private static let quotedCodeSyntax: SpanKinds = [.blockquote, .codeBlock, .syntax]
 
     @Test(arguments: [
         Case(
@@ -50,6 +51,8 @@ struct MarkdownStylerCodeBlockTests {
         ">\t```py\n> x\nafter",
         "- ```py\n  x\n- if b",
         "- ```py\n  x\n\n  y\n\nafter",
+        ">\t```\n> x\nafter",
+        "- a\n\n\t```\n\tx\n- b",
     ])
     func blockEndsAtItsContainer(_ body: String) {
         let lastLine = String(body.split(separator: "\n", omittingEmptySubsequences: false).last ?? "")
@@ -73,6 +76,39 @@ struct MarkdownStylerCodeBlockTests {
         ),
         Case("```\n```", [Piece(codeSyntax, "```"), Piece(codeSyntax, "```")]),
         Case("```\r\nx\r\n```\r\n", [Piece(codeSyntax, "```"), Piece(.codeBlock, "x"), Piece(codeSyntax, "```")]),
+        Case(
+            "-\t```\n\tx\n\t```\nafter",
+            [
+                Piece(.listMarker, "-"), Piece(codeSyntax, "```"), Piece(.codeBlock, "\tx"), Piece(.codeBlock, "\t"),
+                Piece(codeSyntax, "```"),
+            ]
+        ),
+        Case(
+            "- a\n\n\t```\n\tx\n\t```",
+            [
+                Piece(.listMarker, "-"), Piece(codeSyntax, "```"), Piece(.codeBlock, "\tx"), Piece(.codeBlock, "\t"),
+                Piece(codeSyntax, "```"),
+            ]
+        ),
+        Case(
+            "-    ```\n     x\n     ```",
+            [
+                Piece(.listMarker, "-"), Piece(codeSyntax, "```"), Piece(.codeBlock, "     x"),
+                Piece(.codeBlock, "     "), Piece(codeSyntax, "```"),
+            ]
+        ),
+        Case("\t```\n\tx", [Piece(.codeBlock, "\t```"), Piece(.codeBlock, "\tx")]),
+        Case(
+            "- a\n\n      ```\n      x",
+            [Piece(.listMarker, "-"), Piece(.codeBlock, "      ```"), Piece(.codeBlock, "      x")]
+        ),
+        Case(
+            "> ```py\n> x\n    ```",
+            [
+                Piece([.blockquote, .syntax], ">"), Piece(.blockquote, " "), Piece(quotedCodeSyntax, "```py"),
+                Piece(quotedCodeSyntax, ">"), Piece([.blockquote, .codeBlock], " x"), Piece(.codeBlock, "    ```"),
+            ]
+        ),
         Case("\0   ```\nx", [Piece(codeSyntax, "```")]),
         Case("\r   ```\nx", [Piece(codeSyntax, "```")]),
     ])
