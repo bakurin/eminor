@@ -11,7 +11,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 
 ## First launch
 
-1. No `notesDir` in the config → a folder picker opens, preselecting `iCloud Drive/Notes` (created if missing)
+1. No `notesDir` in the config → a folder picker opens, preselecting `iCloud Drive/Notes`, or `~/Notes` when iCloud Drive is not set up (created if missing)
 2. The app switches to the chosen folder, then writes the choice to `~/.config/eminor/config.json`; "Choose Notes Folder…" in the panel and Settings → General take the same path. When the open note cannot be saved or the folder cannot be read the switch is refused, nothing is written and the panel shows why. When the config file is read-only (newer `version`) or unusable, choosing a folder is unavailable
 3. The panel opens with a new empty note
 
@@ -222,6 +222,7 @@ A read-only overview of the open note's metadata (D54).
 - Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled
 - Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Bare links follow the same rule, and text that contains a backslash escape or an entity reference is not scanned for them in the editor (the preview links it). Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
+- A note that is not downloaded shows a "Downloading…" placeholder and opens by itself once its content arrives (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)). `note.open` on such a note succeeds and shows the placeholder
 - Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
 - Fonts (D51): base size from the `fontSize` setting. The font comes from the `editorFont` setting:
   - `"monospaced"` or a family name: all text, code included, in that font

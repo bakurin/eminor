@@ -25,13 +25,26 @@ Status: **Draft**. How E Minor behaves when files change underneath it. E Minor 
 
 ## Files not yet downloaded
 
-With "Optimize Mac Storage", iCloud can keep a file in the cloud only.
+With "Optimize Mac Storage", iCloud can keep a file in the cloud only: the file is listed in its folder, but its content is downloaded only when something reads it. Such a note is **not downloaded**. Its file is recognised by the file system's own marker for content held by a sync provider, so notes kept in the cloud by other providers that work the same way are treated alike ([D69](../decisions.md#d69-notes-not-downloaded-are-never-read-by-a-scan)).
 
-- The index lists such a note using its filename as the title and asks iCloud to download it (`startDownloadingUbiquitousItem`)
-- Title, tags and dates fill in when the download completes
-- Opening such a note shows a "Downloading…" placeholder in the editor
-- Scanning never blocks waiting for the network
-- Known gap until download state is checked: the CLI reads every note on each command, so an evicted note is downloaded and the command waits for it (see [decisions.md](../decisions.md#d30-note-commands-scan-the-whole-folder))
+Listing:
+
+- Scanning the folder, and re-reading a changed file, never reads a note that is not downloaded, so it never waits for the network
+- Such a note is listed with its filename without extension as its title, no tags, and dates from the file's attributes ([effective values](file-format.md#effective-values) without frontmatter)
+- It keeps the `id` it was listed with before its content was removed, like a note that cannot be read ([file-format.md](file-format.md#identity)). A note that is not downloaded when it is first listed has no known `id` yet, and duplicate IDs among such notes are not detected until they are downloaded
+- If its content is removed or downloaded between the check and the read, the read follows the file as it is then: a note that became not downloaded may wait for its download once
+
+In the app:
+
+- After a scan or a batch of watched changes lists a note as not downloaded, the app asks iCloud to download it (`startDownloadingUbiquitousItem`). A request that fails (a file that iCloud does not manage) is not retried; such a note is downloaded when it is opened
+- When the download completes, the note is read again: title, tags and dates fill in, in the switcher too
+- Opening a note that is not downloaded shows a "Downloading…" placeholder instead of the editor and asks for its download. The note opens by itself once its content has arrived: the app checks after each batch of watched changes, when the panel is shown, and every 2 seconds while the placeholder is shown. When iCloud does not accept the request, the note is read instead, which makes its provider download it, and opens when the read completes
+- The placeholder accepts no typing. Switching to another note, creating one or hiding the panel works as usual; leaving the placeholder writes nothing
+
+In the CLI:
+
+- The CLI never asks for downloads, and commands that scan the folder do not wait for them. `note list` lists such a note as above, `search` matches it by its title (the filename) only, `doctor` reports it in its own category, and a note object marks it with `"downloaded": false` ([cli.md](cli.md#note-object))
+- A command that names such a note reads it, and so waits for its download: `note show`, `note append`, a tag change and the others. Because its `id` is not known to the CLI, it is reachable only by its path ([cli.md](cli.md#note-refs))
 
 ## External change to the open note
 

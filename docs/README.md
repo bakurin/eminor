@@ -12,7 +12,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/control-protocol.md](spec/control-protocol.md) | Unix socket protocol between the CLI (or any client) and the app | Draft v1 |
 | [spec/app.md](spec/app.md) | Mac app behaviour: panel, hotkey, menu bar, switcher, editor, preview, saving | Draft v1; skeleton, editor styling, Preview, switcher, Settings and CLI installation implemented |
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |
-| [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1; folder watching implemented; iCloud conflict versions implemented (two-device verification pending) |
+| [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1; folder watching implemented; iCloud conflict versions implemented (two-device verification pending); notes not downloaded specified, not implemented |
 | [app-checklist.md](app-checklist.md) | Manual checklist that verifies the app's UI | Draft |
 | [releasing.md](releasing.md) | CI, tagging and publishing a release | Current |
 

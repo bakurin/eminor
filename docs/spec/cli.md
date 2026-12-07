@@ -53,11 +53,11 @@ Resolution, in order:
 3. A UUID suffix (≥4 hex characters, dashes ignored, any case): the notes whose `id` ends with it. Several matches → exit 2 `ambiguous`, with the candidates sorted by path (see [Errors](#errors))
 4. No match → exit 2 `not_found`
 
-A note whose `id` is a duplicate of another note's (see [file-format.md](file-format.md#identity)) is reachable only by its path; its `id` and suffixes name the original.
+A note whose `id` is a duplicate of another note's (see [file-format.md](file-format.md#identity)) is reachable only by its path; its `id` and suffixes name the original. So is a note that is not downloaded (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)): the CLI does not read it while scanning, so its `id` is unknown.
 
 ## Data commands
 
-Data commands read the whole notes folder before they run, except `note new`, which reads no other note (see [decisions.md](../decisions.md#d30-note-commands-scan-the-whole-folder)).
+Data commands read the whole notes folder before they run, except `note new`, which reads no other note (see [decisions.md](../decisions.md#d30-note-commands-scan-the-whole-folder)). Reading the folder skips the content of notes that are not downloaded and never waits for a download; a command that names such a note waits for it (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)).
 
 Inputs shared by several commands:
 
@@ -162,7 +162,7 @@ eminor search <word>... [--folder F] [--tag T]... [--limit N]
 - The query is split into words on whitespace. A note matches when it contains every word, in any order, each as a substring of the title or of the body (different words may match in different places). Frontmatter is not searched
 - A word starting with `#` that is a valid tag filters by tag instead, like `--tag` (nested tags included, no accent folding: `#cafe` does not match the tag `café`). Any other word, including `#` alone or `#a.b`, is searched as text. A query of tags only lists every note with those tags
 - Text matching is case- and accent-insensitive: both sides are lowercased and lose the combining accents of their canonical decomposition, so `cafe` matches `Café` in NFC or NFD. There is no compatibility folding: `ﬁ` does not match `fi`, and letters without a decomposition stay distinct (`ø` and `o`, `đ` and `d`, `ß` and `ss`)
-- A note whose content cannot be read (an I/O error, invalid UTF-8) is matched by its title only and does not fail the search
+- A note whose content cannot be read (an I/O error, invalid UTF-8) or is not downloaded is matched by its title only and does not fail the search. A note that is not downloaded is not downloaded for the search
 - Ranking: title matches (every word in the title) first, then effective `updated`, newest first, then path. `--limit` applies after ranking
 - The matching line is the first body line, as written, that contains any of the text words. The title comes from the first non-empty body line (see [Title](file-format.md#title)), so a title match usually shows that line; a note matched by tags only, or by a title that comes from its filename (an empty or unreadable body), has none
 - Text output: a [list line](#output) per note, followed by the matching line, trimmed of surrounding whitespace and indented by four spaces, when there is one. JSON: an array of note objects, each with a `line` field holding the matching line as written, or `null`
@@ -183,6 +183,7 @@ eminor doctor [--fix]
 
 Reports, each note under the first category that applies:
 
+- notes that are not downloaded: their content is not checked, so they appear in no other category
 - notes that cannot be read (an I/O error or content that is not valid UTF-8)
 - empty notes (zero bytes, left by an interrupted create)
 - invalid frontmatter
@@ -191,14 +192,15 @@ Reports, each note under the first category that applies:
 - notes without an `id`
 - leftover temporary files (`.eminor-*.tmp`, outside dot folders), from an interrupted write or a write in progress by another process; one left by an interrupted rename holds a note's text
 
-`--fix` assigns missing and duplicate IDs only. It never touches unreadable or empty notes, invalid frontmatter, conflict notes or temporary files. It assigns an ID to every note without one and to every duplicate, continues after a failure, then checks the folder again; the report describes the folder after the fixes.
+`--fix` assigns missing and duplicate IDs only. It never touches notes that are not downloaded, unreadable or empty notes, invalid frontmatter, conflict notes or temporary files. It assigns an ID to every note without one and to every duplicate, continues after a failure, then checks the folder again; the report describes the folder after the fixes.
 
-Text output: with `--fix`, a `Fixed:` section (`<path>: <new id>` per note) and a `Could not fix:` section (`<path>: <message>` per note) come first. Then one section for each category that has entries, in the order above, headed `Notes that cannot be read:`, `Empty notes:`, `Invalid frontmatter:`, `Conflict notes:`, `Duplicate IDs:`, `Notes without an ID:`, `Leftover temporary files (may be a write in progress):`, with one path per line indented by two spaces. A duplicate group is one line: `<id>: <owner> (kept), <duplicate>, …`. Sections without entries are left out, and sections are separated by a blank line. A report without problems prints `No problems found.`, after the `--fix` sections when there are any.
+Text output: with `--fix`, a `Fixed:` section (`<path>: <new id>` per note) and a `Could not fix:` section (`<path>: <message>` per note) come first. Then one section for each category that has entries, in the order above, headed `Notes not downloaded (not checked):`, `Notes that cannot be read:`, `Empty notes:`, `Invalid frontmatter:`, `Conflict notes:`, `Duplicate IDs:`, `Notes without an ID:`, `Leftover temporary files (may be a write in progress):`, with one path per line indented by two spaces. A duplicate group is one line: `<id>: <owner> (kept), <duplicate>, …`. Sections without entries are left out, and sections are separated by a blank line. A report without problems prints `No problems found.`, after the `--fix` sections when there are any.
 
 JSON output:
 
 ```json
 {
+  "notDownloadedNotes": ["archive/2024.md"],
   "unreadableNotes": ["broken.md"],
   "emptyNotes": [],
   "invalidFrontmatter": [],
@@ -268,10 +270,12 @@ JSON output:
   "title": "Meeting notes",
   "tags": ["work", "meeting"],
   "created": "2026-11-22T14:03:11Z",
-  "updated": "2026-11-22T14:20:45Z"
+  "updated": "2026-11-22T14:20:45Z",
+  "downloaded": true
 }
 ```
 
+- `downloaded` is `false` for a note whose content is held only by a sync provider and was not read: its `title` is the filename, `tags` is empty and `id` is `null` (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded))
 - `id` and `shortId` are `null` for a note without an `id` of its own: one without an `id`, and one whose `id` duplicates another note's (see [file-format.md](file-format.md#identity))
 - `path` is relative to the notes root; `folder` is `""` for the root
 - `tags` are the names as written in the note
