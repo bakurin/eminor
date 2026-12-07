@@ -310,7 +310,11 @@ struct NoteNewCommandTests {
             #expect(object["tags"] as? [String] == ["Work"])
             #expect(object["created"] as? String == Self.nowText)
             #expect(object["updated"] as? String == Self.nowText)
-            #expect(Set(object.keys) == ["id", "shortId", "path", "folder", "title", "tags", "created", "updated"])
+            #expect(
+                Set(object.keys) == [
+                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded",
+                ]
+            )
             expectSameBytes(
                 try readNoteFile("work/plan.md", in: root),
                 Self.expectedFile(id: id, tags: "Work", body: "# Plan\n")

@@ -181,8 +181,8 @@ struct DoctorCommandTests {
             let object = try Self.decodedObject(result)
             #expect(
                 Set(object.keys) == [
-                    "unreadableNotes", "emptyNotes", "invalidFrontmatter", "conflictNotes", "duplicateIDs",
-                    "missingIDs", "temporaryFiles",
+                    "notDownloadedNotes", "unreadableNotes", "emptyNotes", "invalidFrontmatter", "conflictNotes",
+                    "duplicateIDs", "missingIDs", "temporaryFiles",
                 ]
             )
             #expect(try Self.strings(object["unreadableNotes"]) == ["binary.md"])
@@ -207,7 +207,7 @@ struct DoctorCommandTests {
 
             #expect(result.exitCode == 0)
             let object = try Self.decodedObject(result)
-            #expect(object.count == 7)
+            #expect(object.count == 8)
             for (key, value) in object {
                 #expect((value as? [Any])?.isEmpty == true, "\(key)")
             }
@@ -323,7 +323,7 @@ struct DoctorCommandTests {
 
             #expect(result.exitCode == 0)
             let object = try Self.decodedObject(result)
-            #expect(object.count == 9)
+            #expect(object.count == 10)
             let copyID = try await Self.ownedID(of: "acme copy.md", in: root)
             let plainID = try await Self.ownedID(of: "plain.md", in: root)
             let fixed = try #require(object["fixed"] as? [[String: String]])

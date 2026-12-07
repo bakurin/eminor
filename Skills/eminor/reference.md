@@ -108,10 +108,10 @@ Where a command takes `<ref>`, it accepts a full UUID, a UUID suffix of at least
 
 `eminor doctor [--fix]`
 
-- Reports unreadable notes, empty notes, invalid frontmatter, conflict notes, duplicate IDs, notes without an `id` and leftover `.eminor-*.tmp` files
+- Reports notes that are not downloaded (not checked), unreadable notes, empty notes, invalid frontmatter, conflict notes, duplicate IDs, notes without an `id` and leftover `.eminor-*.tmp` files
 - `--fix` assigns missing and duplicate IDs only. Run it only when the user asks
 - Exit code 0 whenever the report was produced; with `--fix`, 1 when a fix failed
-- JSON keys: `unreadableNotes`, `emptyNotes`, `invalidFrontmatter`, `conflictNotes`, `duplicateIDs` (`id`, `owner`, `duplicates`), `missingIDs`, `temporaryFiles`, and with `--fix` also `fixed` and `failed`. Paths are relative to the notes root
+- JSON keys: `notDownloadedNotes`, `unreadableNotes`, `emptyNotes`, `invalidFrontmatter`, `conflictNotes`, `duplicateIDs` (`id`, `owner`, `duplicates`), `missingIDs`, `temporaryFiles`, and with `--fix` also `fixed` and `failed`. Paths are relative to the notes root
 
 ## Configuration commands
 
@@ -187,11 +187,13 @@ Note object:
   "title": "Meeting notes",
   "tags": ["work", "meeting"],
   "created": "2026-11-22T14:03:11Z",
-  "updated": "2026-11-22T14:20:45Z"
+  "updated": "2026-11-22T14:20:45Z",
+  "downloaded": true
 }
 ```
 
 - `id` and `shortId` are `null` for a note without an `id` of its own, including one whose `id` duplicates another note's
+- `downloaded` is `false` for a note whose content is held only by a sync provider and was not read: its `title` is the filename, `tags` is empty and `id` is `null`. Reading it with `note cat <path>` waits for its download
 - `path` is relative to the notes root; `folder` is `""` for the root
 - Dates are UTC ISO 8601 with a `Z` suffix
 

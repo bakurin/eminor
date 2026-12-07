@@ -37,6 +37,7 @@ struct CLITestHarness {
     var standardInput = Data()
     var timeZone = TimeZone.gmt
     var fileAccess: any FileAccessCoordinating = PassThroughFileAccess()
+    var contentAvailability: any FileContentAvailability = LocalFileContent()
     var controlTimeouts = ControlTimeouts(reply: .seconds(10), ping: .seconds(1))
     // Runs in place of starting the app, so a test can bring a server up
     var launchHook: @Sendable () async throws -> Void = {}
@@ -80,6 +81,7 @@ struct CLITestHarness {
             timeZone: timeZone,
             makeRandom: { SeededGenerator(seed: 1) },
             fileAccess: fileAccess,
+            contentAvailability: contentAvailability,
             terminalColumns: 80,
             launchApp: {
                 counter.increment()

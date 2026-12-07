@@ -53,7 +53,7 @@ Resolution, in order:
 3. A UUID suffix (≥4 hex characters, dashes ignored, any case): the notes whose `id` ends with it. Several matches → exit 2 `ambiguous`, with the candidates sorted by path (see [Errors](#errors))
 4. No match → exit 2 `not_found`
 
-A note whose `id` is a duplicate of another note's (see [file-format.md](file-format.md#identity)) is reachable only by its path; its `id` and suffixes name the original. So is a note that is not downloaded (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)): the CLI does not read it while scanning, so its `id` is unknown.
+A note whose `id` is a duplicate of another note's (see [file-format.md](file-format.md#identity)) is reachable only by its path; its `id` and suffixes name the original. So is a note that is not downloaded (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)): the CLI does not read it while scanning, so its `id` is unknown to the CLI, which scans afresh on each run.
 
 ## Data commands
 
@@ -162,7 +162,7 @@ eminor search <word>... [--folder F] [--tag T]... [--limit N]
 - The query is split into words on whitespace. A note matches when it contains every word, in any order, each as a substring of the title or of the body (different words may match in different places). Frontmatter is not searched
 - A word starting with `#` that is a valid tag filters by tag instead, like `--tag` (nested tags included, no accent folding: `#cafe` does not match the tag `café`). Any other word, including `#` alone or `#a.b`, is searched as text. A query of tags only lists every note with those tags
 - Text matching is case- and accent-insensitive: both sides are lowercased and lose the combining accents of their canonical decomposition, so `cafe` matches `Café` in NFC or NFD. There is no compatibility folding: `ﬁ` does not match `fi`, and letters without a decomposition stay distinct (`ø` and `o`, `đ` and `d`, `ß` and `ss`)
-- A note whose content cannot be read (an I/O error, invalid UTF-8) or is not downloaded is matched by its title only and does not fail the search. A note that is not downloaded is not downloaded for the search
+- A note whose content cannot be read (an I/O error, invalid UTF-8) or is not downloaded is matched by its title only and does not fail the search. Search never downloads it
 - Ranking: title matches (every word in the title) first, then effective `updated`, newest first, then path. `--limit` applies after ranking
 - The matching line is the first body line, as written, that contains any of the text words. The title comes from the first non-empty body line (see [Title](file-format.md#title)), so a title match usually shows that line; a note matched by tags only, or by a title that comes from its filename (an empty or unreadable body), has none
 - Text output: a [list line](#output) per note, followed by the matching line, trimmed of surrounding whitespace and indented by four spaces, when there is one. JSON: an array of note objects, each with a `line` field holding the matching line as written, or `null`
@@ -275,7 +275,7 @@ JSON output:
 }
 ```
 
-- `downloaded` is `false` for a note whose content is held only by a sync provider and was not read: its `title` is the filename, `tags` is empty and `id` is `null` (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded))
+- `downloaded` is `false` for a note whose content is held only by a sync provider and was not read: its `title` is the filename and `tags` is empty. Its `id` is `null` unless the same process indexed the note before its content was removed, which the CLI, scanning afresh on each run, never does (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded))
 - `id` and `shortId` are `null` for a note without an `id` of its own: one without an `id`, and one whose `id` duplicates another note's (see [file-format.md](file-format.md#identity))
 - `path` is relative to the notes root; `folder` is `""` for the root
 - `tags` are the names as written in the note

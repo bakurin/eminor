@@ -10,6 +10,7 @@ struct NoteJSON: Equatable {
     let tags: [Tag]
     let created: Date
     let updated: Date
+    let isDownloaded: Bool
 
     init(summary: NoteSummary) {
         id = summary.id
@@ -18,13 +19,16 @@ struct NoteJSON: Equatable {
         tags = summary.tags
         created = summary.created
         updated = summary.updated
+        isDownloaded = summary.isDownloaded
     }
 
     // The index's view of the note at `path`, which alone knows its effective dates and whether it owns its id. The
     // command's work is done by now, so the error says so rather than inviting a retry
     static func describing(_ path: NotePath, in store: FolderStore) async throws(CLIError) -> NoteJSON {
-        if await store.summary(at: path) == nil {
-            // A note found on disk after the scan is indexed now; when that fails, the summary stays missing
+        let indexed = await store.summary(at: path)
+        if indexed?.isDownloaded != true {
+            // A note found on disk after the scan is indexed now; when that fails, the summary stays missing. A note
+            // the scan skipped as not downloaded is read again, since a command that named it waited for its content
             try? await store.refresh(path)
         }
         guard let summary = await store.summary(at: path) else {
@@ -47,6 +51,7 @@ struct NoteJSON: Equatable {
             "tags": .array(tags.map { .string($0.name) }),
             "created": .string(Timestamp.format(created)),
             "updated": .string(Timestamp.format(updated)),
+            "downloaded": .bool(isDownloaded),
         ]
     }
 

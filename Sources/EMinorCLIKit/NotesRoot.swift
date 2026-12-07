@@ -66,6 +66,7 @@ struct NotesRoot: Sendable {
         return FolderStore(
             root: url,
             fileAccess: context.fileAccess,
+            contentAvailability: context.contentAvailability,
             now: context.now,
             timeZone: { timeZone },
             random: context.makeRandom()

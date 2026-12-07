@@ -517,7 +517,7 @@ struct SearchCommandTests {
             #expect(notes[1]["line"] as? String == "  budget review  ")
             #expect(
                 Set(notes[1].keys) == [
-                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "line",
+                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded", "line",
                 ]
             )
         }

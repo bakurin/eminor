@@ -13,6 +13,7 @@ E Minor keeps notes as `.md` files in one folder. Every change goes through the 
 - Always pass `--json` to data commands and parse the output with `jq`. Text output may change
 - Never create, edit, move or delete `.md` files in the notes folder directly, with shell commands or file-editing tools. Never touch `.trash/` or `.eminor-*.tmp` files
 - Refer to a note by its full `id` taken from earlier output, never by a guessed path. A note whose `id` is `null` is reachable only by its `path`
+- A note with `"downloaded": false` is not on this Mac yet: its title is the filename and its `id` is `null` in practice, so address it by `path`. Reading it with `note cat` waits for its download
 - On an `ambiguous` error, show the user the candidates and ask which one they mean
 - Ask the user before `note rm`, `note write` and `note mv`. Run `doctor --fix` only when the user asks for it
 - A note whose frontmatter has a `conflict-of` key is a conflict note (it is listed by `doctor` under `conflictNotes`). Report it to the user. Never merge it or delete it

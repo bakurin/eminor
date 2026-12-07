@@ -6,9 +6,9 @@ struct DoctorCommand: NotesCommand {
         commandName: "doctor",
         abstract: "Check the notes folder for problems.",
         discussion: """
-            Lists notes that cannot be read, empty notes, invalid frontmatter, conflict notes, duplicate IDs, \
-            notes without an ID and leftover temporary files. Nothing is changed without --fix, and --fix \
-            changes nothing but IDs.
+            Lists notes that are not downloaded (their content is not checked), notes that cannot be read, empty \
+            notes, invalid frontmatter, conflict notes, duplicate IDs, notes without an ID and leftover temporary \
+            files. Nothing is changed without --fix, and --fix changes nothing but IDs.
             """
     )
 
@@ -72,6 +72,7 @@ struct DoctorCommand: NotesCommand {
         let sections: [(heading: String, lines: [String])] = [
             ("Fixed", (fixResults?.fixes ?? []).map { "\($0.path): \($0.id)" }),
             ("Could not fix", (fixResults?.failures ?? []).map { "\($0.path): \($0.error.message)" }),
+            ("Notes not downloaded (not checked)", report.notDownloadedNotes.map(\.description)),
             ("Notes that cannot be read", report.unreadableNotes.map(\.description)),
             ("Empty notes", report.emptyNotes.map(\.description)),
             ("Invalid frontmatter", report.invalidFrontmatter.map(\.description)),
@@ -103,6 +104,7 @@ struct DoctorCommand: NotesCommand {
             .array(list.map { .string($0.description) })
         }
         var object: [String: JSONValue] = [
+            "notDownloadedNotes": paths(report.notDownloadedNotes),
             "unreadableNotes": paths(report.unreadableNotes),
             "emptyNotes": paths(report.emptyNotes),
             "invalidFrontmatter": paths(report.invalidFrontmatter),

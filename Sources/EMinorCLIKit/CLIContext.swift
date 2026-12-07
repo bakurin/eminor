@@ -18,6 +18,7 @@ public struct CLIContext: Sendable {
     public var timeZone: TimeZone
     public var makeRandom: @Sendable () -> any RandomNumberGenerator & Sendable
     public var fileAccess: any FileAccessCoordinating
+    public var contentAvailability: any FileContentAvailability
     // Width for help and usage text; `nil` lets ArgumentParser use the terminal's
     public var terminalColumns: Int?
     // Starts the installed app when the control socket has no listener
@@ -38,6 +39,7 @@ public struct CLIContext: Sendable {
         timeZone: TimeZone,
         makeRandom: @escaping @Sendable () -> any RandomNumberGenerator & Sendable,
         fileAccess: any FileAccessCoordinating,
+        contentAvailability: any FileContentAvailability,
         terminalColumns: Int?,
         launchApp: @escaping @Sendable () async throws -> Void,
         pauseBeforeRetry: @escaping @Sendable () async -> Void,
@@ -53,6 +55,7 @@ public struct CLIContext: Sendable {
         self.timeZone = timeZone
         self.makeRandom = makeRandom
         self.fileAccess = fileAccess
+        self.contentAvailability = contentAvailability
         self.terminalColumns = terminalColumns
         self.launchApp = launchApp
         self.pauseBeforeRetry = pauseBeforeRetry
@@ -65,8 +68,10 @@ public struct CLIContext: Sendable {
         let fileManager = FileManager.default
         #if os(macOS) || os(iOS)
             let fileAccess: any FileAccessCoordinating = CoordinatedFileAccess()
+            let contentAvailability: any FileContentAvailability = DatalessContentAvailability()
         #else
             let fileAccess: any FileAccessCoordinating = PassThroughFileAccess()
+            let contentAvailability: any FileContentAvailability = LocalFileContent()
         #endif
         return CLIContext(
             homeDirectory: fileManager.homeDirectoryForCurrentUser,
@@ -86,6 +91,7 @@ public struct CLIContext: Sendable {
             timeZone: TimeZone.current,
             makeRandom: { SystemRandomNumberGenerator() },
             fileAccess: fileAccess,
+            contentAvailability: contentAvailability,
             terminalColumns: nil,
             launchApp: {
                 try await AppLauncher.launch(AppLauncher.launchTarget(executableURL: Bundle.main.executableURL))

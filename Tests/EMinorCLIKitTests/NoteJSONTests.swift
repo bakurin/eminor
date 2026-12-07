@@ -37,6 +37,7 @@ struct NoteJSONTests {
                     "tags": .array([.string("Work"), .string("meeting/weekly")]),
                     "created": .string("2026-11-22T14:03:11Z"),
                     "updated": .string("2026-11-22T14:20:45Z"),
+                    "downloaded": .bool(true),
                 ]
             )
         }
@@ -57,6 +58,7 @@ struct NoteJSONTests {
                     "tags": .array([]),
                     "created": .string("2000-01-01T00:00:00Z"),
                     "updated": .string("2000-01-01T00:00:00Z"),
+                    "downloaded": .bool(true),
                 ]
             )
         }
