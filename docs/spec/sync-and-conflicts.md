@@ -19,7 +19,7 @@ Status: **Draft**. How E Minor behaves when files change underneath it. E Minor 
 - The CLI does not watch; it reads the current state on every command
 - A notes folder on a network volume (SMB, NFS) is not watched, because FSEvents does not see other machines' writes there. The same holds when the watcher cannot start. For such a folder the switcher rescans the folder each time it opens (D44)
 - Events are batched. Changes to files that are not notes (temporary files, dot-prefixed names, `.trash`) are ignored. A folder created, renamed or removed, a burst of more than 100 changed notes, or lost events make the app rescan the folder once; otherwise it re-reads only the changed files, applying created ones before removed ones so a rename keeps its `id`
-- A change that only touches a note's metadata (extended attributes, Finder info, owner) does not re-read the note. iCloud reports a newly arrived conflict version this way, so the app looks up the note's conflict versions (see [iCloud conflict versions](#icloud-conflict-versions))
+- A change that only touches a note's metadata (extended attributes, Finder info, owner) does not re-read the note, unless the note is listed as not downloaded: a completed download may be reported this way. iCloud reports a newly arrived conflict version this way, so the app looks up the note's conflict versions (see [iCloud conflict versions](#icloud-conflict-versions))
 - The app's own saves also produce events; they find the disk equal to what was saved and change nothing
 - When the notes folder itself disappears or becomes unreadable, the index and the open note stay as they are (the note is not reported as deleted); the folder is scanned again when it reappears
 
@@ -36,15 +36,17 @@ Listing:
 
 In the app:
 
-- After a scan or a batch of watched changes lists a note as not downloaded, the app asks iCloud to download it (`startDownloadingUbiquitousItem`). A request that fails (a file that iCloud does not manage) is not retried; such a note is downloaded when it is opened
+- After a scan or a batch of watched changes lists a note as not downloaded, the app asks iCloud to download it (`startDownloadingUbiquitousItem`), at most once per note while the app runs. A note whose download is removed again (Finder's "Remove Download", low disk space) stays in the cloud until it is opened or the app is launched again. A request that fails (a file that iCloud does not manage) is not retried; such a note is downloaded when it is opened
 - When the download completes, the note is read again: title, tags and dates fill in, in the switcher too
-- Opening a note that is not downloaded shows a "Downloading…" placeholder instead of the editor and asks for its download. The note opens by itself once its content has arrived: the app checks after each batch of watched changes, when the panel is shown, and every 2 seconds while the placeholder is shown. When iCloud does not accept the request, the note is read instead, which makes its provider download it, and opens when the read completes
+- Opening a note that is not downloaded shows a "Downloading…" placeholder instead of the editor and asks for its download. The note opens by itself once its content has arrived: the app checks after each batch of watched changes, including changes to metadata only, when the panel is shown, and every 2 seconds while the placeholder is shown. When iCloud does not accept the request, the note is read instead, which makes its provider download it, and opens when the read completes
 - The placeholder accepts no typing. Switching to another note, creating one or hiding the panel works as usual; leaving the placeholder writes nothing
+- Changing the tags of such a note in the switcher fails with a message that it is still downloading; nothing is written
+- When the content of the open note is removed while it is shown, the editor keeps its text; the note is compared with the disk again once its content is back
 
 In the CLI:
 
 - The CLI never asks for downloads, and commands that scan the folder do not wait for them. `note list` lists such a note as above, `search` matches it by its title (the filename) only, `doctor` reports it in its own category, and a note object marks it with `"downloaded": false` ([cli.md](cli.md#note-object))
-- A command that names such a note reads it, and so waits for its download: `note show`, `note append`, a tag change and the others. Because its `id` is not known to the CLI, it is reachable only by its path ([cli.md](cli.md#note-refs))
+- A command that names such a note reads it, and so waits for its download: `note cat`, `note append`, `note tag` and the others. Because its `id` is not known to the CLI, it is reachable only by its path ([cli.md](cli.md#note-refs))
 
 ## External change to the open note
 

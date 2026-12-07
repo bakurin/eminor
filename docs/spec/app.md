@@ -136,6 +136,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   - While the field is open the hint bar lists "Save ↵" and "Cancel esc" instead
   - `↵` saves, `Esc` cancels a field that has not been committed. Any invalid word is named under the field and nothing is saved
   - A failed save of the open note's tags leaves them unchanged
+  - A note that is not downloaded keeps its tags and the field says it is still downloading
   - While the field is open, `↑`/`↓`, `↵` (open), `⌘↵` and `⌃X` do nothing
 - The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note and the empty note shown after `⌃X` trashed the open note keep it open
 
