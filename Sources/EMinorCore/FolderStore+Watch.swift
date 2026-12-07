@@ -3,8 +3,9 @@ import Foundation
 extension FolderStore {
     /// Brings the index up to date with a change reported by a folder watcher.
     ///
-    /// `.everything` runs ``scan()``. `.notes` re-reads the listed paths, but not the metadata-only ones, with
-    /// ``refresh(_:)``: paths with a file on disk first, then the ones that are gone, so a rename reported as both
+    /// `.everything` runs ``scan()``. `.notes` re-reads the listed paths with ``refresh(_:)``, and the metadata-only
+    /// ones only when their indexed summary is not downloaded, since a completed download may arrive as a metadata
+    /// change: paths with a file on disk first, then the ones that are gone, so a rename reported as both
     /// paths keeps the note's `id` whatever the order of the report. When a refresh fails, one full scan replaces the
     /// remaining refreshes.
     ///
@@ -15,10 +16,11 @@ extension FolderStore {
         switch change {
         case .everything:
             try await scan()
-        case .notes(let paths, _):
+        case .notes(let paths, let metadataOnly):
             try operations.checkRoot()
+            let pendingDownloads = metadataOnly.filter { index.summary(at: $0)?.isDownloaded == false }
             do throws(StoreError) {
-                try refreshPresentFirst(paths)
+                try refreshPresentFirst(paths.union(pendingDownloads))
             } catch {
                 try await scan()
             }

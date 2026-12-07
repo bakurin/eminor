@@ -431,6 +431,7 @@ final class AppController {
                 root: $0,
                 fileAccess: CoordinatedFileAccess(),
                 conflictVersions: ICloudConflictVersions(),
+                contentAvailability: DatalessContentAvailability(),
                 now: { Date.now },
                 timeZone: { TimeZone.current },
                 random: SystemRandomNumberGenerator()

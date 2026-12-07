@@ -18,6 +18,8 @@
             case note(text: String, isDirty: Bool)
             case tooLarge(NotePath)
             case unreadable(NotePath)
+            /// The note's content is not on this device yet; it opens by itself once it has arrived.
+            case downloading(NotePath)
         }
 
         /// What the panel's title bar names.
@@ -82,6 +84,7 @@
 
         private static let autosaveDelay = Duration.milliseconds(500)
         private static let maximumRaceRetries = 3
+        private static let downloadCheckInterval = Duration.seconds(2)
 
         public private(set) var content = Content.loading
         public private(set) var reloadRevision = 0
@@ -126,6 +129,13 @@
         // Notes with versions that are not local yet or could not be written; looked up again on the next batch
         @ObservationIgnored var pendingConflictVersionPaths: Set<NotePath> = []
         @ObservationIgnored var conflictSweep: Task<Void, Never>?
+        // Notes asked to download since the folder was set; a note is asked for once per folder
+        @ObservationIgnored var requestedDownloads: Set<NotePath> = []
+        @ObservationIgnored var downloadRequests: Task<Void, Never>?
+        // Downloads of opened notes that are still being requested or read; dropped when the folder changes
+        @ObservationIgnored var openedNoteDownloads: [NotePath: Task<Void, Never>] = [:]
+        @ObservationIgnored private var downloadTick: AutosaveScheduler.Pending?
+        @ObservationIgnored private var downloadTickGeneration = 0
         @ObservationIgnored private var folderKey: String?
         private var note: OpenNote?
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
@@ -150,7 +160,7 @@
             switch content {
             case .loading, .noFolder:
                 return .empty
-            case .tooLarge(let path), .unreadable(let path):
+            case .tooLarge(let path), .unreadable(let path), .downloading(let path):
                 return .text(path.filenameStem)
             case .note(let text, _):
                 if let title = NoteDocument.title(ofBody: text) {
@@ -293,6 +303,7 @@
                 if didScan, self.store === store {
                     self.indexRevision += 1
                     self.startConflictSweep(in: store)
+                    self.requestDownloadsOfListedNotes(in: store)
                 }
                 if self.rescan?.store === store {
                     self.rescan = nil
@@ -405,13 +416,23 @@
             await conflictSweep?.value
         }
 
-        // Resolves when the operation chain is empty and every autosave whose deadline has passed has run
+        // Resolves when the latest download requests for listed notes have been made
+        func waitUntilDownloadRequestsSettled() async {
+            await downloadRequests?.value
+        }
+
+        // Resolves when the operation chain is empty and every autosave and download check whose deadline has passed
+        // has run
         func waitUntilIdle() async {
             while true {
                 let version = chainVersion
                 await chainTail?.value
                 if let pending = pendingAutosave, pending.hasDeadlinePassed() {
                     await pending.task.value
+                    continue
+                }
+                if let tick = downloadTick, tick.hasDeadlinePassed() {
+                    await tick.task.value
                     continue
                 }
                 if version == chainVersion {
@@ -467,6 +488,35 @@
             enqueue { _ = await self.saveStep(creating: false) }
         }
 
+        // MARK: Download check
+
+        private func scheduleDownloadTick() {
+            cancelDownloadTick()
+            let generation = downloadTickGeneration
+            downloadTick = scheduler.schedule(Self.downloadCheckInterval) { [weak self] in
+                self?.downloadTickDidFire(generation: generation)
+            }
+        }
+
+        private func cancelDownloadTick() {
+            downloadTick?.task.cancel()
+            downloadTick = nil
+            downloadTickGeneration += 1
+        }
+
+        private func downloadTickDidFire(generation: Int) {
+            guard generation == downloadTickGeneration else {
+                return
+            }
+            downloadTick = nil
+            enqueue {
+                await self.checkStep()
+                if case .downloading = self.content, self.downloadTick == nil {
+                    self.scheduleDownloadTick()
+                }
+            }
+        }
+
         // MARK: Steps
 
         private func setNotesFolderStep(
@@ -492,6 +542,8 @@
                 endStream(changes)
                 store = nil
                 folderKey = nil
+                requestedDownloads = []
+                cancelOpenedNoteDownloads()
                 display(.placeholder(.noFolder))
                 return .switched
             }
@@ -508,10 +560,13 @@
             }
             store = newStore
             folderKey = newKey
+            requestedDownloads = []
+            cancelOpenedNoteDownloads()
             rememberedValue = nil
             indexRevision += 1
             startWatching(changes, store: newStore)
             startConflictSweep(in: newStore)
+            requestDownloadsOfListedNotes(in: newStore)
             display(await lastTarget(in: newStore))
             return .switched
         }
@@ -574,7 +629,11 @@
                 changedPaths = paths
                 metadataOnlyPaths = metadataOnly
             }
-            let isMetadataOnly = changedPaths.isEmpty && change != .everything
+            var isMetadataOnly = changedPaths.isEmpty && change != .everything
+            // A completed download may be reported as a change of metadata only
+            if isMetadataOnly, await hasNotDownloadedNote(among: metadataOnlyPaths, in: watchedStore) {
+                isMetadataOnly = false
+            }
             var check: Task<Void, Never>?
             if !isMetadataOnly {
                 do {
@@ -599,6 +658,9 @@
                 if change == .everything {
                     startConflictSweep(in: watchedStore)
                 }
+                requestDownloadsOfListedNotes(in: watchedStore)
+            } else if case .downloading = content {
+                check = enqueue { await self.checkStep() }
             }
             var written: [NotePath: [NotePath]] = [:]
             if change != .everything {
@@ -618,6 +680,15 @@
             if !written.isEmpty {
                 await enqueue { await self.showConflictBanner(for: written, in: watchedStore) }.value
             }
+        }
+
+        private func hasNotDownloadedNote(among paths: Set<NotePath>, in watchedStore: FolderStore) async -> Bool {
+            for path in paths {
+                if await watchedStore.summary(at: path)?.isDownloaded == false {
+                    return true
+                }
+            }
+            return false
         }
 
         private func openStep(
@@ -797,7 +868,7 @@
             let loaded: LoadedNote
             do throws(StoreError) {
                 // No size limit: a tag edit does not need the editor's
-                loaded = try await store.load(path)
+                loaded = try await store.load(path, waitingForDownload: false)
             } catch {
                 return .failure(Self.tagEditError(for: error))
             }
@@ -845,6 +916,8 @@
                 .unreadable
             case .frontmatterInvalid:
                 .frontmatterInvalid
+            case .notDownloaded:
+                .notDownloaded
             default:
                 .couldNotSave
             }
@@ -1166,7 +1239,13 @@
                 return
             }
             do throws(StoreError) {
-                guard let changed = try await store.changedVersion(of: loaded, maximumSize: maximumNoteSize) else {
+                guard
+                    let changed = try await store.changedVersion(
+                        of: loaded,
+                        maximumSize: maximumNoteSize,
+                        waitingForDownload: false
+                    )
+                else {
                     return
                 }
                 guard let latest = note, !latest.isDirty, latest.loaded?.path == loaded.path else {
@@ -1188,6 +1267,8 @@
                         display(.placeholder(.unreadable(loaded.path)))
                     }
                 default:
+                    // A note that is not downloaded keeps the editor's text; the next check compares it with the file
+                    // once the content is back
                     break
                 }
             }
@@ -1205,11 +1286,15 @@
             switch shown {
             case .tooLarge(let placeholderPath), .unreadable(let placeholderPath):
                 path = placeholderPath
+            case .downloading(let downloadingPath):
+                await openDownloadedNote(downloadingPath, shown: shown, in: store)
+                return
             default:
                 return
             }
-            // A file that still does not read cleanly keeps its placeholder
-            guard let recovered = try? await store.load(path, maximumSize: maximumNoteSize), self.store === store,
+            // A file that still does not read cleanly, or is not downloaded, keeps its placeholder
+            guard let recovered = try? await store.load(path, maximumSize: maximumNoteSize, waitingForDownload: false),
+                self.store === store,
                 note == nil, content == shown
             else {
                 return
@@ -1217,12 +1302,37 @@
             displayClean(recovered, isCreatedInSession: false)
         }
 
+        // The placeholder of a note that is downloading gives way as soon as the content is on the device
+        private func openDownloadedNote(_ path: NotePath, shown: Content, in store: FolderStore) async {
+            guard store.isContentLocal(of: path) else {
+                return
+            }
+            // The switcher lists the note by filename until its entry is read again, and a watcher event may not come
+            // when the download completes; a failed refresh leaves the entry for the next scan
+            if (try? await store.refresh(path)) != nil {
+                indexRevision += 1
+            }
+            guard case .success(let target) = await loadTarget(path, in: store, requestsDownload: false),
+                self.store === store, note == nil, content == shown
+            else {
+                return
+            }
+            if case .placeholder(.downloading) = target {
+                return
+            }
+            display(target)
+        }
+
         // A file that vanishes and comes back (an editor saving by delete and create, a sync tool) must not leave a clean
         // note flagged as deleted; a note with unsaved edits keeps its banner so the user decides
         private func restoreReappearedNote(_ loaded: LoadedNote, in store: FolderStore) async {
             // A file that is still missing keeps the deleted banner
             guard note?.isDirty == false,
-                let reappeared = try? await store.load(loaded.path, maximumSize: maximumNoteSize),
+                let reappeared = try? await store.load(
+                    loaded.path,
+                    maximumSize: maximumNoteSize,
+                    waitingForDownload: false
+                ),
                 self.store === store, let latest = note, latest.isDeletedElsewhere, !latest.isDirty,
                 latest.loaded?.path == loaded.path
             else {
@@ -1247,7 +1357,7 @@
                 movedPath = await store.path(for: id)
             }
             guard let path = movedPath, path != loaded.path,
-                let moved = try? await store.load(path, maximumSize: maximumNoteSize),
+                let moved = try? await store.load(path, maximumSize: maximumNoteSize, waitingForDownload: false),
                 var latest = note, latest.loaded?.path == loaded.path
             else {
                 return false
@@ -1290,9 +1400,14 @@
 
         // MARK: Loading and display
 
-        private func loadTarget(_ path: NotePath, in store: FolderStore) async -> Result<Target, StoreError> {
+        private func loadTarget(
+            _ path: NotePath,
+            in store: FolderStore,
+            // Asks the provider to download a note that is not local; the load itself never waits for the download
+            requestsDownload: Bool = true
+        ) async -> Result<Target, StoreError> {
             do throws(StoreError) {
-                let loaded = try await store.load(path, maximumSize: maximumNoteSize)
+                let loaded = try await store.load(path, maximumSize: maximumNoteSize, waitingForDownload: false)
                 return .success(.note(OpenNote(loaded: loaded, isCreatedInSession: false, text: loaded.document.body)))
             } catch {
                 switch error {
@@ -1300,6 +1415,11 @@
                     return .success(.placeholder(.tooLarge(path)))
                 case .invalidEncoding:
                     return .success(.placeholder(.unreadable(path)))
+                case .notDownloaded:
+                    if requestsDownload {
+                        requestDownloadOfOpenedNote(path, in: store)
+                    }
+                    return .success(.placeholder(.downloading(path)))
                 default:
                     return .failure(error)
                 }
@@ -1359,6 +1479,10 @@
                 resolvedMode = .edit
             }
             mode = resolvedMode
+            cancelDownloadTick()
+            if case .downloading = content {
+                scheduleDownloadTick()
+            }
             reloadRevision += 1
             onReload?(
                 NoteReload(

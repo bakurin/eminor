@@ -1,3 +1,4 @@
+import EMinorCore
 import Foundation
 import Testing
 
@@ -110,4 +111,15 @@ public func readNoteFile(
 
 public func noteFileExists(_ relativePath: String, in root: URL) -> Bool {
     FileManager.default.fileExists(atPath: root.appending(path: relativePath).path(percentEncoded: false))
+}
+
+extension FolderStore {
+    // Test notes are always on the local disk, so tests read them without the download flag
+    public func load(_ path: NotePath) throws(StoreError) -> LoadedNote {
+        try load(path, waitingForDownload: true)
+    }
+
+    public func changedVersion(of note: LoadedNote) throws(StoreError) -> LoadedNote? {
+        try changedVersion(of: note, waitingForDownload: true)
+    }
 }

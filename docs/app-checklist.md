@@ -88,6 +88,15 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] renaming the notes folder in Finder and back recovers the index without a restart
 - [ ] Note Info for the open note updates when another editor changes the file
 
+## Notes not downloaded (iCloud, "Optimize Mac Storage")
+
+- [ ] opening a cloud-only note (Finder "Remove Download") shows "Downloading…" in the panel and the note opens by itself once it has arrived; VoiceOver reads the placeholder; the title bar shows the filename
+- [ ] the switcher lists a cloud-only note by its filename and fills in its title and tags after the download; opening the switcher never waits for the network
+- [ ] "Remove Download" on a note while the app runs is not downloaded again by the app, except when that note is opened
+- [ ] `Esc` or switching to another note while "Downloading…" is shown leaves the note untouched and cancels the wait; the note does not open later on its own
+- [ ] the tag field on a cloud-only note shows "The note is still downloading. Try again once it has arrived." and changes nothing
+- [ ] `eminor note open` on a cloud-only note shows the panel with "Downloading…" and the command succeeds at once
+
 ## Hotkey
 
 - [ ] the hotkey toggles the panel in three cases: hidden shows it, visible but not key focuses it, key hides it

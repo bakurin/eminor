@@ -43,6 +43,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Writes are atomic: partially written content never appears under a note's name. Temporary files go outside the notes root where the platform allows; when they must be inside it, they are named `.eminor-<random>.tmp` so scanners skip them (see `docs/decisions.md` D27)
 - Identity is the frontmatter `id` (UUIDv7); refs match its suffix, never its prefix
 - Unknown frontmatter keys are preserved byte for byte
+- A scan, refresh or search never reads a note whose content is not on the device (`FileContentAvailability`, D69). Only a caller that names the note passes `waitingForDownload: true` to `FolderStore.load` / `changedVersion`. `LocalFileContent` is the default in `EMinorCore`; `DatalessContentAvailability` lives in `EMinorCoreApple`
 
 ## Constraints and limitations
 
@@ -153,7 +154,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Test files mirror source files: `NotePath.swift` → `NotePathTests.swift`. A large type's tests may be split by area as `<Type><Area>Tests.swift` (`FolderStoreSaveTests.swift`). Test names describe behaviour
 - Time-dependent code takes an injected clock/`now` provider; tests never sleep
 - Randomness comes from the seeded `SeededGenerator`
-- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`, `ManualClock`, `FakeConflictVersions`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
+- Helpers that need only public API (`expectSameBytes`, `SeededGenerator`, `withTemporaryRoot`, `isTemporaryVolumeCaseSensitive`, `writeNoteFile`, `readNoteFile`, `noteFileExists`, `ManualClock`, `FakeConflictVersions`, `FakeContentAvailability`, `GatedFileAccess`) live in the non-product target `EMinorTestSupport` (`Sources/EMinorTestSupport/TestSupport.swift`), shared by every test target. Helpers that rely on a module's internals (`RecordingFileAccess`, `makeStore`) stay in that module's test target, in its `TestSupport.swift`
 - Time zones in tests use `TimeZone(secondsFromGMT:)`, never identifiers (Linux may lack tzdata)
 - Core tests use `@testable import EMinorCore`, so they run in debug only; `swift test -c release` is not supported
 - Dependencies are faked with hand-written types conforming to protocols; no mocking libraries

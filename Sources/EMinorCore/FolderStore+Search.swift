@@ -6,8 +6,8 @@ extension FolderStore {
     /// Each word may occur in the note's title or in its body, in any order, ignoring case and accents; frontmatter is
     /// not searched. A query without text words matches every covered note without reading it. A note that is gone
     /// since the last scan, is no longer a regular file or lies in a folder that became a symbolic link is left out;
-    /// a note that cannot be read or is not valid UTF-8 is matched on its title only. Works on the index, so call
-    /// ``scan()`` first.
+    /// a note that cannot be read, is not downloaded or is not valid UTF-8 is matched on its title only. Works on
+    /// the index, so call ``scan()`` first.
     ///
     /// - Returns: Notes whose title contains every word first, then newest effective `updated` first, then by path.
     /// - Throws: `StoreError` as ``summaries(matching:)`` for the filter's folder; `CancellationError` when the task
@@ -65,7 +65,14 @@ extension FolderStore {
     private func searchedBody(at path: NotePath) -> SearchedBody {
         do throws(StoreError) {
             try operations.checkFolder(path.folderComponents)
-            guard try isNoteFile(path), let data = try operations.read(path) else {
+            guard try isNoteFile(path) else {
+                return .missing
+            }
+            // The index may predate an eviction, so the file is checked now instead of trusting the summary
+            guard contentAvailability.isContentLocal(at: operations.url(for: path)) else {
+                return .unreadable
+            }
+            guard let data = try operations.read(path) else {
                 return .missing
             }
             guard let text = String(validating: data, as: UTF8.self) else {

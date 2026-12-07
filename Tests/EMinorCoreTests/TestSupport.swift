@@ -82,6 +82,7 @@ func makeStore(
     root: URL,
     fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
     conflictVersions: some ConflictVersionSource = NoConflictVersions(),
+    contentAvailability: some FileContentAvailability = LocalFileContent(),
     now: @escaping @Sendable () -> Date = { fixedStoreNow },
     timeZone: @escaping @Sendable () -> TimeZone = { TimeZone(secondsFromGMT: 3600) ?? .gmt },
     seed: UInt64 = 1
@@ -90,6 +91,7 @@ func makeStore(
         root: root,
         fileAccess: fileAccess,
         conflictVersions: conflictVersions,
+        contentAvailability: contentAvailability,
         now: now,
         timeZone: timeZone,
         random: SeededGenerator(seed: seed)

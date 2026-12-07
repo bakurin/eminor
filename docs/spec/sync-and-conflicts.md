@@ -36,12 +36,12 @@ Listing:
 
 In the app:
 
-- After a scan or a batch of watched changes lists a note as not downloaded, the app asks iCloud to download it (`startDownloadingUbiquitousItem`), at most once per note while the app runs. A note whose download is removed again (Finder's "Remove Download", low disk space) stays in the cloud until it is opened or the app is launched again. A request that fails (a file that iCloud does not manage) is not retried; such a note is downloaded when it is opened
+- After a scan or a batch of watched changes lists a note as not downloaded, the app asks iCloud to download it (`startDownloadingUbiquitousItem`), once per note for each notes folder the app sets, so at most once per launch unless the folder is changed (changing it forgets the requests). A note whose download is removed again (Finder's "Remove Download", low disk space) stays in the cloud until it is opened, the app is launched again or the notes folder is changed. A request that fails (a file that iCloud does not manage) is not retried; such a note is downloaded when it is opened
 - When the download completes, the note is read again: title, tags and dates fill in, in the switcher too
 - Opening a note that is not downloaded shows a "Downloading…" placeholder instead of the editor and asks for its download. The note opens by itself once its content has arrived: the app checks after each batch of watched changes, including changes to metadata only, when the panel is shown, and every 2 seconds while the placeholder is shown. When iCloud does not accept the request, the note is read instead, which makes its provider download it, and opens when the read completes
 - The placeholder accepts no typing. Switching to another note, creating one or hiding the panel works as usual; leaving the placeholder writes nothing
 - Changing the tags of such a note in the switcher fails with a message that it is still downloading; nothing is written
-- When the content of the open note is removed while it is shown, the editor keeps its text; the note is compared with the disk again once its content is back
+- When the content of the open note is removed while it is shown, the editor keeps its text; the note is compared with the disk again once its content is back. Saving such a note before then may wait for the download inside the store, which keeps the editor from saving until it arrives; the text stays in the editor
 
 In the CLI:
 

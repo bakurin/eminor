@@ -321,4 +321,41 @@ struct FolderStoreConflictVersionsTests {
             #expect(source.lookups.count == 3)
         }
     }
+
+    @Test func aVersionOfANotDownloadedNoteStaysPendingUntilTheNoteIsLocal() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.currentText, in: root)
+            let source = FakeConflictVersions()
+            let availability = FakeContentAvailability()
+            let access = RecordingFileAccess()
+            let store = makeStore(
+                root: root,
+                fileAccess: access,
+                conflictVersions: source,
+                contentAvailability: availability
+            )
+            try await store.scan()
+            let path = try NotePath("acme.md")
+            source.setVersions([.init(Self.versionText, modificationDate: Self.versionDate)], at: file)
+            availability.setLocal(false, at: file)
+            let readsBefore = access.accesses.count
+
+            let result = await store.keepConflictVersions(of: [path])
+
+            #expect(result.pending == [path])
+            #expect(result.written.isEmpty)
+            #expect(result.failures.isEmpty)
+            #expect(source.resolutions.isEmpty)
+            #expect(source.unresolvedVersions(at: file).count == 1)
+            #expect(access.accesses.count == readsBefore)
+
+            availability.setLocal(true, at: file)
+            let retry = await store.keepConflictVersions(of: [path])
+
+            #expect(retry.written == [path: [try NotePath(Self.versionName)]])
+            #expect(retry.pending.isEmpty)
+            #expect(source.unresolvedVersions(at: file).isEmpty)
+            #expect(try entries(in: root) == ["acme (conflict 2025-06-15 16-06).md", "acme.md"])
+        }
+    }
 }

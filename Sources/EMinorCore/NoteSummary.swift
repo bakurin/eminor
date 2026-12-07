@@ -20,6 +20,9 @@ public struct NoteSummary: Sendable, Equatable {
     /// metadata, except that a file that cannot be read can keep the `id` it was last indexed with, as
     /// ``FolderStore/scan()`` and ``FolderStore/refresh(_:)`` describe.
     public let isReadable: Bool
+    /// `false` when the file's content is not on the device, as with a note iCloud keeps only online. The note is
+    /// listed by filename, is not readable, and keeps the `id` it was last indexed with, like an unreadable one.
+    public let isDownloaded: Bool
     /// The file has zero bytes. A note with frontmatter and an empty body is not empty.
     public let isEmptyFile: Bool
     /// The note's frontmatter is valid and has a `conflict-of` key, whatever its value.
@@ -47,6 +50,7 @@ public struct NoteSummary: Sendable, Equatable {
             title: document.title(fallback: path.filenameStem),
             isFrontmatterInvalid: isFrontmatterInvalid,
             isReadable: true,
+            isDownloaded: true,
             isEmptyFile: isEmptyFile,
             isConflictNote: document.isConflictNote,
             attributes: attributes
@@ -61,6 +65,22 @@ public struct NoteSummary: Sendable, Equatable {
             title: path.filenameStem,
             isFrontmatterInvalid: false,
             isReadable: false,
+            isDownloaded: true,
+            isEmptyFile: false,
+            isConflictNote: false,
+            attributes: attributes
+        )
+    }
+
+    // A note whose content is not on the device, with the id it is known to carry, if any
+    init(notDownloadedPath path: NotePath, attributes: FileAttributes, id: NoteID?) {
+        self.init(
+            path: path,
+            metadata: NoteMetadata(id: id, created: nil, updated: nil, tags: []),
+            title: path.filenameStem,
+            isFrontmatterInvalid: false,
+            isReadable: false,
+            isDownloaded: false,
             isEmptyFile: false,
             isConflictNote: false,
             attributes: attributes
@@ -73,6 +93,7 @@ public struct NoteSummary: Sendable, Equatable {
         title: String,
         isFrontmatterInvalid: Bool,
         isReadable: Bool,
+        isDownloaded: Bool,
         isEmptyFile: Bool,
         isConflictNote: Bool,
         attributes: FileAttributes
@@ -86,6 +107,7 @@ public struct NoteSummary: Sendable, Equatable {
         self.updated = attributes.effectiveUpdated(frontmatter: metadata.updated)
         self.isFrontmatterInvalid = isFrontmatterInvalid
         self.isReadable = isReadable
+        self.isDownloaded = isDownloaded
         self.isEmptyFile = isEmptyFile
         self.isConflictNote = isConflictNote
         self.frontmatterID = metadata.id

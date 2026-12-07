@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity) and the note title in the panel's title bar.
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the note title in the panel's title bar and notes that are not downloaded (verification on a real iCloud folder pending).
 
 ## App type
 

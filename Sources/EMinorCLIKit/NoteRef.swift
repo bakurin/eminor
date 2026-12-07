@@ -30,7 +30,7 @@ enum NoteRef {
     static func load(_ ref: String, in store: FolderStore) async throws(CLIError) -> LoadedNote {
         let path = try await resolve(ref, in: store)
         do throws(StoreError) {
-            return try await store.load(path)
+            return try await store.load(path, waitingForDownload: true)
         } catch {
             throw CLIError(error)
         }

@@ -16,7 +16,8 @@ struct FolderStoreLoadTests {
 
             let note = try await store.load(
                 try NotePath("acme.md"),
-                maximumSize: Self.noteText.utf8.count
+                maximumSize: Self.noteText.utf8.count,
+                waitingForDownload: true
             )
 
             #expect(note.document.body == "# Acme\n\nbody\n")
@@ -30,7 +31,7 @@ struct FolderStoreLoadTests {
             let path = try NotePath("acme.md")
 
             await #expect(throws: StoreError.tooLarge(path)) {
-                try await store.load(path, maximumSize: Self.noteText.utf8.count - 1)
+                try await store.load(path, maximumSize: Self.noteText.utf8.count - 1, waitingForDownload: true)
             }
         }
     }
@@ -41,7 +42,7 @@ struct FolderStoreLoadTests {
             try writeNoteFile("big.md", body, in: root)
             let store = makeStore(root: root)
 
-            let note = try await store.load(try NotePath("big.md"), maximumSize: nil)
+            let note = try await store.load(try NotePath("big.md"), maximumSize: nil, waitingForDownload: true)
 
             #expect(note.document.body.utf8.count == body.utf8.count)
         }
@@ -53,7 +54,7 @@ struct FolderStoreLoadTests {
             let fileAccess = RecordingFileAccess()
             let store = makeStore(root: root, fileAccess: fileAccess)
 
-            _ = try? await store.load(try NotePath("acme.md"), maximumSize: 4)
+            _ = try? await store.load(try NotePath("acme.md"), maximumSize: 4, waitingForDownload: true)
 
             #expect(fileAccess.accesses == [.reading(root.appending(component: "acme.md").path)])
         }
@@ -112,7 +113,11 @@ struct FolderStoreLoadTests {
             try writeNoteFile("acme.md", Self.noteText + String(repeating: "x", count: 100), in: root)
 
             await #expect(throws: StoreError.tooLarge(path)) {
-                try await store.changedVersion(of: note, maximumSize: Self.noteText.utf8.count + 50)
+                try await store.changedVersion(
+                    of: note,
+                    maximumSize: Self.noteText.utf8.count + 50,
+                    waitingForDownload: true
+                )
             }
         }
     }

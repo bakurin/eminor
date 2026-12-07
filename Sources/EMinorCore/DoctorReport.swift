@@ -5,6 +5,8 @@ import Foundation
 /// Each note appears in at most one list, the first that applies in the order the lists are declared. Every list is
 /// sorted by path.
 public struct DoctorReport: Sendable, Equatable {
+    /// Notes whose content is not on this device. They are not read, so no other list covers them.
+    public let notDownloadedNotes: [NotePath]
     /// Notes whose content cannot be read or is not valid UTF-8.
     public let unreadableNotes: [NotePath]
     /// Notes whose file has zero bytes, as left by an interrupted create.
@@ -23,12 +25,14 @@ public struct DoctorReport: Sendable, Equatable {
 
     /// No list has an entry, `temporaryFiles` included.
     public var isClean: Bool {
-        unreadableNotes.isEmpty && emptyNotes.isEmpty && invalidFrontmatter.isEmpty && conflictNotes.isEmpty
+        notDownloadedNotes.isEmpty && unreadableNotes.isEmpty && emptyNotes.isEmpty && invalidFrontmatter.isEmpty
+            && conflictNotes.isEmpty
             && duplicateIDs.isEmpty && missingIDs.isEmpty && temporaryFiles.isEmpty
     }
 
     // Expects the summaries of one index, so every duplicated id has its owner among them
     init(summaries: [NoteSummary], temporaryFiles: [URL]) {
+        var notDownloaded: [NotePath] = []
         var unreadable: [NotePath] = []
         var empty: [NotePath] = []
         var invalid: [NotePath] = []
@@ -40,7 +44,9 @@ public struct DoctorReport: Sendable, Equatable {
             if let id = summary.id {
                 owners[id] = summary.path
             }
-            if !summary.isReadable {
+            if !summary.isDownloaded {
+                notDownloaded.append(summary.path)
+            } else if !summary.isReadable {
                 unreadable.append(summary.path)
             } else if summary.isEmptyFile {
                 empty.append(summary.path)
@@ -54,6 +60,7 @@ public struct DoctorReport: Sendable, Equatable {
                 missing.append(summary.path)
             }
         }
+        notDownloadedNotes = notDownloaded.sorted()
         unreadableNotes = unreadable.sorted()
         emptyNotes = empty.sorted()
         invalidFrontmatter = invalid.sorted()

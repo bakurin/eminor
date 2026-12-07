@@ -11,5 +11,7 @@
         case frontmatterInvalid
         /// The open note's text or the tags could not be written.
         case couldNotSave
+        /// The note's content is not on this device yet.
+        case notDownloaded
     }
 #endif

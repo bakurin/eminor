@@ -21,6 +21,7 @@ public actor FolderStore {
 
     let operations: FileOperations
     let conflictVersions: any ConflictVersionSource
+    let contentAvailability: any FileContentAvailability
     let scanner: FolderScanner
     let now: @Sendable () -> Date
     let timeZone: @Sendable () -> TimeZone
@@ -36,12 +37,14 @@ public actor FolderStore {
     /// Creates a store for the notes folder at `root`; symbolic links in `root` itself are resolved once, here.
     ///
     /// The store reads the time only through `now`, the local time zone only through `timeZone`, and draws new ids
-    /// from `random`. `conflictVersions` finds the versions a sync engine holds back; the default has none. The index
-    /// is empty until ``scan()``.
+    /// from `random`. `conflictVersions` finds the versions a sync engine holds back; the default has none.
+    /// `contentAvailability` tells which notes have no content on the device, which the store never reads unless a
+    /// caller waits for the download; by default every note is local. The index is empty until ``scan()``.
     public init(
         root: URL,
         fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
         conflictVersions: some ConflictVersionSource = NoConflictVersions(),
+        contentAvailability: some FileContentAvailability = LocalFileContent(),
         now: @escaping @Sendable () -> Date,
         timeZone: @escaping @Sendable () -> TimeZone,
         random: some RandomNumberGenerator & Sendable
@@ -50,6 +53,7 @@ public actor FolderStore {
         operations = FileOperations(root: resolvedRoot, fileAccess: fileAccess)
         scanner = FolderScanner(root: resolvedRoot)
         self.conflictVersions = conflictVersions
+        self.contentAvailability = contentAvailability
         self.now = now
         self.timeZone = timeZone
         self.random = StoredGenerator(base: random)
@@ -62,7 +66,8 @@ public actor FolderStore {
     ///
     /// A note whose content cannot be read is listed with ``NoteSummary/isReadable`` `false` and keeps the `id` its
     /// path was indexed with; under a name it was not indexed with, as after a rename, it is listed without an `id`,
-    /// so a readable copy can take the `id`.
+    /// so a readable copy can take the `id`. A note whose content is not on the device is listed the same way, with
+    /// ``NoteSummary/isDownloaded`` `false`, and is never read.
     ///
     /// - Throws: `StoreError` when the root, a folder or a note's attributes cannot be read, `CancellationError`
     ///   when the task is cancelled. The index is unchanged then.
@@ -130,13 +135,21 @@ public actor FolderStore {
 
     /// Reads the note at `path` for editing. The index is not changed.
     ///
-    /// - Parameter maximumSize: The largest file size in bytes to read; `nil` reads any size.
+    /// - Parameters:
+    ///   - maximumSize: The largest file size in bytes to read; `nil` reads any size.
+    ///   - waitingForDownload: Whether to wait for a note whose content is not on the device instead of failing.
     /// - Throws: `StoreError.notFound` when no note file exists at `path` (a symbolic link is not a note file);
     ///   `StoreError.invalidPath` when a folder in `path` is a symbolic link; `StoreError.tooLarge` when the file
     ///   exceeds `maximumSize`; `StoreError.invalidEncoding` when the file is not valid UTF-8; `StoreError.io` when
-    ///   it cannot be read.
-    public func load(_ path: NotePath, maximumSize: Int? = nil) throws(StoreError) -> LoadedNote {
+    ///   it cannot be read; `StoreError.notDownloaded` when `waitingForDownload` is `false` and the note's content is
+    ///   not on the device.
+    public func load(
+        _ path: NotePath,
+        maximumSize: Int? = nil,
+        waitingForDownload: Bool
+    ) throws(StoreError) -> LoadedNote {
         let diskPath = try existingNotePath(path)
+        try requireLocalContent(at: diskPath, unlessWaiting: waitingForDownload)
         let (data, attributes) = try readFile(at: diskPath, maximumSize: maximumSize)
         return try loadedNote(at: diskPath, data: data, attributes: attributes)
     }
@@ -144,10 +157,18 @@ public actor FolderStore {
     /// Reads the file of a note loaded earlier and returns it as it is now on disk, or `nil` when its content is
     /// unchanged. The index is not changed.
     ///
-    /// - Parameter maximumSize: The largest file size in bytes to read; `nil` reads any size.
-    /// - Throws: `StoreError.notFound` when the file is gone; otherwise the errors of `load(_:maximumSize:)`.
-    public func changedVersion(of note: LoadedNote, maximumSize: Int? = nil) throws(StoreError) -> LoadedNote? {
+    /// - Parameters:
+    ///   - maximumSize: The largest file size in bytes to read; `nil` reads any size.
+    ///   - waitingForDownload: Whether to wait for a note whose content is not on the device instead of failing.
+    /// - Throws: `StoreError.notFound` when the file is gone; otherwise the errors of
+    ///   `load(_:maximumSize:waitingForDownload:)`.
+    public func changedVersion(
+        of note: LoadedNote,
+        maximumSize: Int? = nil,
+        waitingForDownload: Bool
+    ) throws(StoreError) -> LoadedNote? {
         let diskPath = try existingNotePath(note.path)
+        try requireLocalContent(at: diskPath, unlessWaiting: waitingForDownload)
         let (data, attributes) = try readFile(at: diskPath, maximumSize: maximumSize)
         guard data != note.loadedBytes else {
             return nil
@@ -187,7 +208,7 @@ public actor FolderStore {
     ///   `StoreError.invalidPath`, `StoreError.invalidEncoding` and `StoreError.io` as ``load(_:)`` and ``save(_:)``.
     ///   Nothing is written then.
     public func assignID(_ path: NotePath) throws(StoreError) -> NoteID {
-        let note = try load(path)
+        let note = try load(path, waitingForDownload: true)
         if case .invalid = note.document.frontmatterState {
             throw .frontmatterInvalid(note.path)
         }
@@ -450,6 +471,12 @@ public actor FolderStore {
         return diskPath
     }
 
+    private func requireLocalContent(at path: NotePath, unlessWaiting waitingForDownload: Bool) throws(StoreError) {
+        if !waitingForDownload && !contentAvailability.isContentLocal(at: operations.url(for: path)) {
+            throw .notDownloaded(path)
+        }
+    }
+
     private func readFile(at path: NotePath, maximumSize: Int?) throws(StoreError) -> (Data, FileAttributes) {
         guard let data = try operations.read(path, maximumSize: maximumSize),
             let attributes = try operations.attributes(of: path)
@@ -570,6 +597,12 @@ public actor FolderStore {
         at path: NotePath,
         lastID: (FileIdentity?) throws(StoreError) -> NoteID?
     ) throws(StoreError) -> NoteSummary? {
+        if !contentAvailability.isContentLocal(at: operations.url(for: path)) {
+            guard let attributes = try operations.attributes(of: path) else {
+                return nil
+            }
+            return NoteSummary(notDownloadedPath: path, attributes: attributes, id: try lastID(attributes.identity))
+        }
         let data: Data?
         do throws(StoreError) {
             data = try operations.read(path)

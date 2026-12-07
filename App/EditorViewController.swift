@@ -484,6 +484,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
                 buttonTitle: String(localized: "Show in Finder"),
                 action: { [weak self] in self?.revealNote?(path) }
             )
+        case .downloading:
+            showPlaceholder(String(localized: "Downloading…"))
         case .note:
             placeholderStack.isHidden = true
             updateVisibility()

@@ -50,6 +50,11 @@ extension FolderStore {
             result.pending.insert(path)
             return
         }
+        // Resolving reads the current file to compare it with the versions, which would download it
+        guard contentAvailability.isContentLocal(at: operations.url(for: diskPath)) else {
+            result.pending.insert(path)
+            return
+        }
         var attempt = VersionAttempt()
         let report: ConflictVersionReport
         do throws(StoreError) {

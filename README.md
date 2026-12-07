@@ -15,6 +15,7 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 - Switcher (`⌘P`) with fuzzy search, tag editing and note creation; action menu (`⌘K`)
 - Autosave; notes changed by the CLI, other editors or iCloud show up live
 - iCloud conflicts are kept as sibling conflict notes, never lost
+- Notes that iCloud keeps online only ("Optimize Mac Storage") are listed by filename without downloading the folder; a note you open shows "Downloading…" and opens by itself when it arrives
 - `eminor` CLI for notes, search, folders, settings and the panel, with text or `--json` output
 - An agent skill that teaches Claude Code and Codex to manage notes through the CLI
 

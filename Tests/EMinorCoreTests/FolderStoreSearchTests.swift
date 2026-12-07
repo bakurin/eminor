@@ -371,4 +371,80 @@ struct FolderStoreSearchTests {
             }
         }
     }
+
+    @Test func aNotDownloadedNoteIsMatchedOnItsFilenameTitleOnlyAndNeverRead() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", "# Acme\n\nBody mentions invoice\n", in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: file)
+            let access = RecordingFileAccess()
+            let store = makeStore(root: root, fileAccess: access, contentAvailability: availability)
+            try await store.scan()
+
+            #expect(try await Self.searchedPaths(store, "acme") == ["acme.md"])
+            #expect(try await Self.searchedPaths(store, "invoice").isEmpty)
+            #expect(access.accesses.isEmpty)
+        }
+    }
+
+    @Test func aNoteEvictedAfterTheScanIsNotRead() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", "# Acme\n\nBody mentions invoice\n", in: root)
+            let availability = FakeContentAvailability()
+            let access = RecordingFileAccess()
+            let store = makeStore(root: root, fileAccess: access, contentAvailability: availability)
+            try await store.scan()
+            let readsAfterScan = access.accesses.count
+            availability.setLocal(false, at: file)
+
+            #expect(try await Self.searchedPaths(store, "invoice").isEmpty)
+            #expect(try await Self.searchedPaths(store, "acme") == ["acme.md"])
+            #expect(access.accesses.count == readsAfterScan)
+        }
+    }
+
+    @Test func aNoteDownloadedAfterTheScanIsSearchedByItsBody() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", "# Acme\n\nBody mentions invoice\n", in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: file)
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            availability.setLocal(true, at: file)
+
+            #expect(try await Self.searchedPaths(store, "invoice") == ["acme.md"])
+        }
+    }
+
+    @Test func anEmptyQueryListsNotDownloadedAndLocalNotesWithoutReadingAnyOfThem() async throws {
+        try await withTemporaryRoot { root in
+            let cloud = try writeNoteFile("cloud.md", "# Cloud\n", in: root)
+            try writeNoteFile("local.md", "# Local\n", in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: cloud)
+            let access = RecordingFileAccess()
+            let store = makeStore(root: root, fileAccess: access, contentAvailability: availability)
+            try await store.scan()
+            let readsAfterScan = access.accesses.count
+
+            #expect(try await Self.searchedPaths(store, "").sorted() == ["cloud.md", "local.md"])
+            #expect(access.accesses.count == readsAfterScan)
+        }
+    }
+
+    @Test func aNotDownloadedNoteIsSkippedAmongUnreadableAndLocalMatches() async throws {
+        try await withTemporaryRoot { root in
+            let cloud = try writeNoteFile("invoice cloud.md", "# Cloud\n\ninvoice\n", in: root)
+            try writeNoteFile("invoice local.md", "# Local\n\ninvoice\n", in: root)
+            try writeNoteFile("binary.md", Data([0xFF, 0xFE, 0x0A]), in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: cloud)
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+
+            #expect(
+                try await Self.searchedPaths(store, "invoice").sorted() == ["invoice cloud.md", "invoice local.md"]
+            )
+        }
+    }
 }

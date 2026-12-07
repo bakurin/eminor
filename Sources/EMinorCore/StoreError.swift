@@ -24,6 +24,8 @@ public enum StoreError: Error, Equatable, Sendable {
     case frontmatterInvalid(NotePath)
     /// The file is larger than the size limit the caller asked for.
     case tooLarge(NotePath)
+    /// The note's content is not on this device and the caller did not wait for it.
+    case notDownloaded(NotePath)
 
     /// The stable error code from the CLI and control protocol specs.
     public var code: String {
@@ -40,7 +42,7 @@ public enum StoreError: Error, Equatable, Sendable {
             "name_taken"
         case .conflict:
             "conflict"
-        case .invalidEncoding, .io:
+        case .invalidEncoding, .io, .notDownloaded:
             "io_error"
         }
     }

@@ -279,4 +279,61 @@ struct FolderStoreDoctorTests {
             + report.conflictNotes.count + report.duplicateIDs.map { $0.duplicates.count }.reduce(0, +)
             + report.missingIDs.count
     }
+
+    @Test func aNotDownloadedNoteIsListedOnlyUnderNotDownloadedNotes() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("cloud.md", Self.note(id: Self.idText), in: root)
+            try writeNoteFile("local.md", Self.note(id: Self.otherIDText), in: root)
+            let availability = FakeContentAvailability()
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            availability.setLocal(false, at: file)
+            try await store.scan()
+
+            let report = try await store.diagnose()
+
+            #expect(report.notDownloadedNotes == (try paths("cloud.md")))
+            #expect(report.missingIDs.isEmpty)
+            #expect(report.unreadableNotes.isEmpty)
+            #expect(report.duplicateIDs.isEmpty)
+            #expect(listedCount(report) == 0)
+            #expect(!report.isClean)
+        }
+    }
+
+    @Test func aNotDownloadedNoteWithoutAKnownIDIsNotReportedAsMissingOne() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("cloud.md", Self.note(id: Self.idText), in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: file)
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+
+            let report = try await store.diagnose()
+
+            #expect(report.notDownloadedNotes == (try paths("cloud.md")))
+            #expect(report.missingIDs.isEmpty)
+        }
+    }
+
+    @Test func notDownloadedNotesAreListedAlongsideOtherFindingsWithoutBeingRead() async throws {
+        try await withTemporaryRoot { root in
+            let first = try writeNoteFile("a cloud.md", Self.note(id: Self.idText), in: root)
+            let second = try writeNoteFile("b cloud.md", Self.note(id: Self.otherIDText), in: root)
+            try writeNoteFile("binary.md", Data([0xFF, 0xFE, 0x0A]), in: root)
+            try writeNoteFile("empty.md", "", in: root)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: first)
+            availability.setLocal(false, at: second)
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+
+            let report = try await store.diagnose()
+
+            #expect(report.notDownloadedNotes == (try paths("a cloud.md", "b cloud.md")))
+            #expect(report.unreadableNotes == (try paths("binary.md")))
+            #expect(report.emptyNotes == (try paths("empty.md")))
+            #expect(report.missingIDs.isEmpty)
+        }
+    }
 }

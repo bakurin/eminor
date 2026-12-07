@@ -94,6 +94,13 @@ struct CLIError: Error, Equatable {
                 code: .invalidArgument,
                 message: "\(path) is too large to open here; edit it in another editor"
             )
+        case .notDownloaded(let path):
+            self.init(
+                code: .ioError,
+                message:
+                    "\(path) is not downloaded to this Mac yet; "
+                    + "open it in Finder to download it, then run the command again"
+            )
         case .io(let url, let reason):
             self.init(
                 code: .ioError,

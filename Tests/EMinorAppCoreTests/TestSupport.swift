@@ -318,12 +318,14 @@
     func makeStore(
         root: URL,
         fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
-        conflictVersions: some ConflictVersionSource = NoConflictVersions()
+        conflictVersions: some ConflictVersionSource = NoConflictVersions(),
+        contentAvailability: some FileContentAvailability = LocalFileContent()
     ) -> FolderStore {
         FolderStore(
             root: root,
             fileAccess: fileAccess,
             conflictVersions: conflictVersions,
+            contentAvailability: contentAvailability,
             now: { Date(timeIntervalSince1970: 4_102_444_800) },
             timeZone: { TimeZone(secondsFromGMT: 0) ?? .gmt },
             random: SeededGenerator(seed: 7)
@@ -344,12 +346,13 @@
         init(
             root: URL,
             fileAccess: some FileAccessCoordinating = PassThroughFileAccess(),
+            contentAvailability: some FileContentAvailability = LocalFileContent(),
             changes: AsyncStream<FolderChange>? = nil
         ) async {
             self.root = root
             clock = ManualClock()
             uiState = InMemoryUIState()
-            store = makeStore(root: root, fileAccess: fileAccess)
+            store = makeStore(root: root, fileAccess: fileAccess, contentAvailability: contentAvailability)
             session = EditorSession(clock: clock, uiState: uiState)
             await session.setNotesFolder(store, folderKey: Self.folderKey, changes: changes)
         }
