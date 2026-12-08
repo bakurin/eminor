@@ -19,8 +19,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] typing a first line with or without a leading `#` updates the title on every keystroke, before saving
 - [ ] a note without a title line shows its filename without `.md`
 - [ ] with no reachable notes folder (the "Choose Notes Folder…" message), the title is empty
-- [ ] the title does not change while the switcher or Note Info is open
-- [ ] at the 320 pt minimum width a long title is truncated with an ellipsis clear of the close button and the "…" button
+- [ ] the title does not change while Note Info is open; while the switcher is open the title is hidden and the search field sits in the toolbar, with no jump in the bar's height
+- [ ] at the 320 pt minimum width a long title is truncated with an ellipsis clear of the close button and the "…" button; the title sits at the leading edge
 - [ ] a note whose first line is thousands of characters long still types smoothly and shows a truncated title
 - [ ] the title is dimmed when the panel is not key
 - [ ] VoiceOver reads the note title as the window title
@@ -39,8 +39,13 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Action menu
 
-- [ ] the "…" button at the title bar's trailing edge looks right in light and dark; VoiceOver reads "Actions"
-- [ ] the first click opens the menu even when the panel is not key; the menu opens below the button, inside the panel's trailing edge
+- [ ] with the switcher closed the toolbar shows only the "…" button and the magnifier, never a search field and never the `>>` overflow button; they look like Finder's round buttons, the magnifier at the trailing edge
+- [ ] opening a note from the switcher, `Esc` and `⌘P` replace the field with the magnifier and leave the keyboard in the editor, not in the field
+- [ ] the "…" toolbar button shows the `ellipsis` symbol without a menu arrow, in light and dark; VoiceOver reads "Actions"; hover shows its highlight
+- [ ] the compact toolbar has the same height with the switcher and Note Info open or closed; the editor, Preview, banners, the switcher and Note Info stay below it; dragging the bar moves the panel
+- [ ] at 320 pt with a long title the "…" button stays visible and the title truncates before it
+- [ ] a click opens the menu below the button with a gap; `⌘K` opens it below the toolbar at the panel's trailing edge
+- [ ] the first click opens the menu even when the panel is not key; choosing an action or dismissing the menu leaves the panel key with typing where it was
 - [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
 - [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Preview `⌘E` sits with the note actions; `⌘,` is shown and matched on a layout where `,` sits elsewhere
 - [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
@@ -176,17 +181,30 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 ## Switcher
 
 - [ ] the panel opens at its remembered size with the switcher closed, never collapsed to its title bar
-- [ ] `⌘P` opens the switcher over the editor with the search field focused while another app stays frontmost; a second `⌘P` closes it
+- [ ] `⌘P` opens the switcher over the editor, the toolbar's magnifier expanding into the search field, focused, while another app stays frontmost; a second `⌘P` closes it
 - [ ] rows show title, folder (not for the root), tags, relative update time and a "Conflict" badge for a conflict note
 - [ ] a note made with `eminor note new` appears once the switcher opens, also while the switcher is already open and in a watched folder
 - [ ] `↑`, `↓` and `↵` open notes; a click on a row opens it; a row whose file was deleted beeps and the switcher stays open
 - [ ] typing then `↵` at once opens the top result of the typed query
 - [ ] `Esc` closes the switcher; a second `Esc` hides the panel
+- [ ] the magnifier in the toolbar opens the switcher with a click, also as the first click with the panel not key and the app inactive; its tooltip reads "Search Notes ⌘P", also while the app is inactive; VoiceOver reads "Search notes"
+- [ ] the magnifier and the expanded search field show at the toolbar's height, neither clipped nor collapsed, and the bar keeps one height when the field expands and collapses
+- [ ] the magnifier is disabled while no notes folder is chosen
+- [ ] the search field expands with AppKit's animation, and without one with Reduce Motion; it collapses back to the magnifier when the switcher closes
+- [ ] at 320 and 480 pt with a long note title and the switcher open, the search field narrows and the "…" button stays visible; resizing the panel with the switcher open keeps the layout
+- [ ] `⌘T` from an empty query focuses the tag field; if the field folds back to the magnifier, closing the tag field (`↵` or `Esc`) expands it again with the keyboard in it; a click on the magnifier while the switcher is open also expands it
+- [ ] "…" clicked while the search field is focused opens the menu below the button and returns the keyboard to the field when the menu is dismissed
+- [ ] the clear button in the search field clears the list's query and keeps the switcher open
+- [ ] with the tag field open, a click into the search field changes nothing; `Esc` closing the tag field returns the keyboard to the search field
+- [ ] `⌘I` with the tag field open closes the switcher, collapses the field and opens Note Info, with the keyboard not in the editor
+- [ ] typing quickly and pressing `↵` opens the note that matches the full query; `⌘↵` creates from the full query
+- [ ] `Esc` while an input method composes in the search field belongs to the input method
+- [ ] the conflicts-only switcher opened from the menu warning writes the empty query into an already open search field
 - [ ] the hotkey and `eminor panel show` with the switcher open and the panel not key focus the search field, not the editor
 - [ ] `⌘Z` in the search field never changes the note; `⌘Z` in the editor still undoes typing
 - [ ] with the search field or the tag field focused, `↑`/`↓` move the selection (ignored while the tag field is open), `↵` opens, `Esc` closes the tag field, then the switcher, and only a third `Esc` hides the panel; `↑`/`↓` in the editor with the switcher closed still move the cursor; `Esc` while an input method is composing cancels the composition only
 - [ ] the switcher is readable in dark appearance and shows no animation with Reduce Motion
-- [ ] the search field shows a magnifying-glass icon before the placeholder, in light and dark appearance, vertically centred with the placeholder and typed text
+- [ ] the toolbar's search field shows its own magnifying-glass icon before the placeholder, in light and dark appearance, vertically centred with the placeholder and typed text
 - [ ] a click on the search icon changes nothing (also with the tag field open)
 - [ ] VoiceOver reads each row (title, folder, tags, time) and the conflict badge
 - [ ] VoiceOver skips the search icon and reads the field as "Search notes"
@@ -201,7 +219,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field deletes to the field's line start and trashes nothing
 - [ ] while the tag field is open, a click on the field or on another row changes nothing and does not beep
 - [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
-- [ ] a failed create shows its message under the search field even with results listed
+- [ ] a failed create shows its message at the top of the list, under the toolbar, even with results listed
 - [ ] the hint bar is shown below the list (and below the empty state) whenever the switcher is open
 - [ ] hint bar with results and no text words: `Open ↵`, `Tags ⌘T`, `Trash ⌃X`, `Close esc`
 - [ ] hint bar with results and text words: the same plus `Create “query” ⌘↵` last

@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the note title in the panel's title bar and notes that are not downloaded (verification on a real iCloud folder pending).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar and notes that are not downloaded (verification on a real iCloud folder pending).
 
 ## App type
 
@@ -27,7 +27,8 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - Whenever the panel is not the key window, including while the Settings or About window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
 - With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings, About) does not hide it
-- The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. Centring, truncation clear of the buttons and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
+- The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. With the panel's toolbar AppKit places it at the leading edge, after the close button; while the switcher is open the title is hidden so the search field takes its place; truncation clear of the toolbar's items and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
+- The panel has a compact toolbar (`unifiedCompact`, D70) that keeps one height; the editor, Preview, banners, the switcher and Note Info sit below it. Its trailing items are AppKit's own: the actions button and, at the trailing edge, the switcher's search item, which AppKit draws in its own shape as in Finder; the actions button is kept out of the overflow menu. Dragging the bar moves the panel
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
 - Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged
@@ -65,12 +66,13 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌃X` is taken before any view sees it, so it works from anywhere in the panel. With the switcher open it trashes the switcher's selected note ([Switcher](#switcher)); otherwise it trashes the note in the editor and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55, D61)
 - In the switcher's fields `⌘Z` edits the field, never the note
+- A click into the toolbar's search field while the switcher's tag field is open changes nothing
 
 ## Action menu
 
 A pop-up menu of the panel's actions, so they can be found without knowing the shortcuts (D49).
 
-- Opened by `⌘K` or by clicking the "…" button at the trailing edge of the panel's title bar. The button uses the `ellipsis.circle` symbol, follows the appearance, and has the accessibility label "Actions". The menu opens below the button in both cases
+- Opened by `⌘K` or by clicking the "…" button, a toolbar item next to the search item at the trailing end of the panel's title bar. The button uses the `ellipsis` symbol in the toolbar's own style, follows the appearance, and has the accessibility label "Actions". A click opens the menu below the button; `⌘K` opens it below the toolbar at the panel's trailing edge, since AppKit gives no position for a toolbar item
 - Items, in order:
 
   | Item | Shortcut shown |
@@ -120,7 +122,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 ## Switcher
 
 - An overlay inside the panel, not a separate window. `⌘P` opens it; `⌘P` while it is open closes it. Each opening starts with an empty query
-- A search field, with a magnifying-glass icon before it, and a result list below it, sorted by effective `updated` (then by path) when the query is empty
+- The search field is the panel toolbar's search item (D70). While the switcher is closed the item is a round magnifier button, disabled without a notes folder, with the tooltip "Search Notes ⌘P"; clicking it opens the switcher like `⌘P`, except that it never closes an open one. While the switcher is open the item is the query field, labelled "Search notes", and the window title is hidden. The magnifier and the field are two toolbar items, only one of them shown: the field replaces the magnifier when the switcher opens and gives the keyboard back when it closes. While the query is empty, focus moving elsewhere, such as the tag field or the list, may fold the field to AppKit's own magnifier with the switcher still open; focus returning to it (the tag field closing, a click on it) expands it again. Each change of the field's text, including the clear button, ranks the list at once. The result list fills the panel below the toolbar, sorted by effective `updated` (then by path) when the query is empty
 - Matching (D43): each text word must match the note's title or its folder path as a subsequence (`mtng` finds `Meeting`). Case and accents are ignored, as in `eminor search`. Results are ranked by a score that rewards consecutive characters, characters at word starts and title matches over folder matches; ties go to the newest effective `updated`, then to the path
 - Query words starting with `#` filter by tag (all must match); a tag also matches its nested tags, as in `cli.md` (D29)
 - Each row shows the title, folder, tags and relative update time. A conflict note shows a "Conflict" badge (`sync-and-conflicts.md`)
@@ -155,7 +157,7 @@ A mode of the switcher that lists only conflict notes.
 
 A read-only overview of the open note's metadata (D54).
 
-- An overlay inside the panel, over the editor, like the switcher. `⌘I` or the action menu's Note Info opens it; `⌘I` while it is open closes it. Only one overlay is open at a time: opening the note info closes the switcher, and `⌘P` closes the note info before opening the switcher
+- An overlay inside the panel, over the editor, like the switcher. `⌘I` or the action menu's Note Info opens it; `⌘I` while it is open closes it. Only one overlay is open at a time: opening the note info closes the switcher, which collapses the toolbar's search field back to the magnifier, and `⌘P` closes the note info before opening the switcher
 - It shows the note's title as its heading, then these rows:
 
   | Row | Content |

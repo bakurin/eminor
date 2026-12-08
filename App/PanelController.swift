@@ -10,6 +10,8 @@ final class PanelController: PanelControlling {
     private let content: PanelContentViewController
     private let overlays: PanelOverlays
     private let actionMenu = ActionMenuController()
+    private let searchItem = SwitcherSearchItem()
+    private let toolbar: PanelToolbar
     private var hidesOnDeactivate = false
     private var inactiveOpacity = 100
     private var appliedEditorStyle: EditorStyle?
@@ -31,10 +33,24 @@ final class PanelController: PanelControlling {
         self.overlays = overlays
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, overlays: overlays, editor: editor)
-        panel = NotesPanel(content: content)
+        toolbar = PanelToolbar(items: [actionMenu.item, searchItem.magnifierItem, searchItem.searchItem])
+        panel = NotesPanel(content: content, toolbar: toolbar.toolbar)
         panel.title = Self.windowTitle(session.panelTitle)
-        panel.addTitlebarAccessoryViewController(actionMenu.accessory)
-        actionMenu.onClick = { [weak self] in self?.showActionMenu() }
+        searchItem.onOpen = { [weak self, overlays] in
+            Task {
+                await overlays.showSwitcher()
+                // The panel does not activate the app, so a click on a panel that is not key must also make it key
+                // for the field to receive typing
+                if self?.panel.isKeyWindow == false {
+                    self?.restoreKeyIfVisible()
+                }
+            }
+        }
+        searchItem.onQueryChange = { [weak self] text in self?.queryFieldChanged(text) }
+        content.focusSearchField = { [weak self] in self?.searchItem.focus() }
+        content.isSearchFieldFocused = { [weak self] in self?.searchItem.isFocused ?? false }
+        actionMenu.entries = { [weak self] in self?.actionMenuEntries() ?? [] }
+        actionMenu.onClose = { [weak self] chosen in self?.actionMenuClosed(chosen) }
         panel.onShowActionMenu = { [weak self] in self?.showActionMenuUnlessEditingTags() }
         panel.onAction = { [weak self] action in self?.perform(action) }
         panel.onEditTags = { [weak self] in self?.editTags() ?? false }
@@ -64,6 +80,7 @@ final class PanelController: PanelControlling {
                 }
             }
         }
+        startObservingSwitcher()
         workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil,
@@ -210,7 +227,11 @@ final class PanelController: PanelControlling {
     }
 
     private func showActionMenu() {
-        let entries = ActionMenu.entries(
+        actionMenu.popUpBelowToolbar(in: content.view)
+    }
+
+    private func actionMenuEntries() -> [ActionMenu.Entry] {
+        ActionMenu.entries(
             hasFolder: session.content != .noFolder,
             hasNote: hasNote,
             canTrash: overlays.canTrash,
@@ -218,7 +239,9 @@ final class PanelController: PanelControlling {
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isPreviewing: session.mode == .preview
         )
-        let chosen = actionMenu.popUp(entries: entries)
+    }
+
+    private func actionMenuClosed(_ chosen: PanelAction?) {
         updateOpacity()
         guard panel.isVisible else {
             return
@@ -229,7 +252,59 @@ final class PanelController: PanelControlling {
         }
         if let chosen {
             perform(chosen)
+        } else {
+            content.focus()
         }
+    }
+
+    // One observer owns the order for every presentation change: the field's text, its width, the title, then focus
+    private func startObservingSwitcher() {
+        let switcher = switcher
+        let session = session
+        // The tasks end with the app: the controller and the session live as long as the panel
+        Task { [weak self] in
+            for await isPresented in Observations({ switcher.isPresented }) {
+                self?.switcherPresentationChanged(isPresented)
+            }
+        }
+        Task { [weak self] in
+            for await _ in Observations({ switcher.query }) {
+                self?.searchItem.setText(switcher.query)
+            }
+        }
+        Task { [weak self] in
+            for await isEditingTags in Observations({ switcher.tagField != nil }) {
+                self?.searchItem.setAllowsFocus(!isEditingTags)
+                if switcher.isPresented {
+                    self?.content.focus()
+                }
+            }
+        }
+        Task { [weak self] in
+            for await hasFolder in Observations({ session.content != .noFolder }) {
+                self?.searchItem.setEnabled(hasFolder)
+            }
+        }
+    }
+
+    private func switcherPresentationChanged(_ isPresented: Bool) {
+        searchItem.setText(isPresented ? switcher.query : "")
+        searchItem.setExpanded(isPresented)
+        panel.titleVisibility = isPresented ? .hidden : .visible
+        content.focus()
+    }
+
+    // Typing and the clear button both reach the model at once, so keys the panel takes before the field editor never
+    // act on a stale query
+    private func queryFieldChanged(_ text: String) {
+        guard switcher.isPresented, switcher.tagField == nil else {
+            return
+        }
+        if text != switcher.query {
+            switcher.setQuery(text)
+        }
+        // The clear button may take the keyboard along; the switcher stays open, and focus() is idempotent
+        content.focus()
     }
 
     private func handleOverlayKey(_ key: NotesPanel.OverlayKey) -> Bool {
@@ -267,6 +342,7 @@ final class PanelController: PanelControlling {
         guard switcher.isPresented else {
             return false
         }
+        content.focusSwitcherList()
         switcher.beginTagEdit()
         return true
     }

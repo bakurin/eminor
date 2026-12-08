@@ -6,7 +6,7 @@ final class NotesPanel: NSPanel {
     static let minimumSize = NSSize(width: 320, height: 240)
     private static let frameAutosaveName = "NotesPanel"
 
-    init(content: NSViewController) {
+    init(content: NSViewController, toolbar: NSToolbar) {
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.defaultSize),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
@@ -18,14 +18,16 @@ final class NotesPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         titlebarAppearsTransparent = true
+        toolbarStyle = .unifiedCompact
         isMovableByWindowBackground = true
         standardWindowButton(.miniaturizeButton)?.isHidden = true
         standardWindowButton(.zoomButton)?.isHidden = true
         minSize = Self.minimumSize
         contentViewController = content
+        self.toolbar = toolbar
         center()
-        // Content is attached first because attaching it resizes the panel to the content's size, which would
-        // overwrite a restored frame
+        // Content and toolbar are attached first because attaching them resizes the panel, which would overwrite a
+        // restored frame
         setFrameAutosaveName(Self.frameAutosaveName)
     }
 

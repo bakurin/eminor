@@ -6,11 +6,15 @@ import SwiftUI
 @MainActor
 final class PanelContentViewController: NSViewController {
     let editor: EditorViewController
+
+    // The search field lives in the panel's toolbar; the owner of the toolbar supplies these
+    var focusSearchField: (() -> Void)?
+    var isSearchFieldFocused: (() -> Bool)?
+
     private let session: EditorSession
     private let overlays: PanelOverlays
     private let hostingView: NSHostingView<SwitcherView>
     private let noteInfoHostingView: NSHostingView<NoteInfoView>
-    private let switcherFocus: SwitcherFocus
 
     private var switcher: SwitcherModel { overlays.switcher }
     private var noteInfo: NoteInfoModel { overlays.noteInfo }
@@ -19,12 +23,9 @@ final class PanelContentViewController: NSViewController {
         self.session = session
         self.overlays = overlays
         self.editor = editor
-        let focus = SwitcherFocus()
-        switcherFocus = focus
         hostingView = NSHostingView(
             rootView: SwitcherView(
                 model: overlays.switcher,
-                focus: focus,
                 hidesScrollBars: UserSettings.defaultHidesScrollBars
             )
         )
@@ -46,13 +47,16 @@ final class PanelContentViewController: NSViewController {
         guard hostingView.rootView.hidesScrollBars != hidesScrollBars else {
             return
         }
-        hostingView.rootView = SwitcherView(model: switcher, focus: switcherFocus, hidesScrollBars: hidesScrollBars)
+        hostingView.rootView = SwitcherView(model: switcher, hidesScrollBars: hidesScrollBars)
     }
 
     func focus() {
         if switcher.isPresented {
-            view.window?.makeFirstResponder(hostingView)
-            switcherFocus.requestSearchField()
+            if switcher.tagField == nil {
+                focusSearchField?()
+            } else {
+                focusSwitcherList()
+            }
         } else if noteInfo.isPresented {
             // Never the text view, so typing cannot change the note; the window itself takes the keys when the
             // hosting view declines
@@ -64,7 +68,15 @@ final class PanelContentViewController: NSViewController {
         }
     }
 
+    /// Makes the switcher's list the first responder, so a SwiftUI field in a row can take focus
+    func focusSwitcherList() {
+        view.window?.makeFirstResponder(hostingView)
+    }
+
     var isOverlayFocused: Bool {
+        if switcher.isPresented, isSearchFieldFocused?() == true {
+            return true
+        }
         guard let responder = view.window?.firstResponder as? NSView else {
             return false
         }
@@ -113,7 +125,6 @@ final class PanelContentViewController: NSViewController {
         Task { [weak self] in
             for await isPresented in Observations({ switcher.isPresented }) {
                 self?.hostingView.isHidden = !isPresented
-                self?.focus()
             }
         }
         Task { [weak self] in

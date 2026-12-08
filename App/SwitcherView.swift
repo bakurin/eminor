@@ -5,50 +5,24 @@ import SwiftUI
 
 struct SwitcherView: View {
     let model: SwitcherModel
-    let focus: SwitcherFocus
     let hidesScrollBars: Bool
-    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         if model.isPresented {
             VStack(spacing: 0) {
-                searchField
                 if let message = model.message {
                     SwitcherErrorCaption(text: message.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
-                        .padding(.bottom, 6)
+                        .padding(.vertical, 6)
+                    Divider()
                 }
-                Divider()
                 results
                 Divider()
                 SwitcherHintBar(hints: model.hints)
             }
             .background(Color(nsColor: .windowBackgroundColor))
-            .onChange(of: focus.request, initial: true) { isSearchFocused = true }
-            .onChange(of: model.tagField == nil) { _, isClosed in
-                if isClosed {
-                    isSearchFocused = true
-                }
-            }
         }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            TextField(
-                String(localized: "Search notes"),
-                text: Binding(get: { model.query }, set: { model.setQuery($0) })
-            )
-            .textFieldStyle(.plain)
-            .focused($isSearchFocused)
-            .accessibilityLabel(String(localized: "Search notes"))
-        }
-        .font(.title3)
-        .padding(12)
     }
 
     @ViewBuilder private var results: some View {
