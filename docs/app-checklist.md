@@ -149,7 +149,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## About
 
-- [ ] choosing Help ▸ About E Minor shows only the app icon, "E Minor", "Version 0.1.0" (the release's `MARKETING_VERSION`, no build number) and the footer "© 2026 Alexandr Bakurin · MIT License"; no credits, no license texts, no scrolling
+- [ ] choosing Help ▸ About E Minor shows only the app icon, "E Minor", "Version 0.2.0" (the release's `MARKETING_VERSION`, no build number) and the footer "© 2026 Alexandr Bakurin · MIT License"; no credits, no license texts, no scrolling
 - [ ] choosing About again while it is open brings the same panel forward
 - [ ] with `hideOnDeactivate` on and the notes panel visible, opening About leaves the notes panel visible; closing About returns focus to the notes panel, and clicking another app then hides it
 - [ ] the panel is readable in light and dark appearance

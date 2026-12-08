@@ -20,7 +20,7 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 - `eminor` CLI for notes, search, folders, settings and the panel, with text or `--json` output
 - An agent skill that teaches Claude Code and Codex to manage notes through the CLI
 
-E Minor is in early development. The [design documents](docs/README.md) track what is specified and what is built.
+E Minor is in early development. The [design documents](docs/README.md) track what is specified and what is built, and the [changelog](CHANGELOG.md) lists what changed in each release.
 
 ## Install
 
