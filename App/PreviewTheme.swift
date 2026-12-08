@@ -5,6 +5,9 @@ import EMinorCore
 extension NSAttributedString.Key {
     static let previewQuoteDepth = NSAttributedString.Key("app.eminor.preview.quoteDepth")
     static let previewQuoteIndent = NSAttributedString.Key("app.eminor.preview.quoteIndent")
+    static let previewQuoteDepthSharedAbove = NSAttributedString.Key("app.eminor.preview.quoteDepthSharedAbove")
+    static let previewQuoteDepthSharedBelow = NSAttributedString.Key("app.eminor.preview.quoteDepthSharedBelow")
+    static let previewCodePadding = NSAttributedString.Key("app.eminor.preview.codePadding")
     static let previewBlockStyle = NSAttributedString.Key("app.eminor.preview.blockStyle")
 }
 
@@ -43,6 +46,7 @@ struct PreviewTheme {
         }
         return (font.ascender - font.descender + font.leading).rounded(.up) + editorTheme.lineSpacing
     }
+    var codePadding: CGFloat { editorTheme.pointSize * 0.6 }
 
     func attributedString(
         for document: PreviewDocument,
@@ -89,7 +93,7 @@ struct PreviewTheme {
 
     private func applyBlocks(of document: PreviewDocument, to result: NSMutableAttributedString) {
         let length = result.length
-        for block in document.blocks where NSMaxRange(block.displayRange) <= length {
+        for (index, block) in document.blocks.enumerated() where NSMaxRange(block.displayRange) <= length {
             // The separator belongs to the block's paragraph, so an empty block still has a paragraph to style
             let paragraphRange = NSRange(
                 location: block.displayRange.location,
@@ -100,17 +104,23 @@ struct PreviewTheme {
             }
             result.addAttribute(.paragraphStyle, value: paragraphStyle(for: block), range: paragraphRange)
             if block.quoteDepth > 0 {
+                let previous = index > 0 ? document.blocks[index - 1].quoteDepth : 0
+                let next = document.blocks.indices.contains(index + 1) ? document.blocks[index + 1].quoteDepth : 0
                 result.addAttributes(
-                    [.previewQuoteDepth: block.quoteDepth, .previewQuoteIndent: quoteIndent],
+                    [
+                        .previewQuoteDepth: block.quoteDepth,
+                        .previewQuoteIndent: quoteIndent,
+                        .previewQuoteDepthSharedAbove: min(block.quoteDepth, previous),
+                        .previewQuoteDepthSharedBelow: min(block.quoteDepth, next),
+                    ],
                     range: paragraphRange
                 )
             }
             switch block.kind {
             case .codeBlock:
                 result.removeAttribute(.backgroundColor, range: block.displayRange)
-                result.addAttribute(
-                    .previewBlockStyle,
-                    value: PreviewBlockStyle.codeBlock.rawValue,
+                result.addAttributes(
+                    [.previewBlockStyle: PreviewBlockStyle.codeBlock.rawValue, .previewCodePadding: codePadding],
                     range: paragraphRange
                 )
             case .thematicBreak:
@@ -138,6 +148,11 @@ struct PreviewTheme {
         style.firstLineHeadIndent = firstLine
         style.headIndent = otherLines
         style.paragraphSpacing = block.isSeparatedFromNext ? blockGap : 0
+        if case .codeBlock = block.kind {
+            // The background reaches this far past the code, so the gap must clear it
+            style.paragraphSpacingBefore = codePadding
+            style.paragraphSpacing += codePadding
+        }
         return style
     }
 

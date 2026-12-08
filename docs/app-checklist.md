@@ -357,6 +357,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] lines, wrapped lines included, are spaced the same in Edit and Preview, so switching with `⌘E` moves no line; the cursor in Edit is no taller than the text
 - [ ] the items of a list typed without blank lines sit on consecutive lines as in Edit; a list with a blank line between items has the block gap between them; the gap stays before and after either list
 - [ ] block quotes show a bar per level and indent; a code block's tinted background spans the full width, also inside a quote; a thematic break draws a thin rule
+- [ ] a code block's background has the same padding above and below the code, and a quote's bars end at its last line; both keep the usual gap to the blocks around them, also a quote right after a code block. A quote's bars run unbroken across its paragraphs
 - [ ] a table shows a bold header, a rule under each row and the column alignments; cells wrap when the panel is narrowed and the table follows a resize
 - [ ] task checkboxes and images show as symbols; VoiceOver reads "Checked task", "Unchecked task" and "Image"
 - [ ] VoiceOver announces a table with rows and cells
