@@ -9,20 +9,50 @@ struct SwitcherRow: View {
     let tagField: TagField?
     let setTagText: (String) -> Void
     @FocusState private var isTagFieldFocused: Bool
+    @Environment(\.appearsActive) private var appearsActive
+
+    private static let selectedSecondaryOpacity = 0.75
+    private static let selectedBadgeOpacity = 0.55
+    private static let badgeOpacity = 0.25
+    private static let selectionCornerRadius: CGFloat = 8
+
+    private var usesEmphasizedSelection: Bool { isSelected && appearsActive }
+    private var primaryColor: Color {
+        usesEmphasizedSelection ? Color(nsColor: .alternateSelectedControlTextColor) : .primary
+    }
+    private var secondaryColor: Color {
+        usesEmphasizedSelection
+            ? Color(nsColor: .alternateSelectedControlTextColor).opacity(Self.selectedSecondaryOpacity) : .secondary
+    }
+    private var selectionColor: Color {
+        appearsActive
+            ? Color(nsColor: .selectedContentBackgroundColor)
+            : Color(nsColor: .unemphasizedSelectedContentBackgroundColor)
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "doc.text")
+                .foregroundStyle(secondaryColor)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(summary.title)
+                        .foregroundStyle(primaryColor)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     if summary.isConflictNote {
                         Text("Conflict")
                             .font(.caption2)
+                            .foregroundStyle(primaryColor)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(.orange.opacity(0.25), in: Capsule())
+                            .background(
+                                .orange.opacity(
+                                    usesEmphasizedSelection ? Self.selectedBadgeOpacity : Self.badgeOpacity
+                                ),
+                                in: Capsule()
+                            )
                             .accessibilityLabel(String(localized: "Conflict note"))
                     }
                 }
@@ -38,20 +68,24 @@ struct SwitcherRow: View {
                         }
                     }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(secondaryColor)
                     .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             Text(Self.relativeTime(of: summary.updated, now: now))
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(secondaryColor)
                 .lineLimit(1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isSelected ? Color.accentColor.opacity(0.25) : Color.clear)
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: Self.selectionCornerRadius, style: .continuous).fill(selectionColor)
+            }
+        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)

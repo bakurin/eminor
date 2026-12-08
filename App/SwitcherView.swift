@@ -63,6 +63,7 @@ struct SwitcherView: View {
                         }
                     }
                 }
+                .padding(.horizontal, 8)
             }
             .scrollIndicators(hidesScrollBars ? .never : .automatic)
             .onChange(of: model.selectedPath) { _, path in

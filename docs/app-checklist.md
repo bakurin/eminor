@@ -206,7 +206,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the switcher is readable in dark appearance and shows no animation with Reduce Motion
 - [ ] the toolbar's search field shows its own magnifying-glass icon before the placeholder, in light and dark appearance, vertically centred with the placeholder and typed text
 - [ ] a click on the search icon changes nothing (also with the tag field open)
-- [ ] VoiceOver reads each row (title, folder, tags, time) and the conflict badge
+- [ ] VoiceOver reads each row (title, folder, tags, time) and the conflict badge, and skips the leading document icon
+- [ ] the selected row is an inset rounded rectangle in the system selection colour with light text, in light and dark appearance; with the panel not key it turns grey with normal text colours
+- [ ] the "Conflict" badge on a selected row stays readable, key and not key
 - [ ] VoiceOver skips the search icon and reads the field as "Search notes"
 - [ ] a 5,000-note folder (generated with the CLI) filters without visible lag, and typing in the editor there shows no hitch at autosave
 - [ ] on that folder, `⌘P`, typing and `↵` at once opens the note without a visible wait for the rescan (if it fails, record it here with ⚠️ and plan the changed-files-only rescan named in D44)
