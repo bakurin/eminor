@@ -5,7 +5,7 @@ import EMinorCore
 @MainActor
 final class PanelController: PanelControlling {
     private let session: EditorSession
-    private let panel = NotesPanel()
+    private let panel: NotesPanel
     private let editor: EditorViewController
     private let content: PanelContentViewController
     private let overlays: PanelOverlays
@@ -31,7 +31,7 @@ final class PanelController: PanelControlling {
         self.overlays = overlays
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, overlays: overlays, editor: editor)
-        panel.contentViewController = content
+        panel = NotesPanel(content: content)
         panel.title = Self.windowTitle(session.panelTitle)
         panel.addTitlebarAccessoryViewController(actionMenu.accessory)
         actionMenu.onClick = { [weak self] in self?.showActionMenu() }

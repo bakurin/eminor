@@ -27,7 +27,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] typing in the panel leaves the previous app frontmost
 - [ ] the panel shows over a full-screen app and on another Space
 - [ ] with `hideOnDeactivate` on, clicking into the app you came from hides the panel; opening the folder picker does not
-- [ ] the panel's frame (position and size) survives a relaunch; it cannot be resized below 320 x 240
+- [ ] resize the panel to a non-default size and move it, quit, relaunch: width, height and position all match, also when quit with the switcher open; it cannot be resized below 320 x 240
 
 ## Shortcuts
 

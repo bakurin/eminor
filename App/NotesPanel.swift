@@ -6,7 +6,7 @@ final class NotesPanel: NSPanel {
     static let minimumSize = NSSize(width: 320, height: 240)
     private static let frameAutosaveName = "NotesPanel"
 
-    init() {
+    init(content: NSViewController) {
         super.init(
             contentRect: NSRect(origin: .zero, size: Self.defaultSize),
             styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
@@ -22,8 +22,10 @@ final class NotesPanel: NSPanel {
         standardWindowButton(.miniaturizeButton)?.isHidden = true
         standardWindowButton(.zoomButton)?.isHidden = true
         minSize = Self.minimumSize
+        contentViewController = content
         center()
-        // Restores the remembered frame when there is one, over the centred default
+        // Content is attached first because attaching it resizes the panel to the content's size, which would
+        // overwrite a restored frame
         setFrameAutosaveName(Self.frameAutosaveName)
     }
 
