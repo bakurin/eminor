@@ -232,6 +232,7 @@ A read-only overview of the open note's metadata (D54).
   - `"proportional"`: text in the system proportional font, code in the system monospaced font
   - a family that is not installed, matched by exact, case-sensitive name (`"menlo"` is not `"Menlo"`): the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it. A font installed while the app runs is used from the next launch or the next font setting change
   - bold and italic use the family's own faces; a family without a requested face shows the closest one it has (bold italic, then bold, then italic, then regular)
+- Lines have 0.2 × `fontSize` of extra space below each line, in the editor and in Preview alike
 
 ## Code highlighting
 

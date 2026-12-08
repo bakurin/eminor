@@ -41,7 +41,7 @@ struct PreviewTheme {
         guard let font = editorTheme.baseAttributes[.font] as? NSFont else {
             return editorTheme.pointSize
         }
-        return (font.ascender - font.descender + font.leading).rounded(.up)
+        return (font.ascender - font.descender + font.leading).rounded(.up) + editorTheme.lineSpacing
     }
 
     func attributedString(
@@ -74,7 +74,7 @@ struct PreviewTheme {
         for link in cell.links where NSMaxRange(link.range) <= result.length {
             result.addAttributes([.link: link.destination, .toolTip: link.destination], range: link.range)
         }
-        let style = NSMutableParagraphStyle()
+        let style = EditorTheme.paragraphStyle(lineSpacing: editorTheme.lineSpacing)
         style.alignment =
             switch alignment {
             case .leading: .natural
@@ -134,7 +134,7 @@ struct PreviewTheme {
             firstLine = quote + (depth - 1) * listIndent
             otherLines = firstLine + max(listIndent, CGFloat(block.markerWidth) * zeroWidth)
         }
-        let style = NSMutableParagraphStyle()
+        let style = EditorTheme.paragraphStyle(lineSpacing: editorTheme.lineSpacing)
         style.firstLineHeadIndent = firstLine
         style.headIndent = otherLines
         style.paragraphSpacing = block.isSeparatedFromNext ? blockGap : 0

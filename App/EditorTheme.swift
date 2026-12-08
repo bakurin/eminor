@@ -14,16 +14,20 @@ final class EditorTheme {
     ]
     private static let codeKinds: SpanKinds = [.inlineCode, .codeBlock]
     private static let blockquoteIndent: CGFloat = 16
+    private static let lineSpacingScale: CGFloat = 0.2
 
     let baseAttributes: [NSAttributedString.Key: Any]
     private let editorFont: EditorFont
     let pointSize: CGFloat
+    // Extra space below each line, shared with the preview so lines do not move when the mode changes
+    let lineSpacing: CGFloat
     private let usesInstalledFamily: Bool
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]
 
     init(font: EditorFont, size: Int) {
         editorFont = font
         pointSize = CGFloat(size)
+        lineSpacing = CGFloat(size) * Self.lineSpacingScale
         if case .family(let name) = font {
             usesInstalledFamily = EditorFontFaces.isInstalled(name)
         } else {
@@ -32,7 +36,7 @@ final class EditorTheme {
         baseAttributes = Self.makeAttributes(
             font: Self.textFont(editorFont: font, size: CGFloat(size)),
             color: .textColor,
-            paragraphStyle: NSParagraphStyle.default,
+            paragraphStyle: Self.paragraphStyle(lineSpacing: CGFloat(size) * Self.lineSpacingScale),
             kinds: []
         )
     }
@@ -125,12 +129,18 @@ final class EditorTheme {
     }
 
     private func paragraphStyle(for kinds: SpanKinds) -> NSParagraphStyle {
+        let style = Self.paragraphStyle(lineSpacing: lineSpacing)
         guard kinds.contains(.blockquote) else {
-            return NSParagraphStyle.default
+            return style
         }
-        let style = NSMutableParagraphStyle()
         style.firstLineHeadIndent = Self.blockquoteIndent
         style.headIndent = Self.blockquoteIndent
+        return style
+    }
+
+    static func paragraphStyle(lineSpacing: CGFloat) -> NSMutableParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.lineSpacing = lineSpacing
         return style
     }
 
