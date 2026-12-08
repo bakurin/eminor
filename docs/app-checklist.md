@@ -111,9 +111,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Menu
 
-- [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Help (About E Minor, Documentation), Quit E Minor
+- [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Help (About E Minor, Documentation), Quit
 - [ ] Help ▸ Documentation opens the repository in the browser
-- [ ] choosing a recent note opens it; Quit E Minor quits
+- [ ] choosing a recent note opens it; Quit quits
 - [ ] while conflict notes exist, the menu shows "Conflict notes to review: N" as a button; it disappears when none remain; choosing it shows the panel and opens the conflicts-only switcher, also with the note info open
 
 ## About

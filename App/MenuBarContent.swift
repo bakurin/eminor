@@ -59,7 +59,7 @@ struct MenuBarContent: View {
                 controller.openDocumentation()
             }
         }
-        Button(String(localized: "Quit E Minor")) {
+        Button(String(localized: "Quit")) {
             controller.quit()
         }
         .keyboardShortcut("q")
