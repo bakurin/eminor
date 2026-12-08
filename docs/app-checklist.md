@@ -353,6 +353,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 
 - [ ] headings, bold, italic, strikethrough, inline code and links show in the editor's font and colours with no markdown markers; light and dark follow the system
 - [ ] bulleted and numbered lists keep their bullets and numbers; wrapped lines hang under the item text, also in nested lists
+- [ ] paragraphs, headings and other blocks are as far apart as a blank line in Edit, at every font size
 - [ ] the items of a list typed without blank lines sit on consecutive lines as in Edit; a list with a blank line between items has the block gap between them; the gap stays before and after either list
 - [ ] block quotes show a bar per level and indent; a code block's tinted background spans the full width, also inside a quote; a thematic break draws a thin rule
 - [ ] a table shows a bold header, a rule under each row and the column alignments; cells wrap when the panel is narrowed and the table follows a resize

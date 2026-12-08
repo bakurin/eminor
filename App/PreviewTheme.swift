@@ -36,7 +36,13 @@ struct PreviewTheme {
 
     var quoteIndent: CGFloat { editorTheme.pointSize * 1.2 }
     var listIndent: CGFloat { editorTheme.pointSize * 1.6 }
-    var blockGap: CGFloat { editorTheme.pointSize * 0.7 }
+    // One blank line of the editor, so blocks sit as far apart as their paragraphs do in Edit
+    var blockGap: CGFloat {
+        guard let font = editorTheme.baseAttributes[.font] as? NSFont else {
+            return editorTheme.pointSize
+        }
+        return (font.ascender - font.descender + font.leading).rounded(.up)
+    }
 
     func attributedString(
         for document: PreviewDocument,

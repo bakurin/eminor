@@ -282,7 +282,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 
 - Body only; frontmatter is hidden as in the editor
 - The editor's font (`editorFont`, `fontSize`), appearance and colours, so the two modes differ only in markup. A change to these settings while in Preview redraws it in place
-- Blocks are separated by one fixed gap, whatever number of blank lines the source has, except inside a tight list (CommonMark: no blank line between its items or between the blocks of one item), whose items and their blocks follow each other without a gap, as in the editor
+- Blocks are separated by one fixed gap, the height of a blank line in the editor, whatever number of blank lines the source has, except inside a tight list (CommonMark: no blank line between its items or between the blocks of one item), whose items and their blocks follow each other without a gap, as in the editor
 - Nothing is read from disk or the network while rendering
 
 | Element | Shown as |
