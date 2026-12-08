@@ -12,23 +12,83 @@ extension PreviewRenderer.Collector {
     }
 
     mutating func visitUnorderedList(_ list: UnorderedList) {
-        listDepth += 1
-        defer { listDepth -= 1 }
-        let bullet = Self.bullets[(listDepth - 1) % Self.bullets.count]
+        enterList(list)
+        defer { lists.removeLast() }
+        let bullet = Self.bullets[(lists.count - 1) % Self.bullets.count]
         for item in list.listItems {
             visitItem(item, label: bullet)
         }
     }
 
     mutating func visitOrderedList(_ list: OrderedList) {
-        listDepth += 1
-        defer { listDepth -= 1 }
+        enterList(list)
+        defer { lists.removeLast() }
         let start = Int(clamping: list.startIndex)
         for (index, item) in list.listItems.enumerated() {
             let number = start.addingReportingOverflow(index)
             let value = number.overflow ? Int.max : number.partialValue
             visitItem(item, label: String(value) + orderedDelimiter(of: item))
         }
+    }
+
+    // MARK: Tightness
+
+    private mutating func enterList(_ list: some ListItemContainer) {
+        lists.append(listIsTight.count)
+        listIsTight.append(isTight(list))
+    }
+
+    // CommonMark: a list is loose when a blank line separates two of its items or two blocks directly inside one item
+    private func isTight(_ list: some ListItemContainer) -> Bool {
+        let items = Array(list.listItems)
+        for (index, item) in items.enumerated() {
+            let blocks = Array(item.children)
+            if zip(blocks, blocks.dropFirst()).contains(where: { hasBlankLine(between: $0, and: $1) }) {
+                return false
+            }
+            if index + 1 < items.count, hasBlankLine(between: item, and: items[index + 1]) {
+                return false
+            }
+        }
+        return true
+    }
+
+    private func hasBlankLine(between first: Markup, and second: Markup) -> Bool {
+        guard let secondRange = second.range else {
+            return false
+        }
+        let end = contentEnd(of: first)
+        let start = min(offset(of: secondRange.lowerBound), bytes.count)
+        guard end < start else {
+            return false
+        }
+        // Only lines that lie wholly between the two count; container prefixes leave `>` on a blank line
+        var lineStart: Int?
+        for position in end..<start where bytes[position] == UInt8(ascii: "\n") {
+            if let lineStart, bytes[lineStart..<position].allSatisfy(Self.isBlankLineByte) {
+                return true
+            }
+            lineStart = position + 1
+        }
+        return false
+    }
+
+    // A container's range can run on over the blank lines after it, so its content ends where its last leaf does
+    private func contentEnd(of markup: Markup) -> Int {
+        var last = markup
+        while last is BlockQuote || last is ListItem || last is ListItemContainer, last.childCount > 0,
+            let child = last.child(at: last.childCount - 1)
+        {
+            last = child
+        }
+        if last is ListItem, let range = last.range {
+            return offset(of: range.lowerBound)
+        }
+        return sourceBytes(of: last).upperBound
+    }
+
+    private static func isBlankLineByte(_ byte: UInt8) -> Bool {
+        Line.isSpaceOrTab(byte) || byte == UInt8(ascii: "\r") || byte == UInt8(ascii: ">")
     }
 
     // MARK: Items

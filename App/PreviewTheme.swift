@@ -131,7 +131,7 @@ struct PreviewTheme {
         let style = NSMutableParagraphStyle()
         style.firstLineHeadIndent = firstLine
         style.headIndent = otherLines
-        style.paragraphSpacing = blockGap
+        style.paragraphSpacing = block.isSeparatedFromNext ? blockGap : 0
         return style
     }
 

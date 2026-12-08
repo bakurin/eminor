@@ -14,6 +14,9 @@ public struct PreviewBlock: Equatable, Sendable {
     /// The width, in characters of the display text, of the marker the block's first line is indented past; 0 when
     /// the block is not the first of a list item.
     public let markerWidth: Int
+    /// Whether a gap separates the block from the next one; `false` between blocks of the same tight list, whose
+    /// items follow each other without blank lines as in CommonMark.
+    public let isSeparatedFromNext: Bool
 
     public init(
         kind: PreviewBlockKind,
@@ -21,7 +24,8 @@ public struct PreviewBlock: Equatable, Sendable {
         sourceRange: NSRange,
         quoteDepth: Int = 0,
         listDepth: Int = 0,
-        markerWidth: Int = 0
+        markerWidth: Int = 0,
+        isSeparatedFromNext: Bool = true
     ) {
         self.kind = kind
         self.displayRange = displayRange
@@ -29,5 +33,6 @@ public struct PreviewBlock: Equatable, Sendable {
         self.quoteDepth = quoteDepth
         self.listDepth = listDepth
         self.markerWidth = markerWidth
+        self.isSeparatedFromNext = isSeparatedFromNext
     }
 }

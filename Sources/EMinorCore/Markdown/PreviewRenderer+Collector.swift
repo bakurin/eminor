@@ -9,8 +9,9 @@ extension PreviewRenderer {
             var displayRange: NSRange
             var sourceBytes: Range<Int>
             var quoteDepth: Int
-            var listDepth: Int
             var markerWidth: Int
+            // The lists that contain the block, outermost first, as indices into `listIsTight`
+            var lists: [Int]
         }
 
         // A list marker waits for the first leaf block of its item, which draws it
@@ -39,7 +40,8 @@ extension PreviewRenderer {
         var links: [LinkSpan] = []
         var pending: [PendingBlock] = []
         var quoteDepth = 0
-        var listDepth = 0
+        var lists: [Int] = []
+        var listIsTight: [Bool] = []
         var markers: [PendingMarker] = []
         var checkboxes: [DrawnCheckbox] = []
         var tables: [PreviewTable] = []
@@ -67,14 +69,16 @@ extension PreviewRenderer {
                 let upper = utf16Offset[bytes.upperBound] ?? lower
                 return NSRange(location: lower, length: upper - lower)
             }
-            let blocks = pending.map { block in
-                PreviewBlock(
+            let blocks = pending.indices.map { index in
+                let block = pending[index]
+                return PreviewBlock(
                     kind: block.kind,
                     displayRange: block.displayRange,
                     sourceRange: range(of: block.sourceBytes),
                     quoteDepth: block.quoteDepth,
-                    listDepth: block.listDepth,
-                    markerWidth: block.markerWidth
+                    listDepth: block.lists.count,
+                    markerWidth: block.markerWidth,
+                    isSeparatedFromNext: !isInSameTightList(block, index + 1 < pending.count ? pending[index + 1] : nil)
                 )
             }
             let drawn = checkboxes.map { checkbox in
@@ -124,10 +128,18 @@ extension PreviewRenderer {
                     displayRange: NSRange(location: start, length: length - start),
                     sourceBytes: sourceBytes(of: markup),
                     quoteDepth: quoteDepth,
-                    listDepth: listDepth,
-                    markerWidth: markerWidth
+                    markerWidth: markerWidth,
+                    lists: lists
                 )
             )
+        }
+
+        private func isInSameTightList(_ block: PendingBlock, _ next: PendingBlock?) -> Bool {
+            guard let next else {
+                return false
+            }
+            let common = zip(block.lists, next.lists).prefix { $0 == $1 }.last?.0
+            return common.map { listIsTight[$0] } ?? false
         }
 
         func sourceBytes(of markup: Markup) -> Range<Int> {

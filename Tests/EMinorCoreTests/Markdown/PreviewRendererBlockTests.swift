@@ -128,6 +128,42 @@ struct PreviewRendererBlockTests {
         #expect(document.blocks.map(\.markerWidth) == [0, 0, 2, 2, 0, 2])
     }
 
+    struct GapCase: Sendable, CustomTestStringConvertible {
+        let body: String
+        let separated: [Bool]
+
+        init(_ body: String, _ separated: [Bool]) {
+            self.body = body
+            self.separated = separated
+        }
+
+        var testDescription: String {
+            body.debugDescription
+        }
+    }
+
+    @Test(arguments: [
+        GapCase("# h\n\n- [x] a\n- [ ] b\n- c\n\nd", [true, false, false, true, true]),
+        GapCase("- a\n\n- b\n- c", [true, true, true]),
+        GapCase("- a\n\n  b\n- c", [true, true, true]),
+        GapCase("- a\n  b\n- c", [false, true]),
+        GapCase("1. a\n2. b\n\n3. c", [true, true, true]),
+        GapCase("> - a\n> - b\n>\n> c", [false, true, true]),
+        GapCase("> - a\n>\n> - b", [true, true]),
+        GapCase("- a\n  - b\n  - c\n- d", [false, false, false, true]),
+        GapCase("- a\n  - b\n\n  - c\n- d", [false, true, false, true]),
+        GapCase("- a\n  ```\n  x\n  ```\n- b", [false, false, true]),
+        GapCase("- a\n- b\n\n* c\n* d", [false, true, false, true]),
+        GapCase("-\n- a", [false, true]),
+        GapCase("-\n\n- a", [true, true]),
+        GapCase("- a\r\n- b\r\n\r\n- c", [true, true, true]),
+        GapCase("- a\n  > b\n- c", [false, false, true]),
+    ])
+    func blocksOfATightListHaveNoGapBetweenThem(gapCase: GapCase) {
+        let document = render(gapCase.body)
+        #expect(document.blocks.map(\.isSeparatedFromNext) == gapCase.separated)
+    }
+
     @Test func nestedMarkersAddUp() {
         let document = render("- - a")
         #expect(document.blocks.map(\.markerWidth) == [4])
