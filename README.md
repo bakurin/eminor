@@ -4,7 +4,7 @@ Quick markdown notes in a floating macOS panel, one hotkey away and scriptable f
 
 E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are working on, full-screen apps included, with the note styled as you type. Every note is a plain `.md` file in a folder you choose (iCloud Drive by default), so any editor, sync tool or script can work with it, and the `eminor` CLI creates, searches, edits and opens notes from a terminal or a coding agent.
 
-![The E Minor panel over a code editor](docs/images/panel.png)
+![The same E Minor note in Edit, with its markdown styled in place, and in Preview](docs/images/panel.png)
 
 ## Features
 
