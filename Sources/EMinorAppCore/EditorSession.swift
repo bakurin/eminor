@@ -411,6 +411,12 @@
             await enqueue { await self.shownNoteDetailsStep() }.value
         }
 
+        /// The path of the open note while its file exists, following renames the session has noticed. It is `nil`
+        /// for a new note that has no file yet, for a note whose file was deleted elsewhere, and when no note is open.
+        public var shownNotePath: NotePath? {
+            note?.hasFile == true ? note?.loaded?.path : nil
+        }
+
         // Resolves when the latest conflict version sweep has finished
         func waitUntilConflictSweepSettled() async {
             await conflictSweep?.value
@@ -442,11 +448,6 @@
         }
 
         // MARK: Chain
-
-        // The path of the open note while its file exists
-        var shownNotePath: NotePath? {
-            note?.hasFile == true ? note?.loaded?.path : nil
-        }
 
         @discardableResult
         func enqueue<Output: Sendable>(_ operation: @escaping @MainActor () async -> Output) -> Task<

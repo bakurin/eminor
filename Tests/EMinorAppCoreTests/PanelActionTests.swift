@@ -17,6 +17,11 @@
             #expect(action.shortcut == shortcut)
         }
 
+        @Test(arguments: [PanelAction.exportMarkdown, .exportPDF])
+        func exportActionsHaveNoShortcut(action: PanelAction) {
+            #expect(action.shortcut == nil)
+        }
+
         @Test(arguments: PanelAction.allCases)
         func shortcutMapsBackToItsAction(action: PanelAction) {
             switch action.shortcut {
@@ -24,6 +29,8 @@
                 #expect(PanelAction(commandKey: key) == action)
             case .control(let key):
                 #expect(PanelAction(controlKey: key) == action)
+            case nil:
+                #expect(action == .exportMarkdown || action == .exportPDF)
             }
         }
 
@@ -40,7 +47,7 @@
 
         @Test
         func shortcutsAreUnique() {
-            let shortcuts = PanelAction.allCases.map(\.shortcut)
+            let shortcuts = PanelAction.allCases.compactMap(\.shortcut)
             for (index, shortcut) in shortcuts.enumerated() {
                 #expect(!shortcuts[(index + 1)...].contains(shortcut))
             }

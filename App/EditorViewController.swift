@@ -143,6 +143,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         scrollView.setHidesScrollBars(hidesScrollBars)
     }
 
+    var previewTheme: PreviewTheme {
+        PreviewTheme(editorTheme: theme)
+    }
+
     func configure(font: EditorFont, size: Int) {
         theme = EditorTheme(font: font, size: size)
         resetTypingAttributes()

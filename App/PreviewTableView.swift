@@ -79,6 +79,15 @@ final class PreviewTableView: NSView, NSTextViewDelegate {
         layoutMetrics(width: width).rows.reduce(0, +)
     }
 
+    // Where each row ends, so a printed page can break between rows
+    var rowBottoms: [CGFloat] {
+        var bottom: CGFloat = 0
+        return layoutMetrics(width: bounds.width).rows.map { rowHeight in
+            bottom += rowHeight
+            return bottom
+        }
+    }
+
     override func layout() {
         super.layout()
         let metrics = layoutMetrics(width: bounds.width)

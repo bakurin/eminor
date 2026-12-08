@@ -1,5 +1,6 @@
 #if os(macOS)
-    /// An action of the panel's action menu. Each has one shortcut, shared by the menu and the panel's key handling.
+    /// An action of the panel's action menu. An action with a shortcut shares it between the menu and the panel's key
+    /// handling; the export actions have none.
     public enum PanelAction: CaseIterable, Sendable {
         case newNote
         case openNote
@@ -8,8 +9,10 @@
         case moveToTrash
         case openSettings
         case hidePanel
+        case exportMarkdown
+        case exportPDF
 
-        public var shortcut: PanelShortcut {
+        public var shortcut: PanelShortcut? {
             switch self {
             case .newNote: .command("n")
             case .openNote: .command("p")
@@ -18,6 +21,7 @@
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
+            case .exportMarkdown, .exportPDF: nil
             }
         }
 

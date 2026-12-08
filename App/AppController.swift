@@ -22,7 +22,9 @@ final class AppController {
     @ObservationIgnored private let homeDirectory: URL
     @ObservationIgnored private let version: String
     @ObservationIgnored private var isInstallingAgentSkill = false
-    @ObservationIgnored private var notesDirectory: URL?
+    @ObservationIgnored private var notesDirectory: URL? {
+        didSet { panel.notesDirectory = notesDirectory }
+    }
     @ObservationIgnored private var settingsController: SettingsController?
     @ObservationIgnored private var settingsWindow: SettingsWindowController?
     @ObservationIgnored private var aboutPanel: AboutPanelController?

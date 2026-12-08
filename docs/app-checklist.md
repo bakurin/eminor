@@ -27,6 +27,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] typing in the panel leaves the previous app frontmost
 - [ ] the panel shows over a full-screen app and on another Space
 - [ ] with `hideOnDeactivate` on, clicking into the app you came from hides the panel; opening the folder picker does not
+- [ ] with another app frontmost, a sheet on the panel takes typing and that app stays frontmost
+- [ ] with `inactiveOpacity` below 100 the panel does not dim behind its sheet and dims again when the sheet ends and the panel is not key
+- [ ] the global hotkey with a sheet open, including the "Replace?" sheet, cancels it and hides the panel; showing the panel again shows no sheet
 - [ ] resize the panel to a non-default size and move it, quit, relaunch: width, height and position all match, also when quit with the switcher open; it cannot be resized below 320 x 240
 
 ## Shortcuts
@@ -42,6 +45,13 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] with the switcher closed the toolbar shows only the "…" button and the magnifier, never a search field and never the `>>` overflow button; they look like Finder's round buttons, the magnifier at the trailing edge
 - [ ] opening a note from the switcher, `Esc` and `⌘P` replace the field with the magnifier and leave the keyboard in the editor, not in the field
 - [ ] the "…" toolbar button shows the `ellipsis` symbol without a menu arrow, in light and dark; VoiceOver reads "Actions"; hover shows its highlight
+- [ ] Share and "…" sit in one glass capsule like Finder's, with even padding and an even gap between the icons, in light and dark; the magnifier stays a separate shape
+- [ ] Share to Messages, Mail, Notes and AirDrop sends the note's body without the frontmatter, including unsaved edits, and saves nothing
+- [ ] Share is disabled with no note open and with a whitespace-only note
+- [ ] the panel stays visible and undimmed while the share picker is open; cancelling it keeps the panel and its focus
+- [ ] choosing a service that opens another app hides the panel with `hideOnDeactivate` on
+- [ ] the hotkey with the share picker open hides the panel cleanly
+- [ ] VoiceOver reads "Share" for the button
 - [ ] the compact toolbar has the same height with the switcher and Note Info open or closed; the editor, Preview, banners, the switcher and Note Info stay below it; dragging the bar moves the panel
 - [ ] at 320 pt with a long title the "…" button stays visible and the title truncates before it
 - [ ] a click opens the menu below the button with a gap; `⌘K` opens it below the toolbar at the panel's trailing edge
@@ -61,6 +71,27 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘K` opens the menu in the editor and in the switcher's query field, and does nothing in the tag field
 - [ ] `⌘K` opens the menu on AZERTY and Dvorak layouts
 - [ ] an item's shortcut pressed while the menu is open chooses it once (no double firing)
+- [ ] the Export submenu shows Markdown… and PDF… without shortcuts, in light and dark, and follows a forced appearance
+- [ ] Export and both its items are disabled with no folder, with no note in the editor and in a new note with only whitespace; with a note having text they are enabled, also while the switcher is open
+
+## Export
+
+- [ ] Export ▸ Markdown… suggests the note's file name with `.md` for a saved note, and a slug of the title line for a new note
+- [ ] after exporting to a folder outside the notes folder, the next sheet starts in that folder; when the last folder was inside the notes folder, it starts in Documents
+- [ ] choosing the notes folder or one of its subfolders is refused in the sheet with "Choose a folder outside the notes folder." and the sheet stays open
+- [ ] choosing an existing file outside the notes folder asks to replace it and replaces it with the note's body without the frontmatter
+- [ ] a read-only destination shows the alert on the panel and leaves the note unchanged
+- [ ] cancelling the sheet does nothing
+- [ ] hiding the panel (hotkey, Hide Panel) with an export sheet open cancels the sheet; it does not come back with the panel, and switching apps with the sheet open keeps the panel
+- [ ] the panel's opacity stays right after a sheet closes
+- [ ] Export ▸ PDF… suggests the note's file name with `.pdf`; the PDF matches Preview in font, size and spacing, including after changing the font settings
+- [ ] with the Mac in dark mode and Appearance forced to Dark the PDF is dark text on white
+- [ ] a code block, a quote and a rule across page breaks: no line is cut, backgrounds and rules are drawn, a code block taller than a page continues on the next page
+- [ ] a table taller than a page continues on the next page between rows, and everything after it is present; no document icon is drawn over a table
+- [ ] a note with images and tasks: task boxes and the image placeholder are dark like the text, not solid squares
+- [ ] page margins equal the system's print margins; also with another default paper size
+- [ ] Preview keeps updating and scrolling while and after exporting, and the editor's text is unchanged
+- [ ] a read-only destination for the PDF shows the alert on the panel
 
 ## Notes folder
 

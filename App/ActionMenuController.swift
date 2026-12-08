@@ -84,8 +84,23 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
                 menu.addItem(.separator())
             case .item(let item):
                 menu.addItem(makeItem(item))
+            case .submenu(let submenu):
+                menu.addItem(makeSubmenuItem(submenu))
             }
         }
+    }
+
+    private func makeSubmenuItem(_ submenu: ActionMenu.Submenu) -> NSMenuItem {
+        let title = String(localized: "Export")
+        let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        let child = NSMenu(title: title)
+        child.autoenablesItems = false
+        for item in submenu.items {
+            child.addItem(makeItem(item))
+        }
+        parent.submenu = child
+        parent.isEnabled = submenu.isEnabled
+        return parent
     }
 
     private func makeItem(_ item: ActionMenu.Item) -> NSMenuItem {
@@ -103,6 +118,8 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
         case .control(let character):
             menuItem.keyEquivalent = String(character)
             menuItem.keyEquivalentModifierMask = .control
+        case nil:
+            break
         }
         return menuItem
     }

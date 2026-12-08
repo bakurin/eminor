@@ -11,12 +11,21 @@ final class PanelController: PanelControlling {
     private let overlays: PanelOverlays
     private let actionMenu = ActionMenuController()
     private let searchItem = SwitcherSearchItem()
+    private let shareItem = ShareToolbarItem()
     private let toolbar: PanelToolbar
+    private let exporter = NoteExporter()
+    private lazy var exportCoordinator = NoteExportCoordinator(
+        window: panel,
+        exporter: exporter,
+        notesRoot: { [weak self] in self?.notesDirectory }
+    )
     private var hidesOnDeactivate = false
     private var inactiveOpacity = 100
     private var appliedEditorStyle: EditorStyle?
     private var observers: [any NSObjectProtocol] = []
     private var workspaceObserver: (any NSObjectProtocol)?
+
+    var notesDirectory: URL?
 
     private struct EditorStyle: Equatable {
         let font: EditorFont
@@ -33,7 +42,9 @@ final class PanelController: PanelControlling {
         self.overlays = overlays
         editor = EditorViewController(session: session)
         content = PanelContentViewController(session: session, overlays: overlays, editor: editor)
-        toolbar = PanelToolbar(items: [actionMenu.item, searchItem.magnifierItem, searchItem.searchItem])
+        toolbar = PanelToolbar(items: [
+            shareItem.item, actionMenu.item, searchItem.magnifierItem, searchItem.searchItem,
+        ])
         panel = NotesPanel(content: content, toolbar: toolbar.toolbar)
         panel.title = Self.windowTitle(session.panelTitle)
         searchItem.onOpen = { [weak self, overlays] in
@@ -46,6 +57,7 @@ final class PanelController: PanelControlling {
                 }
             }
         }
+        shareItem.text = { [weak self] in self?.noteText }
         searchItem.onQueryChange = { [weak self] text in self?.queryFieldChanged(text) }
         content.focusSearchField = { [weak self] in self?.searchItem.focus() }
         content.isSearchFieldFocused = { [weak self] in self?.searchItem.isFocused ?? false }
@@ -69,6 +81,10 @@ final class PanelController: PanelControlling {
             center.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) {
                 [weak self] _ in
                 MainActor.assumeIsolated { self?.panelResignedKey() }
+            },
+            center.addObserver(forName: NSWindow.didEndSheetNotification, object: panel, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.updateOpacity() }
             },
         ]
         // The task ends with the app: the controller and the session live as long as the panel
@@ -178,11 +194,26 @@ final class PanelController: PanelControlling {
     func hide() {
         actionMenu.cancelTracking()
         overlays.dismissAll()
+        endAttachedSheets()
         panel.orderOut(nil)
         Task { await session.saveNow() }
     }
 
     // MARK: Private helpers
+
+    // A sheet outlives its window's ordering out and would come back with the panel, so each one, the innermost first,
+    // ends as cancelled
+    private func endAttachedSheets() {
+        var sheets: [NSWindow] = []
+        var window: NSWindow = panel
+        while let sheet = window.attachedSheet {
+            sheets.append(sheet)
+            window = sheet
+        }
+        for sheet in sheets.reversed() {
+            sheet.sheetParent?.endSheet(sheet, returnCode: .cancel)
+        }
+    }
 
     private func bringToFront() {
         // An inactive app's normal-level window would otherwise be ordered behind the active app's windows
@@ -208,6 +239,14 @@ final class PanelController: PanelControlling {
             onOpenSettings?()
         case .hidePanel:
             hide()
+        case .exportMarkdown:
+            if let text = noteText {
+                exportCoordinator.exportMarkdown(text: text, notePath: session.shownNotePath)
+            }
+        case .exportPDF:
+            if let text = noteText {
+                exportCoordinator.exportPDF(text: text, notePath: session.shownNotePath, theme: editor.previewTheme)
+            }
         }
     }
 
@@ -226,6 +265,17 @@ final class PanelController: PanelControlling {
         return false
     }
 
+    private var noteText: String? {
+        if case .note(let text, _) = session.content {
+            return text
+        }
+        return nil
+    }
+
+    private var canExport: Bool {
+        noteText.map(NoteExport.isExportable) ?? false
+    }
+
     private func showActionMenu() {
         actionMenu.popUpBelowToolbar(in: content.view)
     }
@@ -235,6 +285,7 @@ final class PanelController: PanelControlling {
             hasFolder: session.content != .noFolder,
             hasNote: hasNote,
             canTrash: overlays.canTrash,
+            canExport: canExport,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isPreviewing: session.mode == .preview
@@ -283,6 +334,11 @@ final class PanelController: PanelControlling {
         Task { [weak self] in
             for await hasFolder in Observations({ session.content != .noFolder }) {
                 self?.searchItem.setEnabled(hasFolder)
+            }
+        }
+        Task { [weak self] in
+            for await _ in Observations({ session.content }) {
+                self?.shareItem.setEnabled(self?.canExport ?? false)
             }
         }
     }
@@ -381,7 +437,7 @@ final class PanelController: PanelControlling {
 
     private func updateOpacity() {
         let alpha = PanelOpacity.alphaValue(
-            isKey: panel.isKeyWindow || isActionMenuOpen,
+            isKey: panel.isKeyWindow || isActionMenuOpen || panel.attachedSheet != nil,
             inactiveOpacity: inactiveOpacity,
             reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         )

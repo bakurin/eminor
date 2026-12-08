@@ -24,6 +24,8 @@ struct PreviewTheme {
     nonisolated static let maximumListDepth = 8
 
     let editorTheme: EditorTheme
+    // Template symbols print as solid shapes, so an export tints them in the text colour
+    var tintsSymbols = false
 
     // The main preview view sets its cursor itself, so a cursor attribute would only compete with it
     static var linkTextAttributes: [NSAttributedString.Key: Any] {
@@ -223,7 +225,7 @@ struct PreviewTheme {
         else {
             return attachment
         }
-        attachment.image = image
+        attachment.image = tintsSymbols ? tinted(image) : image
         attachment.bounds = CGRect(
             x: 0,
             y: (font.capHeight - image.size.height) / 2,
@@ -231,6 +233,42 @@ struct PreviewTheme {
             height: image.size.height
         )
         return attachment
+    }
+
+    // A bitmap with an alpha channel: a symbol image drawn into a PDF context loses its transparency
+    private func tinted(_ image: NSImage) -> NSImage {
+        // Enough pixels that the symbol stays sharp in a PDF viewed zoomed in
+        let scale: CGFloat = 4
+        let color = (editorTheme.baseAttributes[.foregroundColor] as? NSColor) ?? .labelColor
+        guard
+            let bitmap = NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int((image.size.width * scale).rounded(.up)),
+                pixelsHigh: Int((image.size.height * scale).rounded(.up)),
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ),
+            let context = NSGraphicsContext(bitmapImageRep: bitmap)
+        else {
+            return image
+        }
+        let rect = CGRect(origin: .zero, size: CGSize(width: bitmap.pixelsWide, height: bitmap.pixelsHigh))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSAppearance(named: .aqua)?.performAsCurrentDrawingAppearance {
+            image.draw(in: rect)
+            color.set()
+            rect.fill(using: .sourceIn)
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let result = NSImage(size: image.size)
+        result.addRepresentation(bitmap)
+        return result
     }
 
     private func setAttachment(_ attachment: NSTextAttachment, at offset: Int, in result: NSMutableAttributedString) {

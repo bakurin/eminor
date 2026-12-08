@@ -10,6 +10,8 @@ extension PanelAction {
         case .moveToTrash: String(localized: "Move to Trash")
         case .openSettings: String(localized: "Settings…")
         case .hidePanel: String(localized: "Hide Panel")
+        case .exportMarkdown: String(localized: "Markdown…")
+        case .exportPDF: String(localized: "PDF…")
         }
     }
 }

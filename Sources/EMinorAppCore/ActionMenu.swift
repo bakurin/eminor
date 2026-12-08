@@ -7,8 +7,19 @@
             public let isChecked: Bool
         }
 
+        /// A group of items shown as a submenu
+        public struct Submenu: Equatable, Sendable {
+            public let items: [Item]
+
+            /// Whether any item is enabled
+            public var isEnabled: Bool {
+                items.contains(where: \.isEnabled)
+            }
+        }
+
         public enum Entry: Equatable, Sendable {
             case item(Item)
+            case submenu(Submenu)
             case separator
         }
 
@@ -18,10 +29,13 @@
         /// is also disabled when `canTrash` is `false`. Open Note… is checked while the switcher is open.
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
         /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
+        /// The Export items are disabled without a folder or a note and when `canExport` is `false`; the switcher
+        /// does not affect them.
         public static func entries(
             hasFolder: Bool,
             hasNote: Bool,
             canTrash: Bool,
+            canExport: Bool,
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
             isPreviewing: Bool
@@ -29,11 +43,21 @@
             func item(_ action: PanelAction, isEnabled: Bool = true, isChecked: Bool = false) -> Entry {
                 .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
             }
+            let canExportNote = hasFolder && hasNote && canExport
             return [
                 item(.newNote, isEnabled: hasFolder),
                 item(.openNote, isEnabled: hasFolder, isChecked: isSwitcherPresented),
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 item(.togglePreview, isEnabled: hasFolder && hasNote, isChecked: isPreviewing),
+                .separator,
+                .submenu(
+                    Submenu(
+                        items: [
+                            Item(action: .exportMarkdown, isEnabled: canExportNote, isChecked: false),
+                            Item(action: .exportPDF, isEnabled: canExportNote, isChecked: false),
+                        ]
+                    )
+                ),
                 .separator,
                 item(.moveToTrash, isEnabled: hasFolder && canTrash),
                 .separator,

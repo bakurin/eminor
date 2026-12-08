@@ -129,6 +129,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - Logic that decides what the app does (saving, conflicts, leaving a note, menu content, hotkey mapping) goes in `EMinorAppCore` and is unit tested with `swift test`. `App/` is a thin shell that draws views, forwards events and owns every `String(localized:)` string; `EMinorAppCore` returns typed values such as `AppWarning` and `Banner`. `swift build` does not compile `App/`; it needs `xcodegen generate` and `xcodebuild`
 - UI code never touches the file system directly; it goes through the store
 - Never touch `NSTextView.layoutManager`: it silently switches the view to TextKit 1. Styling writes attributes through `textStorage` only
+- Printing Preview content (PDF export) chooses its own page rects through `PrintPagination`; AppKit's pagination drops a table taller than a page and everything after it (D71). Symbol attachments are drawn tinted in print, because template symbols print as solid shapes
 - User-facing strings use `String(localized:)`, English only for now
 - Respect system settings: light/dark appearance, Reduce Motion, accessibility labels on controls without text
 

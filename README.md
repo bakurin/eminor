@@ -13,6 +13,7 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 - Markdown styled in place (markers dimmed, not hidden), syntax highlighting in fenced code blocks, clickable task checkboxes and `⌘`-click links
 - Read-only Preview of the rendered note (`⌘E`)
 - Switcher (`⌘P`) with fuzzy search, tag editing and note creation; action menu (`⌘K`)
+- Share the open note from the panel's toolbar, or export it as Markdown or as a PDF of its Preview from the action menu
 - Autosave; notes changed by the CLI, other editors or iCloud show up live
 - iCloud conflicts are kept as sibling conflict notes, never lost
 - Notes that iCloud keeps online only ("Optimize Mac Storage") are listed by filename without downloading the folder; a note you open shows "Downloading…" and opens by itself when it arrives

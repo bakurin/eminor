@@ -8,6 +8,26 @@
             .item(ActionMenu.Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
         }
 
+        private func exportSubmenu(isEnabled: Bool = true) -> ActionMenu.Entry {
+            .submenu(
+                ActionMenu.Submenu(
+                    items: [
+                        ActionMenu.Item(action: .exportMarkdown, isEnabled: isEnabled, isChecked: false),
+                        ActionMenu.Item(action: .exportPDF, isEnabled: isEnabled, isChecked: false),
+                    ]
+                )
+            )
+        }
+
+        private func submenu(in entries: [ActionMenu.Entry]) -> ActionMenu.Submenu? {
+            for entry in entries {
+                if case .submenu(let submenu) = entry {
+                    return submenu
+                }
+            }
+            return nil
+        }
+
         private func entry(_ action: PanelAction, in entries: [ActionMenu.Entry]) -> ActionMenu.Entry? {
             entries.first {
                 if case .item(let item) = $0 {
@@ -23,6 +43,7 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -33,6 +54,8 @@
                     item(.openNote),
                     item(.noteInfo),
                     item(.togglePreview),
+                    .separator,
+                    exportSubmenu(),
                     .separator,
                     item(.moveToTrash),
                     .separator,
@@ -59,6 +82,7 @@
                 hasFolder: hasFolder,
                 hasNote: true,
                 canTrash: canTrash,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -76,6 +100,7 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -94,6 +119,7 @@
                 hasFolder: hasFolder,
                 hasNote: hasNote,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -107,6 +133,7 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: isNoteInfoPresented,
                 isPreviewing: false
@@ -125,6 +152,7 @@
                 hasFolder: hasFolder,
                 hasNote: hasNote,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -138,11 +166,66 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canExport: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: isPreviewing
             )
             #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isChecked: isPreviewing))
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, hasNote: true, canExport: true, enabled: true),
+            (hasFolder: false, hasNote: true, canExport: true, enabled: false),
+            (hasFolder: true, hasNote: false, canExport: true, enabled: false),
+            (hasFolder: true, hasNote: true, canExport: false, enabled: false),
+            (hasFolder: false, hasNote: false, canExport: false, enabled: false),
+        ])
+        func exportNeedsAFolderANoteAndExportableText(
+            hasFolder: Bool,
+            hasNote: Bool,
+            canExport: Bool,
+            enabled: Bool
+        ) {
+            let entries = ActionMenu.entries(
+                hasFolder: hasFolder,
+                hasNote: hasNote,
+                canTrash: true,
+                canExport: canExport,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false,
+                isPreviewing: false
+            )
+            #expect(entries.contains(exportSubmenu(isEnabled: enabled)))
+            #expect(submenu(in: entries)?.isEnabled == enabled)
+        }
+
+        @Test
+        func submenuIsEnabledWhenAnyItemIsEnabled() {
+            let submenu = ActionMenu.Submenu(
+                items: [
+                    ActionMenu.Item(action: .exportMarkdown, isEnabled: false, isChecked: false),
+                    ActionMenu.Item(action: .exportPDF, isEnabled: true, isChecked: false),
+                ]
+            )
+            #expect(submenu.isEnabled)
+            #expect(!ActionMenu.Submenu(items: []).isEnabled)
+        }
+
+        @Test(arguments: [true, false], [true, false])
+        func exportIgnoresTheOverlayAndPreviewState(isSwitcherPresented: Bool, isNoteInfoPresented: Bool) {
+            for isPreviewing in [true, false] {
+                let entries = ActionMenu.entries(
+                    hasFolder: true,
+                    hasNote: true,
+                    canTrash: true,
+                    canExport: true,
+                    isSwitcherPresented: isSwitcherPresented,
+                    isNoteInfoPresented: isNoteInfoPresented,
+                    isPreviewing: isPreviewing
+                )
+                #expect(entries.contains(exportSubmenu()))
+            }
         }
     }
 #endif

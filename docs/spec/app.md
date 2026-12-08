@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar and notes that are not downloaded (verification on a real iCloud folder pending).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar, the Share button and Export (Markdown and PDF) through the action menu and notes that are not downloaded (verification on a real iCloud folder pending).
 
 ## App type
 
@@ -25,10 +25,11 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - Default size 480 × 600 pt, resizable, minimum 320 × 240. Position and size are remembered across launches (UI state, not a setting)
 - Appearance follows the `appearance` setting
 - Whenever the panel is not the key window, including while the Settings or About window is key, its opacity is `inactiveOpacity` percent. The panel is fully opaque when it is key, and always when macOS "Reduce transparency" is on. The change animates briefly, and instantly when "Reduce motion" is on. Showing the panel makes it opaque at once, without a fade
+- A sheet attached to the panel (the save sheet and its "Replace?" sheet, the export error alert) takes the keyboard without activating the app, so the app you were in stays frontmost. The panel stays visible and fully opaque while a sheet is attached, whatever `inactiveOpacity` is. Hiding the panel (hotkey, `eminor panel hide`, `⌘W`) ends an attached sheet as cancelled, a nested one first
 - With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings, About) does not hide it
 - The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. With the panel's toolbar AppKit places it at the leading edge, after the close button; while the switcher is open the title is hidden so the search field takes its place; truncation clear of the toolbar's items and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
-- The panel has a compact toolbar (`unifiedCompact`, D70) that keeps one height; the editor, Preview, banners, the switcher and Note Info sit below it. Its trailing items are AppKit's own: the actions button and, at the trailing edge, the switcher's search item, which AppKit draws in its own shape as in Finder; the actions button is kept out of the overflow menu. Dragging the bar moves the panel
+- The panel has a compact toolbar (`unifiedCompact`, D70) that keeps one height; the editor, Preview, banners, the switcher and Note Info sit below it. Its trailing items are AppKit's own, in this order: the Share button, the actions button and, at the trailing edge, the switcher's search item, which AppKit draws in its own shape as in Finder; the actions button is kept out of the overflow menu. Dragging the bar moves the panel
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
 - Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged
@@ -68,6 +69,23 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - In the switcher's fields `⌘Z` edits the field, never the note
 - A click into the toolbar's search field while the switcher's tag field is open changes nothing
 
+## Share and Export
+
+- The toolbar's Share button sits right before the "…" button, so the two share one glass shape. It is AppKit's sharing picker item with the system share symbol and the accessibility label "Share", and opens the system share picker (Messages, Mail, AirDrop, Notes…) below the button
+- It shares one plain-text item: the note's body as Markdown, without the frontmatter, read from the editor's current text when the picker opens, so unsaved edits are included. Sharing never saves or changes the note; a new note without a file is shared the same way
+- It is disabled without a notes folder, without a shown note, and while the note's text is empty or whitespace only
+- The picker keeps the panel visible and key; cancelling it keeps the panel and its focus. Choosing a service that brings another app forward hides the panel like any app switch does under `hideOnDeactivate`. It has no action-menu item and no shortcut
+
+Export saves a copy of the note through the action menu's Export ▸ Markdown… and PDF… ([Action menu](#action-menu)).
+
+- Markdown… saves the note's body as Markdown, without the frontmatter, as UTF-8, from the editor's current text at the moment the item is chosen, so unsaved edits are included and a reload while the sheet is open does not change what is saved. It never saves or changes the note
+- The standard save sheet opens attached to the panel. The suggested name is the note's file name with the `.md` extension; a note without a file gets the slug of its title line, or of the creation time when there is no usable title
+- The sheet starts in the folder it remembers from the last export. When that folder is inside the notes folder, it starts in Documents instead, or in the home folder when Documents is inside the notes folder too
+- An export never goes into the notes folder or a folder below it: the sheet refuses such a destination with "Choose a folder outside the notes folder." and stays open. The write refuses it again, so exports never overwrite a note or appear as a note created behind the store's back. Choosing an existing file outside the notes folder asks to replace it, as any save sheet does
+- PDF… saves the Preview rendering of the same text as a paginated PDF, with the same sheet, suggested name (extension `.pdf`), starting folder and refusal of the notes folder. It looks like Preview with the current font and size settings, always dark text on white whatever the Mac's appearance; the print margins of the system's default paper are the page margins. Pages break between blocks and between table rows; a block taller than a page (a long code block) breaks between its lines, and a table taller than a page keeps its rows whole. A table's header row is not repeated on the next page. Exporting does not disturb the live Preview
+- A write that fails shows an alert sheet on the panel with the reason: no permission, not enough space, or a generic failure, each saying what to do. The note is untouched. Cancelling the sheet does nothing
+- Hiding the panel ends an open sheet as cancelled. A write already confirmed finishes; if it fails while the panel is hidden, no alert is shown
+
 ## Action menu
 
 A pop-up menu of the panel's actions, so they can be found without knowing the shortcuts (D49).
@@ -82,18 +100,22 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | Note Info | `⌘I` |
   | Preview | `⌘E` |
   | — | |
+  | Export ▸ Markdown…, PDF… | none |
+  | — | |
   | Move to Trash | `⌃X` |
   | — | |
   | Settings… | `⌘,` |
   | Hide Panel | `⌘W` |
 
-- Choosing an item does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
+- Choosing an item that has a shortcut does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
 - Disabled items:
   - New Note, Open Note…, Note Info, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
   - Note Info and Preview while there is no note in the editor
+  - Export ▸ Markdown… and PDF… without a note in the editor and while the note's text is empty or only whitespace; the Export item itself is disabled with them
   - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace; with the switcher open, no selected row or the tag field open
+- Export acts on the note in the editor, unsaved edits included, even while the switcher is open; the items have no shortcut and no check mark
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
 - `Esc` or a click outside closes the menu without choosing anything; the panel stays visible and the focus returns to where it was. `Esc` never reaches the panel while the menu is open, so it does not also hide the panel
 - The panel hiding (the global hotkey, `eminor panel hide`) closes the menu first

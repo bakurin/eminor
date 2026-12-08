@@ -6,12 +6,14 @@ final class PanelToolbar: NSObject, NSToolbarDelegate {
     private static let identifierPrefix = "app.eminor.EMinor.toolbar"
     static let magnifierIdentifier = NSToolbarItem.Identifier("\(identifierPrefix).magnifier")
     static let searchIdentifier = NSToolbarItem.Identifier("\(identifierPrefix).search")
+    static let shareIdentifier = NSToolbarItem.Identifier("\(identifierPrefix).share")
     static let actionsIdentifier = NSToolbarItem.Identifier("\(identifierPrefix).actions")
     let toolbar = NSToolbar(identifier: identifierPrefix)
-    // The search sits at the trailing edge as in Finder; only one of the magnifier and the search field is shown. The
-    // space keeps the actions button out of the magnifier's glass shape, which adjacent buttons would otherwise share
+    // The search sits at the trailing edge as in Finder; only one of the magnifier and the search field is shown. Share
+    // and the actions button are adjacent so they share one glass shape; the space keeps that shape apart from the
+    // magnifier's
     private static let identifiers: [NSToolbarItem.Identifier] = [
-        .flexibleSpace, actionsIdentifier, .space, magnifierIdentifier, searchIdentifier,
+        .flexibleSpace, shareIdentifier, actionsIdentifier, .space, magnifierIdentifier, searchIdentifier,
     ]
     private let items: [NSToolbarItem.Identifier: NSToolbarItem]
 

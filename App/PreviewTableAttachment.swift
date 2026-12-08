@@ -13,6 +13,16 @@ final class PreviewTableAttachment: NSTextAttachment {
         fatalError("PreviewTableAttachment is created in code only")
     }
 
+    // Printing draws attachments through their image, and without one AppKit paints a generic document icon over the
+    // table; the table itself is drawn by its view
+    override func image(
+        forBounds imageBounds: CGRect,
+        textContainer: NSTextContainer?,
+        characterIndex charIndex: Int
+    ) -> NSImage? {
+        NSImage(size: imageBounds.size)
+    }
+
     override func viewProvider(
         for parentView: NSView?,
         location: any NSTextLocation,
