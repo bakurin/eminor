@@ -110,6 +110,73 @@
             }
         }
 
+        @Test func showingTheSwitcherOpensAClosedSwitcher() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+
+                await overlays.showSwitcher()
+
+                #expect(overlays.switcher.isPresented)
+            }
+        }
+
+        @Test func showingTheSwitcherKeepsAnOpenSwitcherWithItsQueryAndSelection() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acorn.md", "# Acorn\n", in: root, modified: Self.past)
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.setQuery("ac")
+                overlays.switcher.moveSelection(by: 1)
+                let selected = overlays.switcher.selectedPath
+                let first = overlays.switcher.results.first?.path
+                #expect(selected != first)
+
+                await overlays.showSwitcher()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(overlays.switcher.query == "ac")
+                #expect(overlays.switcher.selectedPath == selected)
+            }
+        }
+
+        @Test func showingTheSwitcherClosesTheNoteInfoFirst() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+                #expect(overlays.noteInfo.isPresented)
+
+                await overlays.showSwitcher()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(!overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test func showingTheSwitcherDoesNothingWithoutAFolder() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            let overlays = PanelOverlays(
+                session: session,
+                switcher: SwitcherModel(session: session),
+                noteInfo: NoteInfoModel(session: session)
+            )
+
+            await overlays.showSwitcher()
+
+            #expect(!overlays.switcher.isPresented)
+        }
+
+        @Test func showingTheSwitcherKeepsTheConflictsOnlyMode() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.showConflicts()
+
+                await overlays.showSwitcher()
+
+                #expect(overlays.switcher.isPresented)
+                #expect(overlays.switcher.isConflictsOnly)
+            }
+        }
+
         @Test func showingConflictsClosesTheNoteInfoAndOpensTheConflictsOnlySwitcher() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, _) = try await makeOverlays(in: root)

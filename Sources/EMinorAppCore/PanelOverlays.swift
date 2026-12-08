@@ -28,6 +28,16 @@
             await switcher.toggle()
         }
 
+        /// Opens the switcher when it is closed; an open switcher stays as it is, with its query, selection and
+        /// mode. An open note info is closed first. Does nothing without a folder.
+        public func showSwitcher() async {
+            noteInfo.dismiss()
+            guard !switcher.isPresented else {
+                return
+            }
+            await switcher.toggle()
+        }
+
         /// Opens the switcher listing only conflict notes, or switches an open switcher to that list. An open note
         /// info is closed first.
         public func showConflicts() async {
