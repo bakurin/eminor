@@ -211,6 +211,20 @@
             }
         }
 
+        @Test func thePinnedStateIsReportedAndRefreshedAfterAPin() async throws {
+            try await withTemporaryRoot { root in
+                let (fixture, model) = try await openAcme(in: root)
+                await model.present()
+                #expect(summary(model)?.isPinned == false)
+
+                try await fixture.session.setPinned(true, of: try NotePath("acme.md"))
+                await model.sessionDidChange()
+
+                #expect(model.isPresented)
+                #expect(summary(model)?.isPinned == true)
+            }
+        }
+
         @Test func anEditShowsUnsavedChangesWhileOpen() async throws {
             try await withTemporaryRoot { root in
                 let (fixture, model) = try await openAcme(in: root)

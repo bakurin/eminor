@@ -57,11 +57,85 @@
             }
         }
 
+        @Test func pinnedNotesAreListedNewestFirstAndRecentNotesSkipThem() async throws {
+            try await withTemporaryRoot { root in
+                for number in 1...8 {
+                    let text =
+                        number == 1 || number == 3 ? "---\npinned: true\n---\n# Note \(number)\n" : "# Note \(number)\n"
+                    try writeNoteFile(
+                        "note\(number).md",
+                        text,
+                        in: root,
+                        modified: Date(timeIntervalSince1970: Double(1_000 * number))
+                    )
+                }
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.pinnedNotes.map(\.path.description) == ["note3.md", "note1.md"])
+                #expect(
+                    model.recentNotes.map(\.path.description)
+                        == ["note8.md", "note7.md", "note6.md", "note5.md", "note4.md"]
+                )
+            }
+        }
+
+        @Test func pinnedNotesAreCappedAtTen() async throws {
+            try await withTemporaryRoot { root in
+                for number in 1...12 {
+                    try writeNoteFile(
+                        "note\(number).md",
+                        "---\npinned: true\n---\n# Note \(number)\n",
+                        in: root,
+                        modified: Date(timeIntervalSince1970: Double(1_000 * number))
+                    )
+                }
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.pinnedNotes.count == 10)
+                #expect(model.pinnedNotes.first?.path.description == "note12.md")
+                #expect(model.recentNotes.isEmpty)
+            }
+        }
+
+        @Test func nothingPinnedLeavesThePinnedListEmpty() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(3, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.pinnedNotes.isEmpty)
+                #expect(model.recentNotes.count == 3)
+            }
+        }
+
         @Test func noNotesFolderLeavesTheListEmpty() async {
             let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
             let model = MenuModel(session: session)
             await model.refresh()
             #expect(model.recentNotes.isEmpty)
+            #expect(model.pinnedNotes.isEmpty)
+        }
+
+        @Test func pinningMovesANoteBetweenTheLists() async throws {
+            try await withTemporaryRoot { root in
+                try writeNotes(2, in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = MenuModel(session: fixture.session)
+                model.setNotesStore(fixture.store)
+                await model.refresh()
+                #expect(model.pinnedNotes.isEmpty)
+
+                try await fixture.session.setPinned(true, of: try NotePath("note1.md"))
+                await model.refresh()
+
+                #expect(model.pinnedNotes.map(\.path.description) == ["note1.md"])
+                #expect(!paths(model).contains("note1.md"))
+            }
         }
 
         @Test func theListFollowsSavesCreatesAndTrashes() async throws {

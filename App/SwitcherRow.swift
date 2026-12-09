@@ -32,9 +32,10 @@ struct SwitcherRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "doc.text")
+            Image(systemName: summary.isPinned ? "pin.fill" : "doc.text")
                 .foregroundStyle(secondaryColor)
-                .accessibilityHidden(true)
+                .accessibilityLabel(String(localized: "Pinned"))
+                .accessibilityHidden(!summary.isPinned)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(summary.title)

@@ -5,16 +5,34 @@
 
     struct SwitcherHintTests {
         @Test(arguments: [
-            (isEditingTags: false, hasResults: false, title: nil as String?, expected: [SwitcherHint.close]),
-            (false, true, nil, [.open, .editTags, .moveToTrash, .close]),
-            (false, true, "Plan", [.open, .editTags, .moveToTrash, .close, .create(title: "Plan")]),
-            (false, false, "Plan", [.close, .create(title: "Plan")]),
-            (true, true, nil, [.save, .cancel]),
-            (true, true, "Plan", [.save, .cancel]),
-            (true, false, nil, [.save, .cancel]),
+            (
+                isEditingTags: false, hasResults: false, title: nil as String?, isPinned: false,
+                expected: [SwitcherHint.close]
+            ),
+            (false, true, nil, false, [.open, .editTags, .togglePin(isPinned: false), .moveToTrash, .close]),
+            (false, true, nil, true, [.open, .editTags, .togglePin(isPinned: true), .moveToTrash, .close]),
+            (
+                false, true, "Plan", false,
+                [.open, .editTags, .togglePin(isPinned: false), .moveToTrash, .close, .create(title: "Plan")]
+            ),
+            (false, false, "Plan", true, [.close, .create(title: "Plan")]),
+            (true, true, nil, true, [.save, .cancel]),
+            (true, true, "Plan", false, [.save, .cancel]),
+            (true, false, nil, false, [.save, .cancel]),
         ])
-        func hintsForState(isEditingTags: Bool, hasResults: Bool, title: String?, expected: [SwitcherHint]) {
-            let hints = SwitcherHint.hints(isEditingTags: isEditingTags, hasResults: hasResults, createTitle: title)
+        func hintsForState(
+            isEditingTags: Bool,
+            hasResults: Bool,
+            title: String?,
+            isPinned: Bool,
+            expected: [SwitcherHint]
+        ) {
+            let hints = SwitcherHint.hints(
+                isEditingTags: isEditingTags,
+                hasResults: hasResults,
+                createTitle: title,
+                isSelectedPinned: isPinned
+            )
             #expect(hints == expected)
         }
     }

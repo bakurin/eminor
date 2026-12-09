@@ -104,7 +104,11 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
     }
 
     private func makeItem(_ item: ActionMenu.Item) -> NSMenuItem {
-        let menuItem = NSMenuItem(title: item.action.title, action: #selector(itemChosen), keyEquivalent: "")
+        let menuItem = NSMenuItem(
+            title: item.action.title(isPinned: item.isPinned),
+            action: #selector(itemChosen),
+            keyEquivalent: ""
+        )
         menuItem.target = self
         menuItem.representedObject = item.action
         menuItem.isEnabled = item.isEnabled
@@ -115,6 +119,9 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
         case .command(let character):
             menuItem.keyEquivalent = String(character)
             menuItem.keyEquivalentModifierMask = .command
+        case .commandShift(let character):
+            menuItem.keyEquivalent = String(character)
+            menuItem.keyEquivalentModifierMask = [.command, .shift]
         case .control(let character):
             menuItem.keyEquivalent = String(character)
             menuItem.keyEquivalentModifierMask = .control

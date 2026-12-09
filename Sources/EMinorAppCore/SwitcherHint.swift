@@ -3,6 +3,7 @@
     public enum SwitcherHint: Equatable, Sendable {
         case open
         case editTags
+        case togglePin(isPinned: Bool)
         case moveToTrash
         case close
         case create(title: String)
@@ -11,13 +12,21 @@
 
         /// The hints for the switcher's current state, in display order: fixed keys first and the create hint last,
         /// so truncating the tail cuts the long title rather than the keys.
-        public static func hints(isEditingTags: Bool, hasResults: Bool, createTitle: String?) -> [SwitcherHint] {
+        ///
+        /// `isSelectedPinned` is the pin state of the selected row, which decides between Pin and Unpin. The pin hint
+        /// shows with any results, even when the selected row cannot be pinned.
+        public static func hints(
+            isEditingTags: Bool,
+            hasResults: Bool,
+            createTitle: String?,
+            isSelectedPinned: Bool
+        ) -> [SwitcherHint] {
             if isEditingTags {
                 return [.save, .cancel]
             }
             var hints: [SwitcherHint] = []
             if hasResults {
-                hints += [.open, .editTags, .moveToTrash]
+                hints += [.open, .editTags, .togglePin(isPinned: isSelectedPinned), .moveToTrash]
             }
             hints.append(.close)
             if let createTitle {

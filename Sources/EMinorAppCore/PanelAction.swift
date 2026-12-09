@@ -9,6 +9,7 @@
         case togglePreview
         case back
         case forward
+        case togglePin
         case moveToTrash
         case openSettings
         case hidePanel
@@ -23,6 +24,7 @@
             case .togglePreview: .command("e")
             case .back: .command("[")
             case .forward: .command("]")
+            case .togglePin: .commandShift("p")
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
@@ -33,6 +35,11 @@
         /// The action whose shortcut is ⌘ plus `commandKey`, or `nil` for any other key.
         public init?(commandKey: Character) {
             self.init(shortcut: .command(commandKey))
+        }
+
+        /// The action whose shortcut is ⇧⌘ plus `commandShiftKey`, or `nil` for any other key.
+        public init?(commandShiftKey: Character) {
+            self.init(shortcut: .commandShift(commandShiftKey))
         }
 
         /// The action whose shortcut is ⌃ plus `controlKey`, or `nil` for any other key.

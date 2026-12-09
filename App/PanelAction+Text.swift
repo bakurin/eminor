@@ -1,7 +1,7 @@
 import EMinorAppCore
 
 extension PanelAction {
-    var title: String {
+    func title(isPinned: Bool = false) -> String {
         switch self {
         case .newNote: String(localized: "New Note")
         case .openNote: String(localized: "Open Note…")
@@ -10,6 +10,7 @@ extension PanelAction {
         case .togglePreview: String(localized: "Preview")
         case .back: String(localized: "Back")
         case .forward: String(localized: "Forward")
+        case .togglePin: isPinned ? String(localized: "Unpin Note") : String(localized: "Pin Note")
         case .moveToTrash: String(localized: "Move to Trash")
         case .openSettings: String(localized: "Settings…")
         case .hidePanel: String(localized: "Hide Panel")

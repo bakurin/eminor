@@ -36,7 +36,7 @@
                 let fixture = await SessionFixture(root: root)
                 let model = model(for: fixture)
                 await model.toggle()
-                #expect(model.hints == [.open, .editTags, .moveToTrash, .close])
+                #expect(model.hints == [.open, .editTags, .togglePin(isPinned: false), .moveToTrash, .close])
 
                 model.setQuery("zzzz")
                 #expect(model.results.isEmpty)
@@ -45,6 +45,19 @@
                 model.setQuery("")
                 model.beginTagEdit()
                 #expect(model.hints == [.save, .cancel])
+            }
+        }
+
+        @Test func hintsOfferUnpinForAPinnedSelectedRow() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                #expect(await model.togglePinSelected())
+                #expect(model.hints == [.open, .editTags, .togglePin(isPinned: true), .moveToTrash, .close])
+                #expect(await model.togglePinSelected())
+                #expect(model.hints == [.open, .editTags, .togglePin(isPinned: false), .moveToTrash, .close])
             }
         }
 

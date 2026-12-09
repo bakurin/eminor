@@ -3,10 +3,10 @@
     import EMinorCoreApple
     import Observation
 
-    /// What the menu bar menu shows: the newest notes, the hotkey and the warnings.
+    /// What the menu bar menu shows: the pinned and the newest notes, the hotkey and the warnings.
     ///
-    /// The recent list and the conflict note count are recomputed by ``refresh()``; the view calls it whenever the
-    /// session's `indexRevision` changes.
+    /// The pinned and recent lists and the conflict note count are recomputed by ``refresh()``; the view calls it
+    /// whenever the session's `indexRevision` changes.
     @MainActor
     @Observable
     public final class MenuModel {
@@ -17,7 +17,11 @@
         }
 
         public static let recentNoteCount = 5
+        public static let pinnedNoteCount = 10
 
+        /// The pinned notes, newest first, at most ``pinnedNoteCount``.
+        public private(set) var pinnedNotes: [NoteSummary] = []
+        /// The newest notes that are not pinned, at most ``recentNoteCount``.
         public private(set) var recentNotes: [NoteSummary] = []
         public private(set) var hotkey: Shortcut?
         public private(set) var warnings: [AppWarning] = []
@@ -45,16 +49,19 @@
             store = newStore
         }
 
-        /// Recomputes the recent notes from the store's index.
+        /// Recomputes the pinned and recent notes from the store's index.
         public func refresh() async {
             guard let store else {
+                pinnedNotes = []
                 recentNotes = []
                 conflictNoteCount = 0
                 rebuildWarnings()
                 return
             }
             let summaries = await store.summaries()
-            recentNotes = Array(summaries.sorted(by: Self.isNewer).prefix(Self.recentNoteCount))
+            let sorted = summaries.sorted(by: Self.isNewer)
+            pinnedNotes = Array(sorted.filter(\.isPinned).prefix(Self.pinnedNoteCount))
+            recentNotes = Array(sorted.filter { !$0.isPinned }.prefix(Self.recentNoteCount))
             conflictNoteCount = summaries.count(where: \.isConflictNote)
             rebuildWarnings()
         }

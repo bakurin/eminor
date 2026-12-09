@@ -72,6 +72,9 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] Show in Finder is disabled for a new unsaved note and enabled once autosave has written its file; it is disabled with no row selected in the switcher and while the tag field is open (menu opened by a click on "…")
 - [ ] Show in Finder is disabled for an open note whose file was deleted in Finder (the item is not enabled for a note that no longer has a file)
 - [ ] a note that is not downloaded is revealed both from the editor's downloading placeholder and from the switcher; a too-large note is revealed from its placeholder
+- [ ] Pin Note `⇧⌘P` sits right before Move to Trash; its title reads Unpin Note while the note it acts on is pinned and switches after choosing it
+- [ ] Pin Note is disabled with no folder, in a new note without a file, in a note that is not downloaded and with the switcher's tag field open
+- [ ] Pin Note from the switcher acts on the selected row like `⇧⌘P` and keeps the switcher open
 - [ ] a click on the button with the switcher's tag field open opens the menu
 - [ ] `Esc` or a click outside keeps the panel visible and typing continues in the editor or the query field
 - [ ] Settings… opens the Settings window in front of the panel
@@ -132,6 +135,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] renaming the open note in Finder makes the panel follow it
 - [ ] renaming the notes folder in Finder and back recovers the index without a restart
 - [ ] Note Info for the open note updates when another editor changes the file
+- [ ] Note Info shows a Pinned row with Yes or No, and it changes after `⇧⌘P` while Note Info is open
 
 ## Notes not downloaded (iCloud, "Optimize Mac Storage")
 
@@ -154,6 +158,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the menu lists Show Notes (with the hotkey glyphs when one is set), New Note, up to five recent notes, Open Notes Folder in Finder (disabled without a folder), warnings, Help (About E Minor, Documentation), Quit
 - [ ] Help ▸ Documentation opens the repository in the browser
 - [ ] choosing a recent note opens it; Quit quits
+- [ ] pinned notes are listed in their own section above the recent notes, newest first, at most ten, with a separator between the sections; a pinned note is not repeated among the recent ones; with nothing pinned the menu has no pinned section
+- [ ] pinning or unpinning a note moves it between the sections the next time the menu opens
 - [ ] while conflict notes exist, the menu shows "Conflict notes to review: N" as a button; it disappears when none remain; choosing it shows the panel and opens the conflicts-only switcher, also with the note info open
 
 ## About
@@ -256,6 +262,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌃X` in the switcher moves the selected note to `.trash/`, keeps the switcher open and selects the next row (the row above for the last row); repeated `⌃X` trashes notes one after another
 - [ ] `⌃X` on the row of the note in the editor saves its unsaved text into the trashed file, shows a new empty note behind the switcher and keeps the switcher open
 - [ ] `⌃X` with no results beeps; with the tag field open it does nothing; on a row whose file was deleted in Finder it beeps and the row disappears
+- [ ] `⇧⌘P` in the switcher pins the selected row and unpins it again, and keeps the switcher open; with no results, on a row that is not downloaded or has invalid frontmatter it beeps; with the tag field open it does nothing and does not beep
+- [ ] `⇧⌘P` in the editor on a new note without a file beeps; after autosave created the file it pins the note
 - [ ] `⌘T` turns the selected row's tags into a field; `↵` saves them, invalid words are named under the field and nothing is saved; `Esc` cancels the field, a second `Esc` closes the switcher, a third hides the panel
 - [ ] `⌘N` (also with an already empty new note) and `eminor note open` close the switcher; hiding the panel closes it
 - [ ] `⌘C`, `⌘V`, `⌘A` and `⌘Z` work in the search field and in the tag field; `⌘⌫` in a field deletes to the field's line start and trashes nothing
@@ -263,7 +271,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] the keypad `Enter` with `⌘` creates the note like `⌘↵`
 - [ ] a failed create shows its message at the top of the list, under the toolbar, even with results listed
 - [ ] the hint bar is shown below the list (and below the empty state) whenever the switcher is open
-- [ ] hint bar with results and no text words: `Open ↵`, `Tags ⌘T`, `Trash ⌃X`, `Close esc`
+- [ ] hint bar with results and no text words: `Open ↵`, `Tags ⌘T`, `Pin ⇧⌘P`, `Trash ⌃X`, `Close esc`
+- [ ] the pin hint reads `Unpin` while the selected row is pinned and `Pin` otherwise, and shows on a row that cannot be pinned too
 - [ ] hint bar with results and text words: the same plus `Create “query” ⌘↵` last
 - [ ] hint bar without results: `Close esc`, plus the create hint when the query has text words
 - [ ] hint bar while the tag field is open: `Save ↵`, `Cancel esc` only
@@ -271,6 +280,11 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] with a long query in a narrow panel the create title is truncated and its `⌘ ↵` caps stay visible
 - [ ] at the 320 pt minimum width a long create title is cut with an ellipsis and the fixed keys stay readable
 - [ ] VoiceOver reads the hint bar as one element with spelled-out keys ("Open, Return", "Move to Trash, Control X", "Create ..., Command Return")
+- [ ] a pinned row shows a filled pin icon instead of the document icon, in the list and in query results
+- [ ] VoiceOver reads a pinned row with "Pinned" in its label
+- [ ] the hint bar with the pin hint at narrow width keeps the fixed keys readable and cuts the tail first
+- [ ] a row pinned or unpinned from far down the list stays visible after it moves
+- [ ] pinning a note with the CLI shows it pinned in an open switcher
 - [ ] an empty folder or empty query without results shows "No notes"; a query without matches shows "No matching notes"
 - [ ] the empty tag field shows the placeholder "Tags, separated by spaces"; VoiceOver still reads it as "Tags"
 - [ ] switching the notes folder in the menu while the switcher is open closes it
@@ -413,6 +427,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] `⌘E` and the action menu's Preview switch between Edit and Preview; the source never flashes; the block at the top of the view stays at the top in both directions
 - [ ] a note with text opens in the `openNotesIn` mode; a new note, an empty note and `eminor note new --open` open in Edit; hiding and showing the panel, the switcher and an external reload keep the mode
 - [ ] keyboard focus follows the mode: `⌘N` from Preview lets you type at once; following a link from Preview into an empty note, `⌘`-clicking a link to a note with text from Edit, and `eminor note open` while the panel is key leave Space, arrow keys, `Esc` and typing working without a click
+- [ ] `⇧⌘P` pins and unpins the open note from Edit and from Preview, also after clicking in a table cell, and typing keeps working without a click
 - [ ] after clicking in a table cell (text selection or a link), `⌘E` to Edit, `⌘N` and Move to Trash leave typing working without a click, and `Esc`, `Space` and the arrow keys still hide the panel and scroll the preview
 - [ ] switching back to Edit restores the cursor and selection; for a note that opened in Preview, the cursor lands at the start of the top block
 - [ ] a plain click on a link opens it on mouse-up; a drag from a link selects text; a double click on a link does not open it; `⌘`-click opens at once

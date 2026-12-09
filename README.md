@@ -14,6 +14,7 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 - Read-only Preview of the rendered note (`⌘E`)
 - Back and Forward through the notes you opened in the session (`⌘[` and `⌘]`)
 - Switcher (`⌘P`) with fuzzy search, tag editing and note creation; action menu (`⌘K`)
+- Pin notes (`⇧⌘P`) to list them first in the switcher and the menu bar menu; `eminor note pin`, `eminor note unpin` and `eminor note list --pinned` do the same from the CLI
 - Share the open note from the panel's toolbar, or export it as Markdown or as a PDF of its Preview from the action menu
 - Autosave; notes changed by the CLI, other editors or iCloud show up live
 - iCloud conflicts are kept as sibling conflict notes, never lost
@@ -66,6 +67,8 @@ Options such as `--dir` and `--json` go after the subcommand. Text that starts w
 ```sh
 echo "Call the bank" | eminor note new --title "Inbox" --tag todo --stdin
 eminor note list --tag todo
+eminor note pin inbox
+eminor note list --pinned
 eminor note append inbox -- "- buy milk"
 eminor search meeting notes --limit 5
 eminor note cat 3f9a --json

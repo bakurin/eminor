@@ -52,6 +52,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 |---|---|
 | `⌘P` | Open the switcher |
 | `⌘N` | New note |
+| `⇧⌘P` | Pin or unpin the current note; in the switcher, the selected note |
 | `⌃X` | Move the current note to trash; in the switcher, the selected note |
 | `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
 | `⌘E` | Switch the open note between Edit and Preview (does nothing without a note in the editor) |
@@ -70,6 +71,7 @@ On a keyboard layout where `[` and `]` need a modifier (German, Swiss, French), 
 
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌃X` is taken before any view sees it, so it works from anywhere in the panel. With the switcher open it trashes the switcher's selected note ([Switcher](#switcher)); otherwise it trashes the note in the editor and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55, D61)
+- `⇧⌘P` is taken the same way and works from Edit, Preview and the switcher. It acts on the switcher's selected note while the switcher is open, otherwise on the note in the editor. It beeps when there is nothing to pin (no note, no file yet, invalid frontmatter, a note that is not downloaded or unreadable) or the write fails; the pin icon staying as it was is the visible signal. With the switcher's tag field open it does nothing and does not beep
 - In the switcher's fields `⌘Z` edits the field, never the note
 - A click into the toolbar's search field while the switcher's tag field is open changes nothing
 
@@ -110,13 +112,14 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | — | |
   | Export ▸ Markdown…, PDF… | none |
   | — | |
+  | Pin Note / Unpin Note | `⇧⌘P` |
   | Move to Trash | `⌃X` |
   | — | |
   | Settings… | `⌘,` |
   | Hide Panel | `⌘W` |
 
 - Choosing an item that has a shortcut does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
-- Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise
+- Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise. Pin Note acts on the same note as `⇧⌘P`; its title reads Unpin Note while that note is pinned
 - Show in Finder selects the note's file in a Finder window. It acts on the switcher's selected note while the switcher is open and on the note in the editor otherwise, including the note the editor shows as too large, unreadable or downloading; it never reads or changes the note
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
 - Disabled items:
@@ -125,6 +128,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   - Show in Finder while there is no note in the editor or the editor's note has no file (new and not yet saved, or deleted elsewhere); with the switcher open, no selected row or the tag field open
   - Back and Forward while the panel shows the "Choose Notes Folder…" message, and while the note history has no note in their direction; the switcher and the note info being open do not disable them
   - Export ▸ Markdown… and PDF… without a note in the editor and while the note's text is empty or only whitespace; the Export item itself is disabled with them
+  - Pin Note while there is nothing to pin, as `⇧⌘P` beeps: no note in the editor, a new note without a file, a note with invalid frontmatter, not downloaded or unreadable; with the switcher open, no selected row or the tag field open
   - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace; with the switcher open, no selected row or the tag field open
 - Export acts on the note in the editor, unsaved edits included, even while the switcher is open; the items have no shortcut and no check mark
 - `⌘K` does nothing while the switcher's tag field is open, like the other switcher keys; in the switcher's query field it opens the menu
@@ -136,7 +140,8 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 - Show Notes (with the hotkey shown)
 - New Note
-- Five most recently updated notes, from the index
+- The pinned notes, newest first and at most ten, then a separator; the section is absent while no note is pinned
+- Five most recently updated notes that are not pinned, from the index
 - Open Notes Folder in Finder
 - Settings… (`⌘,`)
 - Tools ▸ Install Command-Line Tool… (links the bundled `eminor` at `~/.local/bin`, `cli.md` "Installation")
@@ -164,7 +169,8 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - `⌃X` moves the selected note to the trash (`.trash/`, as `eminor note rm`) without asking, since the trash keeps it. The switcher stays open and the row that takes its place is selected, or the row above when it was the last. When the selected note is the one in the editor, its text is saved first and the editor shows a new empty note behind the switcher. A row whose file is gone beeps, the folder is rescanned and the row disappears. Without a selected row `⌃X` beeps (D61)
 - When the selected note leaves the list for any other reason (deleted elsewhere, renamed), the row that takes its place is selected
 - `⌘↵` creates a note from the query: the body is `# <title>` and a line break, where the title is the query's text words as typed, joined with single spaces; the query's `#tag` words become its tags. The file is created in the notes root and saved at once, then opened with the cursor on the line below the heading. A query without text words has no title and `⌘↵` beeps
-- A hint bar at the bottom of the switcher lists the keys that apply, in this order: "Open ↵", "Tags ⌘T" and "Trash ⌃X" when the list has results, "Close esc", then "Create “<title>” ⌘↵" when the query has text words. Each hint is its label in the secondary colour followed by its keys, each key drawn as a small rounded key cap. The bar is always shown. When the panel is too narrow, the create hint's title is truncated first, keeping its keys, and then the bar is cut at the end. VoiceOver reads it as one label, with the keys spelled out as words after each action ("Open, Return")
+- A hint bar at the bottom of the switcher lists the keys that apply, in this order: "Open ↵", "Tags ⌘T", "Pin ⇧⌘P" ("Unpin" when the selected row is pinned) and "Trash ⌃X" when the list has results, "Close esc", then "Create “<title>” ⌘↵" when the query has text words. Each hint is its label in the secondary colour followed by its keys, each key drawn as a small rounded key cap. The bar is always shown. When the panel is too narrow, the create hint's title is truncated first, keeping its keys, and then the bar is cut at the end. VoiceOver reads it as one label, with the keys spelled out as words after each action ("Open, Return")
+- A pinned row shows a filled pin icon instead of the document icon, in the list and in query results, and VoiceOver adds "Pinned" to its label. When the selected row moves, for example after a pin, the list scrolls to keep it visible
 - An empty list shows "No notes" for an empty query and "No matching notes" otherwise
 - `⌘T` turns the selected row's tags into an inline text field holding the tags separated by spaces (a leading `#` is optional)
   - An empty field shows the placeholder "Tags, separated by spaces"
@@ -172,7 +178,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   - `↵` saves, `Esc` cancels a field that has not been committed. Any invalid word is named under the field and nothing is saved
   - A failed save of the open note's tags leaves them unchanged
   - A note that is not downloaded keeps its tags and the field says it is still downloading
-  - While the field is open, `↑`/`↓`, `↵` (open), `⌘↵` and `⌃X` do nothing
+  - While the field is open, `↑`/`↓`, `↵` (open), `⌘↵`, `⇧⌘P` and `⌃X` do nothing
 - The switcher closes when another note is shown (switcher open, `⌘N`, menu, `eminor note open`), on `⌘N` and when the panel hides. A reload of the same note and the empty note shown after `⌃X` trashed the open note keep it open
 
 ### Conflicts-only switcher
@@ -200,6 +206,7 @@ A read-only overview of the open note's metadata (D54).
   | Created | effective `created`, as a medium date and short time in the current locale and time zone |
   | Updated | effective `updated`, same format, followed by the relative time ("2 hours ago") |
   | Tags | the tags as written, each with a leading `#`, or "None" |
+  | Pinned | "Yes" or "No" |
   | ID | the 8-character short ID, as the CLI prints it (`cli.md` "JSON output"), or "None" when the note has no `id` of its own |
 
 - Effective dates follow [file-format.md](file-format.md): the frontmatter value, or the file's dates when it is missing
@@ -304,7 +311,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 - `⌘E` or the action menu's Preview switches the open note between Edit and Preview. While the switcher or the note info is open, `⌘E` closes it and switches
 - The mode a note opens in:
   - always Edit: a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), a note whose body is empty or only whitespace, and `eminor note new --open`
-  - otherwise the `openNotesIn` setting (default Preview, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
+  - otherwise the `openNotesIn` setting (default Preview, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's pinned and recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
   - `eminor note open --edit | --preview` names the mode, also for the note already shown (control protocol `mode`)
   - a note returned to through Back or Forward opens in the mode it was left in, not by these rules ([Note history](#note-history))
 - The mode stays while the note stays shown: hiding and showing the panel (hotkey, `eminor panel show`), opening and closing the switcher, the note info or the action menu, a reload after an external change (also one that ends in a conflict copy), a deletion of the file elsewhere, saving, and opening the note that is already shown without a mode keep it. Showing another note applies the rules above again. The mode is never stored; changing `openNotesIn` applies from the next note opened
@@ -348,7 +355,7 @@ A read-only view of the open note with the markdown rendered: markers hidden; li
 
 - Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, an image as its alt text, a table row as its cells separated by tabs
 - `↑`/`↓`, `Page Up`/`Page Down`, `Space`/`⇧Space` and `Home`/`End` scroll. Typing, paste and cut change nothing
-- The other panel shortcuts (`⌘P`, `⌘I`, `⌘N`, `⌘[`, `⌘]`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit, also while a table cell has the keyboard focus after a click; the scroll keys scroll the preview from a cell too
+- The other panel shortcuts (`⌘P`, `⇧⌘P`, `⌘I`, `⌘N`, `⌘[`, `⌘]`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit, also while a table cell has the keyboard focus after a click; the scroll keys scroll the preview from a cell too
 - A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link and over a checkbox, by the same modifier rule as the click: a plain click or a `⌘`-click on a link, and a plain click on a checkbox, show the hand; any other modifier combination shows the I-beam, and so does `⌘` over a checkbox. Pressing or releasing a modifier updates it without moving the mouse
 - Links inside table cells open like any other link, by a plain click or a `⌘`-click, with the pointer a hand over them. Cell text is selectable within the cell, and a selection that spans the table copies the whole table as tab-separated rows
 - A single plain click on a checkbox toggles it: the note's `[ ]` or `[x]` changes as an undoable edit (its own undo step), saved by autosave, and the preview updates in place at the same position. When the note's text no longer has a checkbox at that place (it changed after the preview was drawn), nothing changes and the app beeps

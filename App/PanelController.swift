@@ -249,6 +249,8 @@ final class PanelController: PanelControlling {
             moveThroughHistory(.back)
         case .forward:
             moveThroughHistory(.forward)
+        case .togglePin:
+            togglePin()
         case .moveToTrash:
             moveToTrash()
         case .openSettings:
@@ -301,6 +303,8 @@ final class PanelController: PanelControlling {
             hasFolder: session.content != .noFolder,
             hasNote: hasNote,
             canTrash: overlays.canTrash,
+            canTogglePin: overlays.canTogglePin,
+            isPinned: overlays.isTargetPinned,
             canExport: canExport,
             canShowInFinder: overlays.revealablePath != nil,
             isSwitcherPresented: switcher.isPresented,
@@ -431,6 +435,14 @@ final class PanelController: PanelControlling {
             }
         }
         return true
+    }
+
+    private func togglePin() {
+        Task { [overlays] in
+            if !(await overlays.togglePin()) {
+                NSSound.beep()
+            }
+        }
     }
 
     private func moveToTrash() {

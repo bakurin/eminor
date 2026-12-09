@@ -27,7 +27,18 @@
 
         /// The key hints for the current state of the switcher.
         public var hints: [SwitcherHint] {
-            SwitcherHint.hints(isEditingTags: tagField != nil, hasResults: !results.isEmpty, createTitle: createTitle)
+            let isSelectedPinned = selectedPath.flatMap { summary(at: $0) }?.isPinned == true
+            return SwitcherHint.hints(
+                isEditingTags: tagField != nil,
+                hasResults: !results.isEmpty,
+                createTitle: createTitle,
+                isSelectedPinned: isSelectedPinned
+            )
+        }
+
+        /// The position of the selected row in ``results``, which changes when the row moves, for example after a pin.
+        public var selectedIndex: Int? {
+            selectedPath.flatMap { path in results.firstIndex { $0.path == path } }
         }
 
         /// Whether ``trashSelected()`` has a note to move to the trash.

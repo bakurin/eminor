@@ -68,6 +68,9 @@ struct NoteInfoView: View {
                         ? String(localized: "None") : summary.tags.map { "#\($0.name)" }.joined(separator: " ")
                 )
             }
+            row(String(localized: "Pinned")) {
+                Text(summary.isPinned ? String(localized: "Yes") : String(localized: "No"))
+            }
             row(String(localized: "ID")) {
                 Text(summary.id?.shortID ?? String(localized: "None"))
             }

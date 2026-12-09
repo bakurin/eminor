@@ -13,13 +13,13 @@ struct MenuBarContent: View {
         Button(String(localized: "New Note")) {
             controller.newNote()
         }
+        if !model.pinnedNotes.isEmpty {
+            Divider()
+            noteButtons(model.pinnedNotes)
+        }
         if !model.recentNotes.isEmpty {
             Divider()
-            ForEach(model.recentNotes, id: \.path) { summary in
-                Button(summary.title.isEmpty ? summary.path.filenameStem : summary.title) {
-                    controller.openNote(summary.path)
-                }
-            }
+            noteButtons(model.recentNotes)
         }
         Divider()
         Button(String(localized: "Open Notes Folder in Finder")) {
@@ -63,6 +63,14 @@ struct MenuBarContent: View {
             controller.quit()
         }
         .keyboardShortcut("q")
+    }
+
+    private func noteButtons(_ summaries: [NoteSummary]) -> some View {
+        ForEach(summaries, id: \.path) { summary in
+            Button(summary.title.isEmpty ? summary.path.filenameStem : summary.title) {
+                controller.openNote(summary.path)
+            }
+        }
     }
 
     private func showNotesTitle(hotkey: Shortcut?) -> String {

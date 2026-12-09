@@ -5,6 +5,15 @@
             public let action: PanelAction
             public let isEnabled: Bool
             public let isChecked: Bool
+            /// Whether the note Pin acts on is pinned, so the title can read Pin or Unpin; `false` for other actions
+            public let isPinned: Bool
+
+            init(action: PanelAction, isEnabled: Bool, isChecked: Bool, isPinned: Bool = false) {
+                self.action = action
+                self.isEnabled = isEnabled
+                self.isChecked = isChecked
+                self.isPinned = isPinned
+            }
         }
 
         /// A group of items shown as a submenu
@@ -26,7 +35,9 @@
         /// The ordered entries of the menu
         ///
         /// Without a folder there is no editor, so New Note, Open Note… and Move to Trash are disabled. Move to Trash
-        /// is also disabled when `canTrash` is `false`. Open Note… is checked while the switcher is open.
+        /// is also disabled when `canTrash` is `false`. Pin Note sits before Move to Trash, is disabled without a
+        /// folder or when `canTogglePin` is `false`, and carries `isPinned`. Open Note… is checked while the switcher
+        /// is open.
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
         /// Show in Finder is disabled without a folder or when `canShowInFinder` is `false`, and is never checked.
         /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
@@ -38,6 +49,8 @@
             hasFolder: Bool,
             hasNote: Bool,
             canTrash: Bool,
+            canTogglePin: Bool,
+            isPinned: Bool,
             canExport: Bool,
             canShowInFinder: Bool,
             isSwitcherPresented: Bool,
@@ -45,8 +58,13 @@
             isPreviewing: Bool,
             history: HistoryAvailability
         ) -> [Entry] {
-            func item(_ action: PanelAction, isEnabled: Bool = true, isChecked: Bool = false) -> Entry {
-                .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
+            func item(
+                _ action: PanelAction,
+                isEnabled: Bool = true,
+                isChecked: Bool = false,
+                isPinned: Bool = false
+            ) -> Entry {
+                .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked, isPinned: isPinned))
             }
             let canExportNote = hasFolder && hasNote && canExport
             return [
@@ -68,6 +86,7 @@
                     )
                 ),
                 .separator,
+                item(.togglePin, isEnabled: hasFolder && canTogglePin, isPinned: isPinned),
                 item(.moveToTrash, isEnabled: hasFolder && canTrash),
                 .separator,
                 item(.openSettings),

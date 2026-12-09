@@ -12,6 +12,7 @@
             (action: PanelAction.togglePreview, shortcut: PanelShortcut.command("e")),
             (action: PanelAction.back, shortcut: PanelShortcut.command("[")),
             (action: PanelAction.forward, shortcut: PanelShortcut.command("]")),
+            (action: PanelAction.togglePin, shortcut: PanelShortcut.commandShift("p")),
             (action: PanelAction.moveToTrash, shortcut: PanelShortcut.control("x")),
             (action: PanelAction.openSettings, shortcut: PanelShortcut.command(",")),
             (action: PanelAction.hidePanel, shortcut: PanelShortcut.command("w")),
@@ -32,6 +33,8 @@
             switch action.shortcut {
             case .command(let key):
                 #expect(PanelAction(commandKey: key) == action)
+            case .commandShift(let key):
+                #expect(PanelAction(commandShiftKey: key) == action)
             case .control(let key):
                 #expect(PanelAction(controlKey: key) == action)
             case nil:
@@ -43,6 +46,17 @@
         func deleteKeysMapToNoAction(key: Character) {
             #expect(PanelAction(commandKey: key) == nil)
             #expect(PanelAction(controlKey: key) == nil)
+        }
+
+        @Test
+        func commandPStillOpensTheSwitcher() {
+            #expect(PanelAction(commandKey: "p") == .openNote)
+            #expect(PanelAction(commandShiftKey: "p") == .togglePin)
+        }
+
+        @Test(arguments: ["n", "k", "z", "P", "\u{43f}"] as [Character])
+        func otherCommandShiftKeysMapToNoAction(key: Character) {
+            #expect(PanelAction(commandShiftKey: key) == nil)
         }
 
         @Test

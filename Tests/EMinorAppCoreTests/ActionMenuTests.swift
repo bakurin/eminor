@@ -4,16 +4,26 @@
     @testable import EMinorAppCore
 
     struct ActionMenuTests {
-        private func item(_ action: PanelAction, isEnabled: Bool = true, isChecked: Bool = false) -> ActionMenu.Entry {
-            .item(ActionMenu.Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
+        private func item(
+            _ action: PanelAction,
+            isEnabled: Bool = true,
+            isChecked: Bool = false,
+            isPinned: Bool = false
+        ) -> ActionMenu.Entry {
+            .item(ActionMenu.Item(action: action, isEnabled: isEnabled, isChecked: isChecked, isPinned: isPinned))
         }
 
         private func exportSubmenu(isEnabled: Bool = true) -> ActionMenu.Entry {
             .submenu(
                 ActionMenu.Submenu(
                     items: [
-                        ActionMenu.Item(action: .exportMarkdown, isEnabled: isEnabled, isChecked: false),
-                        ActionMenu.Item(action: .exportPDF, isEnabled: isEnabled, isChecked: false),
+                        ActionMenu.Item(
+                            action: .exportMarkdown,
+                            isEnabled: isEnabled,
+                            isChecked: false,
+                            isPinned: false
+                        ),
+                        ActionMenu.Item(action: .exportPDF, isEnabled: isEnabled, isChecked: false, isPinned: false),
                     ]
                 )
             )
@@ -43,6 +53,8 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -63,12 +75,57 @@
                     .separator,
                     exportSubmenu(),
                     .separator,
+                    item(.togglePin),
                     item(.moveToTrash),
                     .separator,
                     item(.openSettings),
                     item(.hidePanel),
                 ]
             )
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, canTogglePin: true, isPinned: true, enabled: true),
+            (hasFolder: true, canTogglePin: true, isPinned: false, enabled: true),
+            (hasFolder: true, canTogglePin: false, isPinned: false, enabled: false),
+            (hasFolder: false, canTogglePin: true, isPinned: false, enabled: false),
+        ])
+        func pinCarriesItsStateAndNeedsATarget(hasFolder: Bool, canTogglePin: Bool, isPinned: Bool, enabled: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: hasFolder,
+                hasNote: true,
+                canTrash: true,
+                canTogglePin: canTogglePin,
+                isPinned: isPinned,
+                canExport: true,
+                canShowInFinder: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false,
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
+            )
+            #expect(entry(.togglePin, in: entries) == item(.togglePin, isEnabled: enabled, isPinned: isPinned))
+        }
+
+        @Test
+        func pinSitsRightBeforeMoveToTrash() {
+            let entries = ActionMenu.entries(
+                hasFolder: true,
+                hasNote: true,
+                canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
+                canExport: true,
+                canShowInFinder: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false,
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
+            )
+            let pinIndex = entries.firstIndex(of: item(.togglePin))
+            let trashIndex = entries.firstIndex(of: item(.moveToTrash))
+            #expect(pinIndex != nil)
+            #expect(trashIndex == pinIndex.map { $0 + 1 })
         }
 
         @Test(arguments: [
@@ -88,6 +145,8 @@
                 hasFolder: hasFolder,
                 hasNote: true,
                 canTrash: canTrash,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -120,6 +179,8 @@
                     hasFolder: hasFolder,
                     hasNote: false,
                     canTrash: true,
+                    canTogglePin: true,
+                    isPinned: false,
                     canExport: true,
                     canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,
@@ -138,6 +199,8 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
@@ -159,6 +222,8 @@
                 hasFolder: hasFolder,
                 hasNote: hasNote,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -175,6 +240,8 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -196,6 +263,8 @@
                 hasFolder: hasFolder,
                 hasNote: hasNote,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -217,6 +286,8 @@
                 hasFolder: hasFolder,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: canShowInFinder,
                 isSwitcherPresented: false,
@@ -236,6 +307,8 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
@@ -252,6 +325,8 @@
                 hasFolder: true,
                 hasNote: true,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: true,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -279,6 +354,8 @@
                 hasFolder: hasFolder,
                 hasNote: hasNote,
                 canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
                 canExport: canExport,
                 canShowInFinder: true,
                 isSwitcherPresented: false,
@@ -294,8 +371,8 @@
         func submenuIsEnabledWhenAnyItemIsEnabled() {
             let submenu = ActionMenu.Submenu(
                 items: [
-                    ActionMenu.Item(action: .exportMarkdown, isEnabled: false, isChecked: false),
-                    ActionMenu.Item(action: .exportPDF, isEnabled: true, isChecked: false),
+                    ActionMenu.Item(action: .exportMarkdown, isEnabled: false, isChecked: false, isPinned: false),
+                    ActionMenu.Item(action: .exportPDF, isEnabled: true, isChecked: false, isPinned: false),
                 ]
             )
             #expect(submenu.isEnabled)
@@ -309,6 +386,8 @@
                     hasFolder: true,
                     hasNote: true,
                     canTrash: true,
+                    canTogglePin: true,
+                    isPinned: false,
                     canExport: true,
                     canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,

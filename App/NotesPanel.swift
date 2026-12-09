@@ -75,6 +75,12 @@ final class NotesPanel: NSPanel {
             onAction?(action)
             return true
         }
+        if hasShift, key.count == 1, let character = key.first,
+            let action = PanelAction(commandShiftKey: character)
+        {
+            onAction?(action)
+            return true
+        }
         switch (key, hasShift) {
         case ("c", false):
             return firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: self) ?? false

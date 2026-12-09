@@ -66,11 +66,15 @@ struct SwitcherView: View {
                 .padding(.horizontal, 8)
             }
             .scrollIndicators(hidesScrollBars ? .never : .automatic)
-            .onChange(of: model.selectedPath) { _, path in
-                if let path {
-                    proxy.scrollTo(path)
-                }
-            }
+            // Pinning moves the selected row without changing its path, so both triggers are needed
+            .onChange(of: model.selectedPath) { scrollToSelection(proxy) }
+            .onChange(of: model.selectedIndex) { scrollToSelection(proxy) }
+        }
+    }
+
+    private func scrollToSelection(_ proxy: ScrollViewProxy) {
+        if let path = model.selectedPath {
+            proxy.scrollTo(path)
         }
     }
 
