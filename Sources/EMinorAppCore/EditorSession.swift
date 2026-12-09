@@ -93,6 +93,8 @@
         /// user's context changed.
         public private(set) var shownNoteRevision = 0
         public internal(set) var banner: Banner?
+        /// Whether going back or forward has a note to go to.
+        public private(set) var historyAvailability = HistoryAvailability(canGoBack: false, canGoForward: false)
         /// The mode the shown note is in. Edit while no note is shown.
         public private(set) var mode = NoteOpenMode.edit
         /// The mode an existing note with text opens in; a change leaves the shown note's mode alone.
@@ -116,6 +118,8 @@
         /// note's file, or a deleted note written as a new file. Also called when the write is part of leaving the
         /// note. Not called for tag writes of other notes or when only a conflict copy was written.
         @ObservationIgnored public var onNoteSaved: (@MainActor () -> Void)?
+        /// Where the user is in the shown note; asked before the note is replaced.
+        @ObservationIgnored public var currentPosition: (@MainActor () -> NotePosition?)?
 
         @ObservationIgnored private let scheduler: AutosaveScheduler
         @ObservationIgnored private let uiState: any UIStateStoring
@@ -138,6 +142,13 @@
         @ObservationIgnored private var downloadTickGeneration = 0
         @ObservationIgnored private var folderKey: String?
         private var note: OpenNote?
+        @ObservationIgnored private(set) var history = NoteHistory() {
+            didSet {
+                if history.availability != historyAvailability {
+                    historyAvailability = history.availability
+                }
+            }
+        }
         @ObservationIgnored private var pendingAutosave: AutosaveScheduler.Pending?
         @ObservationIgnored private var autosaveGeneration = 0
         @ObservationIgnored private var chainTail: Task<Void, Never>?
@@ -249,6 +260,23 @@
                 return
             }
             setMode(mode == .edit ? .preview : .edit)
+        }
+
+        /// Shows the note before the current one in the history, in the mode and at the position it was left.
+        ///
+        /// Notes that are gone are skipped and dropped from the history.
+        public func goBack() async -> HistoryMove {
+            await move(.back)
+        }
+
+        /// Shows the note after the current one in the history, as ``goBack()`` does.
+        public func goForward() async -> HistoryMove {
+            await move(.forward)
+        }
+
+        /// Shows the neighbouring note of the history in `direction`, as ``goBack()`` and ``goForward()`` do.
+        public func move(_ direction: NoteHistory.Direction) async -> HistoryMove {
+            await enqueue { await self.moveStep(direction) }.value
         }
 
         /// Opens the folder's last note, or a new one when it is gone or none is remembered.
@@ -543,6 +571,7 @@
                 endStream(changes)
                 store = nil
                 folderKey = nil
+                history.clear()
                 requestedDownloads = []
                 cancelOpenedNoteDownloads()
                 display(.placeholder(.noFolder))
@@ -560,6 +589,9 @@
                 return .unusable
             }
             store = newStore
+            if folderKey != newKey {
+                history.clear()
+            }
             folderKey = newKey
             requestedDownloads = []
             cancelOpenedNoteDownloads()
@@ -941,9 +973,7 @@
                 guard let path = note?.loaded?.path else {
                     return false
                 }
-                do throws(StoreError) {
-                    _ = try await store.trash(path)
-                } catch {
+                guard await trashRemovingHistory(path, in: store) else {
                     return false
                 }
                 indexRevision += 1
@@ -959,13 +989,32 @@
             if isOpenNote(path) {
                 return await trashCurrentStep()
             }
+            guard await trashRemovingHistory(path, in: store) else {
+                return false
+            }
+            indexRevision += 1
+            return true
+        }
+
+        // The keys are read before the trash, which can take the note out of the store, and dropped only once it worked
+        private func trashRemovingHistory(_ path: NotePath, in store: FolderStore) async -> Bool {
+            let keys = await historyKeys(of: path, in: store)
             do throws(StoreError) {
                 _ = try await store.trash(path)
             } catch {
                 return false
             }
-            indexRevision += 1
+            keys.forEach { history.remove($0) }
             return true
+        }
+
+        // The `id` of a trashed note can pass to a duplicate, so its entries must go by both keys
+        private func historyKeys(of path: NotePath, in store: FolderStore) async -> [NoteHistory.Key] {
+            var keys = [NoteHistory.Key.path(path)]
+            if let id = await store.summary(at: path)?.id {
+                keys.append(.id(id))
+            }
+            return keys
         }
 
         private func isOpenNote(_ path: NotePath) -> Bool {
@@ -999,15 +1048,110 @@
             to target: Target,
             in store: FolderStore,
             selection: NoteReload.Selection = .start,
-            mode requested: NoteOpenMode? = nil
+            mode requested: NoteOpenMode? = nil,
+            movingThroughHistory direction: NoteHistory.Direction? = nil
         ) async -> Result<Void, LeaveError> {
+            // Read before the save suspends, so the position matches the text that is saved
+            let leavingPosition = currentPosition?()
             switch await settleCurrentNote() {
             case .failure(let error):
                 return .failure(error)
             case .success(let discardable):
+                // The entry describes the note as it is after the leave
+                if discardable == nil, !isShown(target),
+                    let entry = await leavingEntry(in: store, position: leavingPosition)
+                {
+                    // A new visit forgets forward; a move records onto the stack it is not taking from
+                    switch direction {
+                    case nil:
+                        history.record(entry, onto: .back, clearingForward: true)
+                    case .back:
+                        history.record(entry, onto: .forward)
+                    case .forward:
+                        history.record(entry, onto: .back)
+                    }
+                }
                 display(target, selection: selection, mode: requested)
                 await discard(discardable, in: store)
                 return .success(())
+            }
+        }
+
+        private func moveStep(_ direction: NoteHistory.Direction) async -> HistoryMove {
+            guard let store else {
+                return .nothingToOpen
+            }
+            while let entry = history.take(direction) {
+                guard let target = await resolveTarget(for: entry, in: store) else {
+                    continue
+                }
+                // A note emptied elsewhere since it was left opens in Edit
+                var requested: NoteOpenMode?
+                if case .note(let opened) = target, opened.hasText {
+                    requested = entry.mode
+                }
+                let result = await switchNote(
+                    to: target,
+                    in: store,
+                    selection: entry.position.map(NoteReload.Selection.restore) ?? .start,
+                    mode: requested,
+                    movingThroughHistory: direction
+                )
+                if case .failure = result {
+                    history.record(entry, onto: direction)
+                    return .refused
+                }
+                return .opened
+            }
+            return .nothingToOpen
+        }
+
+        // `nil` when the note is gone or already shown, so the move goes on to the next entry
+        private func resolveTarget(for entry: NoteHistory.Entry, in store: FolderStore) async -> Target? {
+            guard let path = await resolvedPath(of: entry.key, in: store) else {
+                return nil
+            }
+            let target: Target
+            switch await loadTarget(path, in: store) {
+            case .success(let loaded):
+                target = loaded
+            case .failure(.notFound):
+                return nil
+            case .failure:
+                target = .placeholder(.unreadable(path))
+            }
+            return isShown(target) ? nil : target
+        }
+
+        private func resolvedPath(of key: NoteHistory.Key, in store: FolderStore) async -> NotePath? {
+            switch key {
+            case .id(let id):
+                return await store.path(for: id)
+            case .path(let path):
+                return await store.summary(at: path) == nil ? nil : path
+            }
+        }
+
+        // A note without a file, or whose file is gone, cannot be returned to
+        private func leavingEntry(in store: FolderStore, position: NotePosition?) async -> NoteHistory.Entry? {
+            if let current = note {
+                guard current.hasFile, let loaded = current.loaded else {
+                    return nil
+                }
+                let key: NoteHistory.Key
+                // A copied file carries its original's `id`, which the index resolves to the original
+                if let id = loaded.document.metadata.id, await store.path(for: id) == loaded.path {
+                    key = .id(id)
+                } else {
+                    key = .path(loaded.path)
+                }
+                return NoteHistory.Entry(key: key, mode: mode, position: position)
+            }
+            switch content {
+            case .tooLarge(let path), .unreadable(let path), .downloading(let path):
+                return NoteHistory.Entry(key: .path(path), mode: .edit, position: nil)
+            case .loading, .noFolder, .note:
+                return nil
             }
         }
 

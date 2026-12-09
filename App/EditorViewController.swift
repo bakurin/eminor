@@ -115,6 +115,16 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         session.onReload = { [weak self] reload in
             self?.apply(reload)
         }
+        session.currentPosition = { [weak self] in
+            guard let self else {
+                return nil
+            }
+            let selection = textView.selectedRange()
+            return NotePosition(
+                topOffset: currentTopSourceOffset(),
+                selection: placesCursorAtTopBlock ? nil : selection.location..<(selection.location + selection.length)
+            )
+        }
         session.onModeChange = { [weak self] mode in
             self?.switchMode(to: mode)
         }
@@ -240,7 +250,15 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     // The text is replaced in the same main-actor turn as the session's swap, so no keystroke lands in between
     private func apply(_ reload: NoteReload) {
         let text = reload.text
-        let topSourceOffset = reload.selection == .keep ? currentTopSourceOffset() : 0
+        let topSourceOffset: Int
+        switch reload.selection {
+        case .keep:
+            topSourceOffset = currentTopSourceOffset()
+        case .restore(let position):
+            topSourceOffset = position.topOffset
+        case .start, .end:
+            topSourceOffset = 0
+        }
         let hadFocus = hasFocus
         let selection: NSRange
         switch reload.selection {
@@ -250,18 +268,22 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             selection = NSRange(location: 0, length: 0)
         case .end:
             selection = NSRange(location: (text as NSString).length, length: 0)
+        case .restore(let position):
+            let range = position.selection ?? 0..<0
+            selection = NSRange(location: range.lowerBound, length: range.count)
         }
         textGeneration += 1
         resetTypingAttributes()
         textView.string = text
         let length = (text as NSString).length
         let location = min(selection.location, length)
-        textView.setSelectedRange(NSRange(location: location, length: min(selection.length, length - location)))
+        let clamped = NSRange(location: location, length: min(selection.length, length - location))
+        textView.setSelectedRange(snappedToCharacterBoundaries(clamped, in: text as NSString))
         textView.undoManager?.removeAllActions()
         appliedRevision = reload.revision
         mode = reload.mode
         if reload.mode == .preview {
-            if reload.selection != .keep {
+            if !reload.selection.hasUserCursor {
                 placesCursorAtTopBlock = true
             }
             isEditorStylingStale = true
@@ -276,9 +298,39 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             applyStyling(pipeline.styleNow(text), generation: textGeneration)
         }
         updateVisibility()
+        if case .restore(let position) = reload.selection, reload.mode == .edit, case .note = session.content {
+            restoreScrollPosition(position, textLength: length)
+        }
         if hadFocus {
             view.window?.makeFirstResponder(focusTarget)
         }
+    }
+
+    private func restoreScrollPosition(_ position: NotePosition, textLength: Int) {
+        // The placeholder is still shown until the next render, and scrolling needs a laid out text view
+        placeholderStack.isHidden = true
+        updateVisibility()
+        view.layoutSubtreeIfNeeded()
+        if position.selection == nil {
+            textView.setSelectedRange(NSRange(location: min(position.topOffset, textLength), length: 0))
+        }
+        textView.scroll(toCharacterOffset: position.topOffset)
+    }
+
+    // A restored offset can fall inside a surrogate pair or a combined character after the text changed elsewhere
+    private func snappedToCharacterBoundaries(_ range: NSRange, in text: NSString) -> NSRange {
+        let start =
+            range.location < text.length
+            ? text.rangeOfComposedCharacterSequence(at: range.location).location : range.location
+        let end = NSMaxRange(range)
+        var snappedEnd = end
+        if end < text.length {
+            let containing = text.rangeOfComposedCharacterSequence(at: end)
+            if containing.location < end {
+                snappedEnd = NSMaxRange(containing)
+            }
+        }
+        return NSRange(location: start, length: max(0, snappedEnd - start))
     }
 
     private func applyRendered(_ document: PreviewDocument, generation: Int) {
