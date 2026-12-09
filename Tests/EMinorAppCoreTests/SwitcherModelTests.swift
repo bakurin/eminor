@@ -946,6 +946,127 @@
             }
         }
 
+        // MARK: Pinning
+
+        private static let broken = "---\nid: nope\n---\n# Broken\n"
+
+        @Test func togglePinSelectedPinsTheRowKeepsItSelectedAndMovesItToTheTop() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("old.md"))
+                #expect(model.canPinSelected)
+
+                #expect(await model.togglePinSelected())
+
+                #expect(paths(model) == ["old.md", "new.md", "mid.md"])
+                #expect(model.selectedPath == (try NotePath("old.md")))
+                #expect(model.results.first?.isPinned == true)
+            }
+        }
+
+        @Test func togglePinSelectedWithAQueryKeepsThePosition() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("a.md", "# Plan\n", in: root, modified: Self.modified(1_000))
+                try writeNoteFile("b.md", "# Zebra and a long plan\n", in: root, modified: Self.modified(2_000))
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.setQuery("plan")
+                let before = paths(model)
+                model.select(try NotePath(before[1]))
+
+                #expect(await model.togglePinSelected())
+
+                #expect(paths(model) == before)
+                #expect(model.selectedPath == (try NotePath(before[1])))
+            }
+        }
+
+        @Test func togglePinSelectedUnpinsTheNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.select(try NotePath("old.md"))
+                #expect(await model.togglePinSelected())
+
+                #expect(await model.togglePinSelected())
+
+                #expect(model.results.allSatisfy { !$0.isPinned })
+                #expect(paths(model).first == "old.md")
+                #expect(model.selectedPath == (try NotePath("old.md")))
+                #expect(!(try readNoteFile("old.md", in: root)).contains("pinned"))
+            }
+        }
+
+        @Test func togglePinSelectedIgnoresTheKeyWhileTheTagFieldIsOpen() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.beginTagEdit()
+
+                #expect(!model.canPinSelected)
+                #expect(await model.togglePinSelected())
+
+                expectSameBytes(try readNoteFile("new.md", in: root), "# Newest\n")
+            }
+        }
+
+        @Test func togglePinSelectedRefusesRowsThatCannotBePinned() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("broken.md", Self.broken, in: root, modified: Self.modified(2_000))
+                let file = try writeNoteFile("remote.md", "# Remote\n", in: root, modified: Self.modified(1_000))
+                let availability = FakeContentAvailability()
+                availability.setLocal(false, at: file)
+                let fixture = await SessionFixture(root: root, contentAvailability: availability)
+                let model = model(for: fixture)
+                await model.toggle()
+
+                for name in ["broken.md", "remote.md"] {
+                    model.select(try NotePath(name))
+                    #expect(!model.canPinSelected)
+                    #expect(await model.togglePinSelected() == false)
+                }
+                expectSameBytes(try readNoteFile("broken.md", in: root), Self.broken)
+                expectSameBytes(try readNoteFile("remote.md", in: root), "# Remote\n")
+            }
+        }
+
+        @Test func togglePinSelectedWithoutASelectionReturnsFalse() async throws {
+            try await withTemporaryRoot { root in
+                try writeThreeNotes(in: root)
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                model.setQuery("zzzzzz")
+
+                #expect(!model.canPinSelected)
+                #expect(await model.togglePinSelected() == false)
+            }
+        }
+
+        @Test(.enabled(if: getuid() != 0))
+        func togglePinSelectedReturnsFalseWhenTheWriteFails() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("sub/a.md", "# Acme\n", in: root, modified: Self.modified(1_000))
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+                await model.toggle()
+                let folder = root.appending(path: "sub")
+                try makeReadOnly(folder)
+                defer { restorePermissions(folder) }
+
+                #expect(await model.togglePinSelected() == false)
+                expectSameBytes(try readNoteFile("sub/a.md", in: root), "# Acme\n")
+            }
+        }
+
         // MARK: Tag editing
 
         private func writeTaggedNotes(in root: URL) throws {

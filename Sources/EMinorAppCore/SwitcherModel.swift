@@ -40,7 +40,7 @@
         @ObservationIgnored private var ranking: SwitcherRanking?
         @ObservationIgnored private var appliedRevision = Int.min
         @ObservationIgnored private var shownNoteRevision = 0
-        @ObservationIgnored private var presentationGeneration = 0
+        @ObservationIgnored var presentationGeneration = 0
         @ObservationIgnored private var isCreating = false
         @ObservationIgnored private var isTrashing = false
         @ObservationIgnored var isCommittingTags = false

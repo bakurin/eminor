@@ -140,6 +140,43 @@
             return move
         }
 
+        /// Whether Pin has a note to act on: the switcher's selection while the switcher is open, otherwise the note
+        /// in the editor. `false` while the switcher's tag field is open.
+        public var canTogglePin: Bool {
+            switcher.isPresented ? switcher.canPinSelected : session.canPinCurrent
+        }
+
+        /// Whether the note ``togglePin()`` would act on is pinned.
+        public var isTargetPinned: Bool {
+            guard switcher.isPresented else {
+                return session.isCurrentPinned
+            }
+            guard let path = switcher.selectedPath else {
+                return false
+            }
+            return switcher.summary(at: path)?.isPinned == true
+        }
+
+        /// Pins the switcher's selected note while the switcher is open, otherwise the note in the editor, or
+        /// unpins it when it is pinned. Does nothing while the switcher's tag field is open, like the switcher's
+        /// other keys.
+        ///
+        /// - Returns: `false` when the target cannot be pinned or the write failed, so the caller can signal it.
+        public func togglePin() async -> Bool {
+            if switcher.isPresented {
+                return await switcher.togglePinSelected()
+            }
+            guard session.canPinCurrent, let path = session.shownNotePath else {
+                return false
+            }
+            do {
+                try await session.setPinned(!session.isCurrentPinned, of: path)
+            } catch {
+                return false
+            }
+            return true
+        }
+
         public func dismissAll() {
             switcher.dismiss()
             noteInfo.dismiss()

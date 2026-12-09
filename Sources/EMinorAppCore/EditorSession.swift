@@ -320,6 +320,40 @@
             try result.get()
         }
 
+        /// Pins or unpins the note at `path`, which is the open note or any other note in the folder. The open note's
+        /// unsaved text is saved first, so the file has both. Nothing is written when the note already is in the
+        /// requested state.
+        ///
+        /// - Throws: `NoteMetadataEditError.couldNotSave` when the change could not be written, or when `path` is the
+        ///   open note and its text could not be written; `.notFound`, `.conflict`, `.unreadable`,
+        ///   `.notDownloaded` and `.frontmatterInvalid` for the note being changed. Nothing is changed then. Without
+        ///   a folder every note is `.notFound`.
+        public func setPinned(_ isPinned: Bool, of path: NotePath) async throws(NoteMetadataEditError) {
+            let result = await enqueue {
+                await self.editMetadataStep(of: path) { document throws(NoteEditError) in
+                    try document.setPinned(isPinned)
+                }
+            }.value
+            try result.get()
+        }
+
+        /// Whether the open note's file is pinned. `false` for a note without a file.
+        public var isCurrentPinned: Bool {
+            note?.hasFile == true && note?.loaded?.document.metadata.isPinned == true
+        }
+
+        /// Whether `setPinned(_:of:)` can change the open note: it has a file whose frontmatter is valid and whose
+        /// content is on the device. `false` while the editor shows a message instead of a note.
+        public var canPinCurrent: Bool {
+            guard store != nil, let note, note.hasFile, !note.isDeletedElsewhere, let loaded = note.loaded else {
+                return false
+            }
+            if case .invalid = loaded.document.frontmatterState {
+                return false
+            }
+            return true
+        }
+
         /// Reads the folder again so notes written by other apps or the CLI are listed. At most one scan of a folder
         /// runs at a time; a call while one is in flight waits for it. Nothing changes when the scan fails.
         public func rescanIndex() async {

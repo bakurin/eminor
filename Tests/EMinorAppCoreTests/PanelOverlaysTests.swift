@@ -317,6 +317,78 @@
             }
         }
 
+        @Test func pinFollowsTheEditorNoteWhileTheSwitcherIsClosed() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                #expect(overlays.canTogglePin)
+                #expect(!overlays.isTargetPinned)
+
+                #expect(await overlays.togglePin())
+
+                #expect(overlays.isTargetPinned)
+                #expect(session.isCurrentPinned)
+                #expect(try readNoteFile("acme.md", in: root).contains("pinned: true"))
+            }
+        }
+
+        @Test func pinFollowsTheSwitchersSelectionWhileItIsOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                await session.rescanIndex()
+                await overlays.toggleSwitcher()
+                overlays.switcher.select(try NotePath("other.md"))
+                #expect(overlays.canTogglePin)
+                #expect(!overlays.isTargetPinned)
+
+                #expect(await overlays.togglePin())
+
+                #expect(overlays.isTargetPinned)
+                #expect(try readNoteFile("other.md", in: root).contains("pinned: true"))
+                #expect(try !readNoteFile("acme.md", in: root).contains("pinned"))
+                #expect(!session.isCurrentPinned)
+            }
+        }
+
+        @Test func pinWithTheTagFieldOpenDoesNothingAndIsNotAFailure() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.beginTagEdit()
+                #expect(!overlays.canTogglePin)
+
+                #expect(await overlays.togglePin())
+
+                #expect(try !readNoteFile("acme.md", in: root).contains("pinned"))
+            }
+        }
+
+        @Test func pinReportsFailureWhenTheSwitcherHasNoSelection() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.setQuery("zzzzzz")
+                #expect(!overlays.canTogglePin)
+                #expect(!overlays.isTargetPinned)
+
+                #expect(await overlays.togglePin() == false)
+            }
+        }
+
+        @Test func pinReportsFailureForAnEditorNoteWithoutAFile() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = await SessionFixture(root: root)
+                let overlays = PanelOverlays(
+                    session: fixture.session,
+                    switcher: SwitcherModel(session: fixture.session),
+                    noteInfo: NoteInfoModel(session: fixture.session)
+                )
+                #expect(!overlays.canTogglePin)
+
+                #expect(await overlays.togglePin() == false)
+            }
+        }
+
         @Test func openingTheSwitcherClosesTheNoteInfo() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, _) = try await makeOverlays(in: root)
