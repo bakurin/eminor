@@ -14,6 +14,11 @@ enum NoteEditFixtures {
             + body
     }
 
+    static func pinnedInboxText(updated: String = "2026-11-22T14:20:45Z") -> String {
+        "---\nid: \(inboxID)\ncreated: 2026-11-22T14:03:11Z\nupdated: \(updated)\npinned: true\nx: keep me\n---\n\n"
+            + "# Inbox\n\n- one"
+    }
+
     @discardableResult
     static func writeInbox(tags: String? = nil, body: String = "# Inbox\n\n- one", in root: URL) throws -> URL {
         try writeNoteFile(

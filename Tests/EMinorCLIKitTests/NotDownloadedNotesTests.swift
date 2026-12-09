@@ -43,6 +43,7 @@ struct NotDownloadedNotesTests {
             let objects = try #require(try json.decodedStandardOutput() as? [[String: Any]])
             let archive = try #require(objects.first { $0["path"] as? String == "archive/2024.md" })
             #expect(archive["downloaded"] as? Bool == false)
+            #expect(archive["pinned"] as? Bool == false)
             #expect(archive["title"] as? String == "2024")
             #expect(archive["id"] is NSNull)
             #expect((archive["tags"] as? [String]) == [])
@@ -128,6 +129,7 @@ struct NotDownloadedNotesTests {
     @Test(arguments: [
         ["note", "append", "archive/2024.md", "added"],
         ["note", "tag", "archive/2024.md", "--add", "fresh"],
+        ["note", "pin", "archive/2024.md"],
         ["note", "write", "archive/2024.md", "--stdin"],
         ["note", "mv", "archive/2024.md", "--to", "archive/2025"],
         ["note", "rm", "archive/2024.md"],
@@ -148,6 +150,8 @@ struct NotDownloadedNotesTests {
                 #expect(content?.contains("body\nadded") == true)
             case "tag":
                 #expect(content?.contains("fresh") == true)
+            case "pin":
+                #expect(content?.contains("pinned: true") == true)
             case "write":
                 #expect(content?.contains("new body") == true)
             case "mv":

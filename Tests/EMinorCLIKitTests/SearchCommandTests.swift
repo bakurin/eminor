@@ -85,6 +85,17 @@ struct SearchCommandTests {
         }
     }
 
+    @Test func pinnedFlagIsRejected() async throws {
+        try await withTemporaryRoot { root in
+            let result = await CLITestHarness(root: root).run(
+                arguments: ["search", "x", "--pinned", "--dir", root.path(percentEncoded: false)]
+            )
+
+            #expect(result.exitCode != 0)
+            expectSameBytes(result.standardOutput, "")
+        }
+    }
+
     @Test func wordStartingWithADashGoesAfterTheTerminator() async throws {
         try await withTemporaryRoot { root in
             try Self.writeNote(
@@ -517,7 +528,8 @@ struct SearchCommandTests {
             #expect(notes[1]["line"] as? String == "  budget review  ")
             #expect(
                 Set(notes[1].keys) == [
-                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded", "line",
+                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded", "pinned",
+                    "line",
                 ]
             )
         }

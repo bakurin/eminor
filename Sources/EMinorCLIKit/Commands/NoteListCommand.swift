@@ -8,6 +8,10 @@ struct NoteListCommand: NotesCommand {
     )
 
     @OptionGroup var filter: FilterOptions
+
+    @Flag(name: .long, help: "List only pinned notes.")
+    var pinned = false
+
     @OptionGroup var global: GlobalOptions
 
     func execute(in context: CLIContext, output: Output) async throws(CLIError) -> CommandStatus {
@@ -21,7 +25,8 @@ struct NoteListCommand: NotesCommand {
         } catch {
             throw CLIError(error)
         }
-        let summaries = limit.map { Array(matches.prefix($0)) } ?? matches
+        let candidates = pinned ? matches.filter(\.isPinned) : matches
+        let summaries = limit.map { Array(candidates.prefix($0)) } ?? candidates
         if output.isJSON {
             output.writeJSON(.array(summaries.map { NoteJSON(summary: $0).jsonValue }))
         } else {

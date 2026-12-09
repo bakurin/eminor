@@ -16,6 +16,7 @@ struct NoteListCommandTests {
         updated: String,
         tags: [String] = [],
         title: String = "Title",
+        isPinned: Bool = false,
         in root: URL
     ) throws {
         var frontmatter = ["---"]
@@ -26,6 +27,9 @@ struct NoteListCommandTests {
         frontmatter.append("updated: \(updated)")
         if !tags.isEmpty {
             frontmatter.append("tags: [\(tags.joined(separator: ", "))]")
+        }
+        if isPinned {
+            frontmatter.append("pinned: true")
         }
         frontmatter.append("---")
         let text = (frontmatter + ["# \(title)", ""]).joined(separator: "\n")
@@ -350,6 +354,121 @@ struct NoteListCommandTests {
             expectSameBytes(text.standardOutput, "")
             expectSameBytes(text.standardError, "")
             #expect(json.exitCode == 0)
+            let notes = try #require(try json.decodedStandardOutput() as? [Any])
+            #expect(notes.isEmpty)
+        }
+    }
+
+    @Test func plainListKeepsRecencyOrderWhateverIsPinned() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote(
+                "old.md",
+                id: Self.id("00000001"),
+                updated: "2026-01-01T00:00:00Z",
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote("new.md", id: Self.id("00000002"), updated: "2026-11-01T00:00:00Z", in: root)
+
+            let result = await Self.listNote([], root: root)
+
+            expectSameBytes(
+                result.standardOutput,
+                "00000002  2026-11-01 00:00  new\n00000001  2026-01-01 00:00  old\n"
+            )
+        }
+    }
+
+    @Test func pinnedListsOnlyPinnedNotesByRecency() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote(
+                "a.md",
+                id: Self.id("00000001"),
+                updated: "2026-01-01T00:00:00Z",
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote(
+                "b.md",
+                id: Self.id("00000002"),
+                updated: "2026-11-01T00:00:00Z",
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote("c.md", id: Self.id("00000003"), updated: "2026-12-01T00:00:00Z", in: root)
+
+            let text = await Self.listNote(["--pinned"], root: root)
+            let json = await Self.listNote(["--pinned", "--json"], root: root)
+
+            expectSameBytes(
+                text.standardOutput,
+                "00000002  2026-11-01 00:00  b\n00000001  2026-01-01 00:00  a\n"
+            )
+            let notes = try #require(try json.decodedStandardOutput() as? [[String: Any]])
+            #expect(notes.map { $0["path"] as? String } == ["b.md", "a.md"])
+            #expect(notes.allSatisfy { $0["pinned"] as? Bool == true })
+        }
+    }
+
+    @Test func pinnedCombinesWithFolderTagAndLimit() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote(
+                "work/a.md",
+                id: Self.id("00000001"),
+                updated: "2026-01-01T00:00:00Z",
+                tags: ["x"],
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote(
+                "work/b.md",
+                id: Self.id("00000002"),
+                updated: "2026-02-01T00:00:00Z",
+                tags: ["x"],
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote(
+                "work/c.md",
+                id: Self.id("00000003"),
+                updated: "2026-03-01T00:00:00Z",
+                tags: ["x"],
+                in: root
+            )
+            try Self.writeNote(
+                "other/d.md",
+                id: Self.id("00000004"),
+                updated: "2026-04-01T00:00:00Z",
+                tags: ["x"],
+                isPinned: true,
+                in: root
+            )
+            try Self.writeNote(
+                "work/e.md",
+                id: Self.id("00000005"),
+                updated: "2026-05-01T00:00:00Z",
+                isPinned: true,
+                in: root
+            )
+
+            let result = await Self.listNote(
+                ["--pinned", "--folder", "work", "--tag", "x", "--limit", "1", "--json"],
+                root: root
+            )
+
+            let notes = try #require(try result.decodedStandardOutput() as? [[String: Any]])
+            #expect(notes.map { $0["path"] as? String } == ["work/b.md"])
+        }
+    }
+
+    @Test func pinnedWithNothingPinnedPrintsNothingOrAnEmptyArray() async throws {
+        try await withTemporaryRoot { root in
+            try Self.writeNote("a.md", id: Self.id("00000001"), updated: "2026-01-01T00:00:00Z", in: root)
+
+            let text = await Self.listNote(["--pinned"], root: root)
+            let json = await Self.listNote(["--pinned", "--json"], root: root)
+
+            expectSameBytes(text.standardOutput, "")
             let notes = try #require(try json.decodedStandardOutput() as? [Any])
             #expect(notes.isEmpty)
         }

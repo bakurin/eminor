@@ -11,6 +11,7 @@ struct NoteJSON: Equatable {
     let created: Date
     let updated: Date
     let isDownloaded: Bool
+    let isPinned: Bool
 
     init(summary: NoteSummary) {
         id = summary.id
@@ -20,6 +21,7 @@ struct NoteJSON: Equatable {
         created = summary.created
         updated = summary.updated
         isDownloaded = summary.isDownloaded
+        isPinned = summary.isPinned
     }
 
     // The index's view of the note at `path`, which alone knows its effective dates and whether it owns its id. The
@@ -52,6 +54,7 @@ struct NoteJSON: Equatable {
             "created": .string(Timestamp.format(created)),
             "updated": .string(Timestamp.format(updated)),
             "downloaded": .bool(isDownloaded),
+            "pinned": .bool(isPinned),
         ]
     }
 

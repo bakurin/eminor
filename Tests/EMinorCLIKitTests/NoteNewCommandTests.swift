@@ -312,7 +312,7 @@ struct NoteNewCommandTests {
             #expect(object["updated"] as? String == Self.nowText)
             #expect(
                 Set(object.keys) == [
-                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded",
+                    "id", "shortId", "path", "folder", "title", "tags", "created", "updated", "downloaded", "pinned",
                 ]
             )
             expectSameBytes(

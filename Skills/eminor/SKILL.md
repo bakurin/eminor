@@ -29,8 +29,8 @@ eminor folder list --json
 ```
 
 - `search` matches every word in the title or body, ignoring case and accents. Quote a `#tag` word, because the shell reads an unquoted `#` as a comment
-- `note list` is newest first by `updated`; `--folder` includes subfolders and `--tag` also matches nested tags
-- Each result is a note object with `id`, `path`, `title`, `tags`, `created` and `updated`. A search result also has `line`, the first line containing a word
+- `note list` is newest first by `updated`; `--folder` includes subfolders and `--tag` also matches nested tags; `--pinned` keeps only pinned notes
+- Each result is a note object with `id`, `path`, `title`, `tags`, `created`, `updated` and `pinned`. A search result also has `line`, the first line containing a word
 
 ## Read a note
 
@@ -58,6 +58,7 @@ NOTE
 - Prefer `note append`, which keeps the existing text byte for byte (example below). Short text can be an argument. Text that starts with `-` goes after `--`: `eminor note append --json <id> -- "- buy milk"`
 - Use `note write --stdin` only for a full rewrite, after reading the note with `note cat` and getting the user's approval. It replaces the whole body
 - Tags: `eminor note tag --json <id> --add work --remove old`
+- Pin or unpin, so the switcher lists the note first: `eminor note pin --json <id>`, `eminor note unpin --json <id>`
 - Move or rename, after the user agrees: `eminor note mv --json <id> --folder archive` or `--to archive/new-name`
 - Delete, after the user agrees: `eminor note rm --json <id>`. The note goes to `.trash/` and can be restored by moving the file back by hand, which only the user should do
 

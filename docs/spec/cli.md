@@ -70,12 +70,13 @@ Inputs shared by several commands:
 ### `eminor note list`
 
 ```
-eminor note list [--folder F] [--tag T]... [--limit N]
+eminor note list [--folder F] [--tag T]... [--pinned] [--limit N]
 ```
 
 - `--folder` includes subfolders; a folder that does not exist lists nothing
 - `--tag` also matches nested tags (`--tag work` matches `work/clients`); repeated, all tags must match. Tags compare as in [file-format.md](file-format.md#tags): case-insensitive, no accent folding
-- Sorted by effective `updated`, newest first, then by path
+- `--pinned` lists only pinned notes. It applies before `--limit`, and `search` has no such flag
+- Sorted by effective `updated`, newest first, then by path; pinned notes get no priority
 - Text output: one [list line](#output) per note; nothing for an empty result. JSON: an array of note objects (`[]` when empty)
 
 ### `eminor note new`
@@ -128,6 +129,17 @@ eminor note tag <ref> [--add T]... [--remove T]...
 ```
 
 With no options, prints the note's tags. Otherwise adds and removes tags, then prints the tags after the change. Text: one tag per line, as written. JSON: the note object. Adding or removing tags on a note whose frontmatter is invalid fails with `frontmatter_invalid`, and the note is not written; with no options such a note prints no tags. A change that leaves the tags as they were does not write the note.
+
+### `eminor note pin`, `eminor note unpin`
+
+```
+eminor note pin <ref>
+eminor note unpin <ref>
+```
+
+`pin` sets `pinned: true` in the note's frontmatter, so the switcher lists the note first; `unpin` removes the entry. Both set `updated`. Pinning a pinned note, and unpinning a note that is not pinned or has no frontmatter, changes nothing and does not write the note. Fails with `not_found`, `ambiguous`, `frontmatter_invalid` (the note is not written), `conflict` or `io_error`.
+
+Prints nothing. JSON: the note object.
 
 ### `eminor note mv`
 
@@ -249,6 +261,7 @@ JSON output:
 | `note cat` | the body (LF line breaks); with `--raw` the file | note object + `body`; with `--raw` also `raw` |
 | `note append`, `note write` | nothing | note object |
 | `note tag` | the tags, one per line | note object |
+| `note pin`, `note unpin` | nothing | note object |
 | `note mv` | the new path | note object |
 | `note rm` | the trash paths | array of `{"path", "trashPath"}` |
 | `search` | list lines, each followed by its matching line | array of note objects + `line` |
@@ -271,12 +284,14 @@ JSON output:
   "tags": ["work", "meeting"],
   "created": "2026-11-22T14:03:11Z",
   "updated": "2026-11-22T14:20:45Z",
-  "downloaded": true
+  "downloaded": true,
+  "pinned": false
 }
 ```
 
 - `downloaded` is `false` for a note whose content is held only by a sync provider and was not read: its `title` is the filename and `tags` is empty. Its `id` is `null` unless the same process indexed the note before its content was removed, which the CLI, scanning afresh on each run, never does (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded))
 - `id` and `shortId` are `null` for a note without an `id` of its own: one without an `id`, and one whose `id` duplicates another note's (see [file-format.md](file-format.md#identity))
+- `pinned` is `true` when the note's frontmatter has `pinned: true`; it is `false` for a note that is not downloaded and not indexed as pinned by the same process
 - `path` is relative to the notes root; `folder` is `""` for the root
 - `tags` are the names as written in the note
 - `created` and `updated` are the effective values (see [file-format.md](file-format.md#effective-values))

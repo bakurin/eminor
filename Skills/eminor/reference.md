@@ -26,10 +26,11 @@ Where a command takes `<ref>`, it accepts a full UUID, a UUID suffix of at least
 
 ### eminor note list
 
-`eminor note list [--folder F] [--tag T]... [--limit N]`
+`eminor note list [--folder F] [--tag T]... [--pinned] [--limit N]`
 
 - `--folder` includes subfolders; a missing folder lists nothing
 - `--tag` also matches nested tags; repeated, all tags must match
+- `--pinned` lists only pinned notes
 - Newest `updated` first. JSON: an array of note objects, `[]` when empty
 
 ### eminor note new
@@ -71,6 +72,22 @@ Where a command takes `<ref>`, it accepts a full UUID, a UUID suffix of at least
 - No options: prints the tags. Otherwise changes them and prints the tags after the change
 - Fails with `frontmatter_invalid` on a note whose frontmatter is invalid; the note is not written
 - JSON: the note object
+
+### eminor note pin
+
+`eminor note pin <ref>`
+
+- Sets `pinned: true`, so the switcher lists the note first. An already pinned note is not written
+- Fails with `frontmatter_invalid` on a note whose frontmatter is invalid; the note is not written
+- Text: nothing. JSON: the note object
+
+### eminor note unpin
+
+`eminor note unpin <ref>`
+
+- Removes `pinned`. A note that is not pinned is not written
+- Fails with `frontmatter_invalid` on a note whose frontmatter is invalid; the note is not written
+- Text: nothing. JSON: the note object
 
 ### eminor note mv
 

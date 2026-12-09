@@ -38,8 +38,30 @@ struct NoteJSONTests {
                     "created": .string("2026-11-22T14:03:11Z"),
                     "updated": .string("2026-11-22T14:20:45Z"),
                     "downloaded": .bool(true),
+                    "pinned": .bool(false),
                 ]
             )
+        }
+    }
+
+    @Test func pinnedNoteHasPinnedTrue() async throws {
+        try await withTemporaryRoot { root in
+            try writeNoteFile(
+                "a.md",
+                """
+                ---
+                id: \(Self.id)
+                pinned: true
+                ---
+                # A
+
+                """,
+                in: root,
+                modified: StoreFixtures.modified
+            )
+            let summary = try #require(try await StoreFixtures.summaries(in: root)["a.md"])
+
+            #expect(NoteJSON(summary: summary).object["pinned"] == .bool(true))
         }
     }
 
@@ -59,6 +81,7 @@ struct NoteJSONTests {
                     "created": .string("2000-01-01T00:00:00Z"),
                     "updated": .string("2000-01-01T00:00:00Z"),
                     "downloaded": .bool(true),
+                    "pinned": .bool(false),
                 ]
             )
         }

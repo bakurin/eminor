@@ -6,7 +6,8 @@ struct NoteCommand: ParsableCommand {
         abstract: "Create, read, change and remove notes.",
         subcommands: [
             NoteListCommand.self, NoteNewCommand.self, NoteCatCommand.self, NoteAppendCommand.self,
-            NoteWriteCommand.self, NoteTagCommand.self, NoteMoveCommand.self, NoteRemoveCommand.self,
+            NoteWriteCommand.self, NoteTagCommand.self, NotePinCommand.self, NoteUnpinCommand.self,
+            NoteMoveCommand.self, NoteRemoveCommand.self,
             NoteOpenCommand.self,
         ]
     )
