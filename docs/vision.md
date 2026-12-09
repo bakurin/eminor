@@ -30,7 +30,7 @@ Quick notes need to be one keystroke away, stay visible on top of whatever you a
 - Multiple notes with a quick switcher (fuzzy search, tag filter)
 - Live markdown styling in a native editor, autosave
 - Notes folder chosen by the user, iCloud Drive suggested
-- Frontmatter metadata: `id` (UUIDv7), `created`, `updated`, `tags`
+- Frontmatter metadata: `id` (UUIDv7), `created`, `updated`, `tags`, `pinned`
 - Nested folders for grouping
 - Safe behaviour with iCloud: atomic writes, external change detection, never lose text
 - `eminor` CLI: data commands work without the app, UI commands talk to the running app over a Unix socket

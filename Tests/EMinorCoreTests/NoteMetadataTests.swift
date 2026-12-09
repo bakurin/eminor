@@ -9,25 +9,44 @@ struct NoteMetadataTests {
     @Test func tagsCompareCaseInsensitively() throws {
         let id = NoteID(Self.idText)
         let date = Date(timeIntervalSince1970: 1_795_356_191)
-        let lower = NoteMetadata(id: id, created: date, updated: date, tags: [try EMinorCore.Tag("work")])
-        let upper = NoteMetadata(id: id, created: date, updated: date, tags: [try EMinorCore.Tag("Work")])
+        let lower = NoteMetadata(
+            id: id,
+            created: date,
+            updated: date,
+            tags: [try EMinorCore.Tag("work")],
+            isPinned: false
+        )
+        let upper = NoteMetadata(
+            id: id,
+            created: date,
+            updated: date,
+            tags: [try EMinorCore.Tag("Work")],
+            isPinned: false
+        )
         #expect(lower == upper)
     }
 
     @Test func differentValuesAreNotEqual() throws {
         let date = Date(timeIntervalSince1970: 1_795_356_191)
-        let base = NoteMetadata(id: nil, created: date, updated: nil, tags: [])
-        #expect(base != NoteMetadata(id: nil, created: nil, updated: nil, tags: []))
-        #expect(base != NoteMetadata(id: nil, created: date, updated: date, tags: []))
-        #expect(base != NoteMetadata(id: nil, created: date, updated: nil, tags: [try EMinorCore.Tag("a")]))
-        #expect(base != NoteMetadata(id: NoteID(Self.idText), created: date, updated: nil, tags: []))
-        #expect(NoteMetadata.empty == NoteMetadata(id: nil, created: nil, updated: nil, tags: []))
+        let base = NoteMetadata(id: nil, created: date, updated: nil, tags: [], isPinned: false)
+        #expect(base != NoteMetadata(id: nil, created: nil, updated: nil, tags: [], isPinned: false))
+        #expect(base != NoteMetadata(id: nil, created: date, updated: date, tags: [], isPinned: false))
+        #expect(
+            base != NoteMetadata(id: nil, created: date, updated: nil, tags: [try EMinorCore.Tag("a")], isPinned: false)
+        )
+        #expect(base != NoteMetadata(id: NoteID(Self.idText), created: date, updated: nil, tags: [], isPinned: false))
+        #expect(NoteMetadata.empty == NoteMetadata(id: nil, created: nil, updated: nil, tags: [], isPinned: false))
+    }
+
+    @Test func pinnedStateMatters() {
+        #expect(NoteMetadata(id: nil, created: nil, updated: nil, tags: [], isPinned: true) != NoteMetadata.empty)
+        #expect(!NoteMetadata.empty.isPinned)
     }
 
     @Test func tagOrderMatters() throws {
         let tags = try ["a", "b"].map { try EMinorCore.Tag($0) }
-        let forward = NoteMetadata(id: nil, created: nil, updated: nil, tags: tags)
-        let reversed = NoteMetadata(id: nil, created: nil, updated: nil, tags: tags.reversed())
+        let forward = NoteMetadata(id: nil, created: nil, updated: nil, tags: tags, isPinned: false)
+        let reversed = NoteMetadata(id: nil, created: nil, updated: nil, tags: tags.reversed(), isPinned: false)
         #expect(forward != reversed)
     }
 }

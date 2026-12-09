@@ -732,6 +732,25 @@
             }
         }
 
+        @Test func showConflictsListsPinnedConflictNotesFirst() async throws {
+            try await withTemporaryRoot { root in
+                try writeConflictFixture(in: root)
+                let id = "0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a77"
+                try writeNoteFile(
+                    "old (conflict).md",
+                    "---\nconflict-of: \(id)\npinned: true\n---\n# Old\n",
+                    in: root,
+                    modified: Self.modified(500)
+                )
+                let fixture = await SessionFixture(root: root)
+                let model = model(for: fixture)
+
+                await model.showConflicts()
+
+                #expect(paths(model) == ["old (conflict).md", "other (conflict).md", "plain (conflict).md"])
+            }
+        }
+
         @Test func showConflictsWithoutConflictNotesListsNothing() async throws {
             try await withTemporaryRoot { root in
                 try writeThreeNotes(in: root)

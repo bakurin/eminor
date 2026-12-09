@@ -13,6 +13,8 @@ public enum FrontmatterError: Error, Equatable, Sendable {
         case invalidTag(TagError)
         /// A `tags` flow list does not fit on its key line.
         case multilineFlowList
+        /// `pinned` is not `true` or `false` spelled in lower case, capitalised or upper case.
+        case invalidBoolean
         /// The value has no supported form, such as an unterminated quote or a list where a scalar is expected.
         case malformedValue
     }

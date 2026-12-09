@@ -32,6 +32,7 @@ Listing:
 - Scanning the folder, and re-reading a changed file, never reads a note that is not downloaded, so it never waits for the network
 - Such a note is listed with its filename without extension as its title, no tags, and dates from the file's attributes ([effective values](file-format.md#effective-values) without frontmatter)
 - It keeps the `id` it was listed with before its content was removed, like a note that cannot be read ([file-format.md](file-format.md#identity)). A note that is not downloaded when it is first listed has no known `id` yet, and duplicate IDs among such notes are not detected until they are downloaded
+- It also keeps the [pinned](file-format.md#known-keys) state it was last indexed with in the same process. A fresh scan, such as the CLI's, cannot know it and lists the note as not pinned
 - If its content is removed or downloaded between the check and the read, the read follows the file as it is then: a note that became not downloaded may wait for its download once
 
 In the app:
@@ -92,7 +93,7 @@ Both use the same `FolderStore` rules:
 
 ## Conflict notes
 
-- Named `<stem> (conflict YYYY-MM-DD HH-MM).md`, with a new `id` and `conflict-of: <original id>` in frontmatter
+- Named `<stem> (conflict YYYY-MM-DD HH-MM).md`, with a new `id` and `conflict-of: <original id>` in frontmatter, and without the original's `pinned` entry
 - Listed by `eminor doctor` and shown with a badge in the switcher
 - Resolving is manual: merge what you need and move the conflict note to trash
 

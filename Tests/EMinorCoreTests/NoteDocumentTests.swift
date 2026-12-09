@@ -453,6 +453,77 @@ struct NoteDocumentTests {
         expectSameBytes(doc.serialized(), text)
     }
 
+    // MARK: - setPinned
+
+    @Test func setPinnedUpdatesTheMetadata() throws {
+        var doc = NoteDocument(text: "---\ntags: [a]\n---\n\nHello\n")
+        try doc.setPinned(true)
+        #expect(doc.metadata.isPinned)
+        expectSameBytes(doc.serialized(), "---\ntags: [a]\npinned: true\n---\n\nHello\n")
+        try doc.setPinned(false)
+        #expect(!doc.metadata.isPinned)
+        expectSameBytes(doc.serialized(), "---\ntags: [a]\n---\n\nHello\n")
+    }
+
+    @Test func pinningANoteWithoutFrontmatterAddsABlock() throws {
+        var doc = NoteDocument(text: "Hello\n")
+        try doc.setPinned(true)
+        expectSameBytes(doc.serialized(), "---\npinned: true\n---\n\nHello\n")
+    }
+
+    @Test func unpinningANoteWithoutFrontmatterLeavesTheTextIdentical() throws {
+        var doc = NoteDocument(text: "Hello\n")
+        try doc.setPinned(false)
+        expectSameBytes(doc.serialized(), "Hello\n")
+        #expect(doc.frontmatterState == .absent)
+    }
+
+    @Test(arguments: [true, false])
+    func invalidFrontmatterRejectsPinEditsAndStaysUnchanged(pinned: Bool) {
+        let text = "---\nid: nope\n---\n\nbody\n"
+        var doc = NoteDocument(text: text)
+        #expect(throws: NoteEditError.frontmatterInvalid) {
+            try doc.setPinned(pinned)
+        }
+        expectSameBytes(doc.serialized(), text)
+    }
+
+    @Test func invalidPinnedValueMakesTheFrontmatterInvalid() {
+        let doc = NoteDocument(text: "---\npinned: yes\n---\n\nbody\n")
+        #expect(doc.frontmatterState == .invalid(.invalidValue(key: "pinned", line: 2, reason: .invalidBoolean)))
+        #expect(!doc.metadata.isPinned)
+    }
+
+    // MARK: - markedAsConflictCopy
+
+    @Test(arguments: ["pinned: true\n", "pinned: false\n", "pinned:\n", "pinned: True # keep\n"])
+    func aConflictCopyHasNoPinnedEntryAndTheOriginalKeepsIt(entry: String) throws {
+        let text = "---\nid: \(Self.idText)\n\(entry)---\n\nbody\n"
+        let original = NoteDocument(text: text)
+        let newID = try #require(NoteID("0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a99"))
+
+        let copy = try original.markedAsConflictCopy(newID: newID, conflictOf: original.metadata.id, created: Self.now)
+
+        #expect(!copy.metadata.isPinned)
+        expectSameBytes(
+            copy.serialized(),
+            "---\nid: \(newID)\ncreated: \(Self.nowText)\nconflict-of: \(Self.idText)\n---\n\nbody\n"
+        )
+        expectSameBytes(original.serialized(), text)
+    }
+
+    @Test func aConflictCopyOfANoteWithoutPinnedIsUnchanged() throws {
+        let original = NoteDocument(text: "---\nid: \(Self.idText)\ntags: [a]\n---\n\nbody\n")
+        let newID = try #require(NoteID("0193a2b4-7c1e-7d3a-9f00-3b5e2c1d4a99"))
+
+        let copy = try original.markedAsConflictCopy(newID: newID, conflictOf: original.metadata.id, created: Self.now)
+
+        expectSameBytes(
+            copy.serialized(),
+            "---\nid: \(newID)\ncreated: \(Self.nowText)\ntags: [a]\nconflict-of: \(Self.idText)\n---\n\nbody\n"
+        )
+    }
+
     // MARK: - Stability
 
     @Test(arguments: fixtures)

@@ -26,10 +26,11 @@ public struct SwitcherRanking: Sendable {
     }
 
     /// The notes matching `query`, best first: by score, then by newest `updated`, then by path. A query without
-    /// text words lists every note with the query's tags, newest `updated` first.
+    /// text words lists every note with the query's tags, pinned notes first, each group newest `updated` first.
     public func rank(_ query: SearchQuery) -> [NoteSummary] {
         let filter = NoteFilter(tags: query.tags)
         let words = query.words.map { Array($0.unicodeScalars) }
+        let ranksPinnedFirst = words.isEmpty
         var scored: [(summary: NoteSummary, score: Int)] = []
         for candidate in candidates where filter.matches(candidate.summary, folderComponents: []) {
             guard let score = score(of: candidate, for: words) else { continue }
@@ -37,6 +38,7 @@ public struct SwitcherRanking: Sendable {
         }
         scored.sort { lhs, rhs in
             if lhs.score != rhs.score { return lhs.score > rhs.score }
+            if ranksPinnedFirst, lhs.summary.isPinned != rhs.summary.isPinned { return lhs.summary.isPinned }
             if lhs.summary.updated != rhs.summary.updated { return lhs.summary.updated > rhs.summary.updated }
             return lhs.summary.path < rhs.summary.path
         }

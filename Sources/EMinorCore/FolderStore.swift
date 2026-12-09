@@ -75,7 +75,7 @@ public actor FolderStore {
         var summaries: [NoteSummary] = []
         for path in try scanner.scan() {
             try Task.checkCancellation()
-            if let summary = try readSummary(at: path, lastID: { _ in lastIndexedID(of: [path]) }) {
+            if let summary = try readSummary(at: path, lastIndexed: { _ in lastIndexed(of: [path]) }) {
                 summaries.append(summary)
             }
         }
@@ -113,13 +113,15 @@ public actor FolderStore {
         try operations.checkFolder(diskPath.folderComponents)
         let spellings = try staleSpellings(of: diskPath)
         // A renamed note that cannot be read is known only by its file until its old path is dropped
-        func lastID(of identity: FileIdentity?) throws(StoreError) -> NoteID? {
-            if let id = lastIndexedID(of: [diskPath] + spellings) {
-                return id
+        func lastIndexedEntry(of identity: FileIdentity?) throws(StoreError) -> LastIndexed? {
+            let own = lastIndexed(of: [diskPath] + spellings)
+            if let own, own.id != nil {
+                return own
             }
-            return try renamedEntryID(identity: identity)
+            return try renamedEntry(identity: identity) ?? own
         }
-        guard try isNoteFile(diskPath), let summary = try readSummary(at: diskPath, lastID: lastID(of:)) else {
+        guard try isNoteFile(diskPath), let summary = try readSummary(at: diskPath, lastIndexed: lastIndexedEntry(of:))
+        else {
             index.remove(diskPath)
             spellings.forEach { index.remove($0) }
             return
@@ -288,7 +290,7 @@ public actor FolderStore {
         }
         // The note is moved by now, so a file that cannot be read again only leaves the index until the next refresh
         // rather than failing the move
-        if let summary = try? readSummary(at: moved, lastID: { _ in lastIndexedID(of: indexedPaths) }) {
+        if let summary = try? readSummary(at: moved, lastIndexed: { _ in lastIndexed(of: indexedPaths) }) {
             reindex(summary, replacing: indexedPaths)
         } else {
             indexedPaths.forEach { index.remove($0) }
@@ -542,12 +544,12 @@ public actor FolderStore {
         return [owner] + spellings
     }
 
-    // The id carried by the indexed entry that was read from the file `identity` under a path that no longer names
-    // that file, as after a rename the index has not seen yet
-    private func renamedEntryID(identity: FileIdentity?) throws(StoreError) -> NoteID? {
-        for summary in index.summaries() where summary.frontmatterID != nil {
+    // The id and pin carried by the indexed entry that was read from the file `identity` under a path that no longer
+    // names that file, as after a rename the index has not seen yet
+    private func renamedEntry(identity: FileIdentity?) throws(StoreError) -> LastIndexed? {
+        for summary in index.summaries() {
             if try isFile(identity, renamedAwayFrom: summary.path) {
-                return summary.frontmatterID
+                return LastIndexed(id: summary.frontmatterID, isPinned: summary.isPinned)
             }
         }
         return nil
@@ -562,9 +564,11 @@ public actor FolderStore {
         return try operations.attributes(of: path)?.identity != identity
     }
 
-    // The id the first indexed entry among `paths` was read with
-    private func lastIndexedID(of paths: [NotePath]) -> NoteID? {
-        paths.lazy.compactMap { self.index.summary(at: $0) }.first?.frontmatterID
+    // The id and pin the first indexed entry among `paths` was read with, taken from one entry so they stay together
+    private func lastIndexed(of paths: [NotePath]) -> LastIndexed? {
+        paths.lazy.compactMap { self.index.summary(at: $0) }.first.map {
+            LastIndexed(id: $0.frontmatterID, isPinned: $0.isPinned)
+        }
     }
 
     // Indexes `summary` as the file the index knew under `replacedPaths`: the first hands over its entry and, when the
@@ -590,18 +594,30 @@ public actor FolderStore {
         try operations.entryType(of: path) == .typeRegular
     }
 
+    private struct LastIndexed {
+        let id: NoteID?
+        let isPinned: Bool
+    }
+
     // Returns nil when the file disappeared before it could be read. A file whose content cannot be read is listed
-    // as unreadable, so one such file never hides the other notes, and keeps the id `lastID` gives for its file,
-    // since the failure may pass and a copy must not take the id meanwhile
+    // as unreadable, so one such file never hides the other notes, and keeps the id `lastIndexed` gives for its file,
+    // since the failure may pass and a copy must not take the id meanwhile. A note that is not downloaded also keeps
+    // the pin; an unreadable one does not
     private func readSummary(
         at path: NotePath,
-        lastID: (FileIdentity?) throws(StoreError) -> NoteID?
+        lastIndexed: (FileIdentity?) throws(StoreError) -> LastIndexed?
     ) throws(StoreError) -> NoteSummary? {
         if !contentAvailability.isContentLocal(at: operations.url(for: path)) {
             guard let attributes = try operations.attributes(of: path) else {
                 return nil
             }
-            return NoteSummary(notDownloadedPath: path, attributes: attributes, id: try lastID(attributes.identity))
+            let last = try lastIndexed(attributes.identity)
+            return NoteSummary(
+                notDownloadedPath: path,
+                attributes: attributes,
+                id: last?.id,
+                isPinned: last?.isPinned ?? false
+            )
         }
         let data: Data?
         do throws(StoreError) {
@@ -610,7 +626,11 @@ public actor FolderStore {
             guard let attributes = try operations.attributes(of: path) else {
                 return nil
             }
-            return NoteSummary(unreadablePath: path, attributes: attributes, id: try lastID(attributes.identity))
+            return NoteSummary(
+                unreadablePath: path,
+                attributes: attributes,
+                id: try lastIndexed(attributes.identity)?.id
+            )
         }
         guard let data, let attributes = try operations.attributes(of: path) else {
             return nil

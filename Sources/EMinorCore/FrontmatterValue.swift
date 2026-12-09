@@ -108,7 +108,7 @@ enum FrontmatterValue {
         text.split { $0 == "," || $0 == " " || $0 == "\t" }.map(String.init)
     }
 
-    private static func isQuote(_ byte: UInt8) -> Bool {
+    static func isQuote(_ byte: UInt8) -> Bool {
         byte == UInt8(ascii: "\"") || byte == UInt8(ascii: "'")
     }
 }

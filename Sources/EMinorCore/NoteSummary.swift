@@ -10,6 +10,9 @@ public struct NoteSummary: Sendable, Equatable {
     /// The note's title, or the filename without its extension when the body has no text or cannot be read.
     public let title: String
     public let tags: [Tag]
+    /// The note's frontmatter has `pinned: true`. A note that is not downloaded keeps the value it was last indexed
+    /// with in the same ``FolderStore``; unreadable notes and notes with invalid frontmatter are not pinned.
+    public let isPinned: Bool
     /// The effective `created`: frontmatter `created`, else the file's birth time when it is not later than the
     /// modification time, else the modification time.
     public let created: Date
@@ -61,7 +64,7 @@ public struct NoteSummary: Sendable, Equatable {
     init(unreadablePath path: NotePath, attributes: FileAttributes, id: NoteID?) {
         self.init(
             path: path,
-            metadata: NoteMetadata(id: id, created: nil, updated: nil, tags: []),
+            metadata: NoteMetadata(id: id, created: nil, updated: nil, tags: [], isPinned: false),
             title: path.filenameStem,
             isFrontmatterInvalid: false,
             isReadable: false,
@@ -72,11 +75,11 @@ public struct NoteSummary: Sendable, Equatable {
         )
     }
 
-    // A note whose content is not on the device, with the id it is known to carry, if any
-    init(notDownloadedPath path: NotePath, attributes: FileAttributes, id: NoteID?) {
+    // A note whose content is not on the device, with the id and pin it is known to carry, if any
+    init(notDownloadedPath path: NotePath, attributes: FileAttributes, id: NoteID?, isPinned: Bool) {
         self.init(
             path: path,
-            metadata: NoteMetadata(id: id, created: nil, updated: nil, tags: []),
+            metadata: NoteMetadata(id: id, created: nil, updated: nil, tags: [], isPinned: isPinned),
             title: path.filenameStem,
             isFrontmatterInvalid: false,
             isReadable: false,
@@ -103,6 +106,7 @@ public struct NoteSummary: Sendable, Equatable {
         self.isDuplicateID = false
         self.title = title
         self.tags = metadata.tags
+        self.isPinned = metadata.isPinned
         self.created = attributes.effectiveCreated(frontmatter: metadata.created)
         self.updated = attributes.effectiveUpdated(frontmatter: metadata.updated)
         self.isFrontmatterInvalid = isFrontmatterInvalid

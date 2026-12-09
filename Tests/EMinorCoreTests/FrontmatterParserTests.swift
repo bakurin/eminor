@@ -244,6 +244,48 @@ struct FrontmatterParserTests {
     }
 
     @Test(arguments: [
+        ("---\npinned: true\n---\n", true),
+        ("---\npinned: True\n---\n", true),
+        ("---\npinned: TRUE\n---\n", true),
+        ("---\npinned: true # note\n---\n", true),
+        ("---\npinned:   true  \n---\n", true),
+        ("---\npinned: false\n---\n", false),
+        ("---\npinned: False\n---\n", false),
+        ("---\npinned: FALSE\n---\n", false),
+        ("---\npinned:\n---\n", false),
+        ("---\npinned: \"\"\n---\n", false),
+        ("---\npinned: ''\n---\n", false),
+        ("---\npinned: ~\n---\n", false),
+        ("---\npinned: null\n---\n", false),
+        ("---\nid: \(id)\n---\n", false),
+        ("---\nPinned: true\n---\n", false),
+    ])
+    func pinnedReadsAsABoolean(text: String, isPinned: Bool) throws {
+        let frontmatter = try #require(Self.valid(text))
+        #expect(frontmatter.isPinned == isPinned)
+    }
+
+    @Test(arguments: [
+        ("---\npinned: tRuE\n---\n", FrontmatterError.Reason.invalidBoolean),
+        ("---\npinned: yes\n---\n", .invalidBoolean),
+        ("---\npinned: 1\n---\n", .invalidBoolean),
+        ("---\npinned: 2024-01-01\n---\n", .invalidBoolean),
+        ("---\npinned: \"true\"\n---\n", .invalidBoolean),
+        ("---\npinned: 'false'\n---\n", .invalidBoolean),
+        ("---\npinned:\n  - true\n---\n", .malformedValue),
+        ("---\npinned: true\n  - x\n---\n", .malformedValue),
+        ("---\npinned: \"true\n---\n", .malformedValue),
+    ])
+    func invalidPinnedValuesReportTheReason(text: String, reason: FrontmatterError.Reason) {
+        switch Frontmatter.parse(text[...]) {
+        case .invalid(let actual, _, _):
+            #expect(actual == .invalidValue(key: "pinned", line: 2, reason: reason))
+        default:
+            Issue.record("expected invalid frontmatter")
+        }
+    }
+
+    @Test(arguments: [
         ("---\nid: not-a-uuid\n---\n", FrontmatterError.invalidValue(key: "id", line: 2, reason: .invalidID)),
         ("---\nid: \(id)x\n---\n", .invalidValue(key: "id", line: 2, reason: .invalidID)),
         ("---\nid: 42\n---\n", .invalidValue(key: "id", line: 2, reason: .invalidID)),

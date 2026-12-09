@@ -118,6 +118,31 @@ struct NoteSummaryTests {
         #expect(summary.updated == Self.modified)
     }
 
+    @Test func aPinnedNoteIsPinned() throws {
+        let text = "---\nid: \(Self.idText)\npinned: true\n---\n\nbody\n"
+
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)
+
+        #expect(summary.isPinned)
+    }
+
+    @Test(arguments: [
+        "body\n", "---\npinned: false\n---\n", "---\nid: nope\npinned: true\n---\n", "---\npinned: yes\n---\n",
+    ])
+    func otherNotesAreNotPinned(text: String) throws {
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: Data(text.utf8), attributes: Self.attributes)
+
+        #expect(!summary.isPinned)
+    }
+
+    @Test func anUnreadableNoteIsNotPinned() throws {
+        let data = Data("---\npinned: true\n---\n".utf8) + Data([0xFF, 0xFE])
+
+        let summary = NoteSummary(path: try NotePath("acme.md"), data: data, attributes: Self.attributes)
+
+        #expect(!summary.isPinned)
+    }
+
     // MARK: Doctor flags
 
     @Test func aZeroByteFileIsEmpty() throws {

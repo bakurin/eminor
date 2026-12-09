@@ -77,12 +77,14 @@ tags: [work, meeting]
 |---|---|---|---|
 | `id` | UUID | canonical `8-4-4-4-12` hex form. Our tools generate lowercase UUIDv7; readers accept any version and either case | our tools, once, never changed |
 | `created` | timestamp | RFC 3339 in UTC with `Z`, second precision | our tools, once |
-| `updated` | timestamp | same as `created` | our tools, on every save, including tag-only changes |
+| `updated` | timestamp | same as `created` | our tools, on every save, including tag-only and pin changes |
 | `tags` | list of strings | see [Tags](#tags) | our tools, on tag edits |
+| `pinned` | boolean | `true` when the note is pinned; the entry is absent otherwise | our tools, on pin and unpin |
 
 Readers are lenient so that notes written by other tools (Obsidian in particular) keep working. Lenient forms are kept exactly as written until the value is changed:
 
 - **Timestamps:** a date with an optional time. The date and time are separated by `T`, `t` or a space; the time has minutes, optional seconds and optional fractional seconds; the offset is `Z`, `z`, `±HH:MM` or absent. All combinations are accepted (`2024-01-01T14:03`, `2024-01-01 14:03:11.5+02:00`, `2024-01-01`). Values without an offset and date-only values are read as UTC, date-only as midnight. Seconds go up to `59`; a leap second (`:60`) is invalid
+- **Pinned:** `true`, `True` and `TRUE` mean pinned. `false`, `False`, `FALSE` and the empty forms (see above) mean not pinned. Any other value makes the frontmatter invalid, including a quoted `"true"`, any other mix of letter cases (`tRuE`), `yes`, `1` and a list
 - **Tags:** a scalar is accepted as a list separated by commas and/or spaces (`tags: work, meeting` or `tags: work meeting`)
 
 Our tools save only when something actually changed; reading a note never writes it (see [decisions.md](../decisions.md#d7-never-rewrite-a-file-only-because-it-was-read)). A save sets `updated` because the file's modification time changes anyway. When `created` is missing, the save writes the note's effective `created` (see [Effective values](#effective-values)), not the save time, so the first edit of an imported note keeps its original creation date.
@@ -92,9 +94,9 @@ Our tools save only when something actually changed; reading a note never writes
 Frontmatter is edited in place, so saving a note changes only what actually changed.
 
 - Every entry keeps its original bytes and position unless its value changes. Setting a key to the value it already has is not a change (for `tags`: the same names, same spelling, same order, compared with the tags as read; setting no tags on an empty `tags` entry keeps it). A timestamp being set is truncated to whole seconds and limited to the years 0000 to 9999 first, so a stored value with fractional seconds is rewritten even for the same moment
-- A changed known key has only its own lines rewritten: scalars as `key: value`, `tags` as a flow list `[a, b]`. Setting `tags` to empty removes the entry. Comments inside a rewritten entry (for example in a block list of tags) are not kept
+- A changed known key has only its own lines rewritten: scalars as `key: value`, `tags` as a flow list `[a, b]`. Setting `tags` to empty removes the entry. Pinning writes `pinned: true`; unpinning removes the entry. A pin state that already matches is not a change, so `pinned: True` and `pinned: false` stay as written, and unpinning a note without frontmatter writes nothing. Comments inside a rewritten entry (for example in a block list of tags) are not kept
 - A known key that is present but empty is filled in at its current position
-- A missing known key is inserted right after the last present known key that precedes it in the order `id`, `created`, `updated`, `tags` (by that order, not by position in the file: with `created` above `id`, a new `updated` goes after `created`); if none precedes it, at the top of the block
+- A missing known key is inserted right after the last present known key that precedes it in the order `id`, `created`, `updated`, `tags`, `pinned` (by that order, not by position in the file: with `created` above `id`, a new `updated` goes after `created`); if none precedes it, at the top of the block
 - Timestamps written in one save all come from the same moment, truncated to whole seconds
 - A file without frontmatter gets a new block containing the known keys in that order, followed by one blank separator line before the body
 - When the block's last line (the closing `---`, or the separator line after it) ends the file without a line break and a non-empty body is written, a line break is added after it, so the block never merges with the body
@@ -173,6 +175,7 @@ Details:
 
 - The name uses the stem of the original's filename (not a fresh slug), shortened at a character boundary so the whole name fits 255 UTF-8 bytes. When the name is taken, ` 2`, ` 3`, … go inside the parentheses: `<stem> (conflict YYYY-MM-DD HH-MM 2).md`
 - `conflict-of` replaces a `conflict-of` already present, so a conflict of a conflict note names its direct original. It is empty when the original has no `id`
+- A conflict note has no `pinned` entry, whatever its value in the original (`false` and empty entries included), so a copy never competes with the original for the top of the switcher. The original keeps its own
 - A disk version that is not UTF-8 or has invalid frontmatter is copied byte for byte, without the added keys
 
 A note is a conflict note when its frontmatter is valid and has a key named exactly `conflict-of`. The value is not interpreted, so a conflict note whose original was deleted or renamed is still one.

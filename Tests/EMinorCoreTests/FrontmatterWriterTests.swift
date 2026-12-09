@@ -304,6 +304,57 @@ struct FrontmatterWriterTests {
         try Self.expect(frontmatter, serialisesTo: expected)
     }
 
+    @Test(arguments: [
+        (
+            "---\nid: \(idText)\ntags: [a]\ntitle: x\n---\n",
+            "---\nid: \(idText)\ntags: [a]\npinned: true\ntitle: x\n---\n"
+        ),
+        (
+            "---\ntitle: x\nid: \(idText)\nupdated: 2024-01-01\n---\n",
+            "---\ntitle: x\nid: \(idText)\nupdated: 2024-01-01\npinned: true\n---\n"
+        ),
+        ("---\ntitle: x\n---\n", "---\npinned: true\ntitle: x\n---\n"),
+        ("---\n---\n", "---\npinned: true\n---\n"),
+        ("---\npinned: false\ntitle: x\n---\n", "---\npinned: true\ntitle: x\n---\n"),
+        ("---\ntitle: x\npinned:\n---\n", "---\ntitle: x\npinned: true\n---\n"),
+        ("---\r\nid: \(idText)\r\ntitle: x\n---\r\n", "---\r\nid: \(idText)\r\npinned: true\r\ntitle: x\n---\r\n"),
+    ])
+    func pinningWritesTheKeyInOrder(text: String, expected: String) throws {
+        var (frontmatter, _) = try Self.parse(text)
+        frontmatter.setPinned(true)
+        try Self.expect(frontmatter, serialisesTo: expected)
+        #expect(frontmatter.isPinned)
+    }
+
+    @Test func unpinningRemovesTheEntryAndKeepsTheRest() throws {
+        let text = "---\n# header\ntags: [a]\npinned: True # keep it\n# after\nmeta:\n  k: v\n---\n\nbody"
+        var (frontmatter, bodyStart) = try Self.parse(text)
+        frontmatter.setPinned(false)
+        try Self.expect(frontmatter, serialisesTo: "---\n# header\ntags: [a]\n# after\nmeta:\n  k: v\n---\n\n")
+        #expect(!frontmatter.isPinned)
+        #expect(text[bodyStart...] == "body")
+    }
+
+    @Test func unpinningKeepsCRLFLineEndingsOfTheRest() throws {
+        var (frontmatter, _) = try Self.parse("---\r\ntags: [a]\r\npinned: true\r\n---\r\n")
+        frontmatter.setPinned(false)
+        try Self.expect(frontmatter, serialisesTo: "---\r\ntags: [a]\r\n---\r\n")
+    }
+
+    @Test(arguments: [
+        ("---\npinned: True\n---\n", true),
+        ("---\npinned: true # x\n---\n", true),
+        ("---\npinned: false\n---\n", false),
+        ("---\npinned:\n---\n", false),
+        ("---\npinned: ~\n---\n", false),
+        ("---\ntitle: x\n---\n", false),
+    ])
+    func settingThePinnedStateThatIsAlreadySetKeepsTheBytes(text: String, pinned: Bool) throws {
+        var (frontmatter, _) = try Self.parse(text)
+        frontmatter.setPinned(pinned)
+        expectSameBytes(frontmatter.text, text)
+    }
+
     @Test func keysDifferingOnlyInCaseFromKnownKeysAreLeftUntouched() throws {
         var (frontmatter, _) = try Self.parse("---\nTags: [x]\nID: nope\n---\n")
         frontmatter.setTags(try Self.tags(["a"]))

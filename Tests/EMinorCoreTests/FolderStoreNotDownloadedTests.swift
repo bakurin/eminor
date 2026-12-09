@@ -10,6 +10,7 @@ struct FolderStoreNotDownloadedTests {
     private static let early = Date(timeIntervalSince1970: 1_700_000_000)
     // 2025-06-15T15:06:40Z
     private static let late = Date(timeIntervalSince1970: 1_750_000_000)
+    private static let pinnedText = "---\nid: \(idText)\npinned: true\n---\n# Acme\n"
     private static let noteText = "---\nid: \(idText)\ntags: [work]\n---\n# Acme\n\nbody\n"
 
     @Test func scanListsANotDownloadedNoteByFilenameWithoutReadingIt() async throws {
@@ -163,6 +164,131 @@ struct FolderStoreNotDownloadedTests {
 
             let id = try await store.assignID(path)
             #expect(try await store.load(path).document.metadata.id == id)
+        }
+    }
+
+    @Test func refreshFollowsThePinInTheFile() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let store = makeStore(root: root)
+            try await store.scan()
+            let path = try NotePath("acme.md")
+            #expect(await store.summary(at: path)?.isPinned == true)
+
+            try Data(Self.noteText.utf8).write(to: file, options: .atomic)
+            try await store.refresh(path)
+
+            #expect(await store.summary(at: path)?.isPinned == false)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func aPinnedNoteEvictedAfterIndexingStaysPinned(throughRefresh: Bool) async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let availability = FakeContentAvailability()
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            let path = try NotePath("acme.md")
+            availability.setLocal(false, at: file)
+
+            if throughRefresh {
+                try await store.refresh(path)
+            } else {
+                try await store.scan()
+            }
+
+            let summary = try #require(await store.summary(at: path))
+            #expect(!summary.isDownloaded)
+            #expect(summary.isPinned)
+        }
+    }
+
+    @Test(arguments: [false, true])
+    func aPinnedNoteWithoutIDEvictedAfterIndexingStaysPinned(renamed: Bool) async throws {
+        try await withTemporaryRoot { root in
+            var file = try writeNoteFile("acme.md", "---\npinned: true\n---\n# Acme\n", in: root, modified: Self.early)
+            let availability = FakeContentAvailability()
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            var name = "acme.md"
+            if renamed {
+                name = "acme corp.md"
+                let target = root.appending(component: name)
+                try FileManager.default.moveItem(at: file, to: target)
+                file = target
+            }
+            availability.setLocal(false, at: file)
+
+            try await store.refresh(try NotePath(name))
+
+            let summary = try #require(await store.summary(at: try NotePath(name)))
+            #expect(!summary.isDownloaded)
+            #expect(summary.isPinned)
+        }
+    }
+
+    @Test func aPinnedNoteThatBecomesUnreadableIsNoLongerPinned() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let store = makeStore(root: root)
+            try await store.scan()
+            try Data([0xFF, 0xFE, 0xFD]).write(to: file)
+
+            try await store.refresh(try NotePath("acme.md"))
+
+            let summary = try #require(await store.summary(at: try NotePath("acme.md")))
+            #expect(!summary.isReadable)
+            #expect(!summary.isPinned)
+        }
+    }
+
+    @Test func aPinnedNoteEvictedAndRenamedStaysPinnedAfterRefresh() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let availability = FakeContentAvailability()
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            let renamed = root.appending(component: "acme corp.md")
+            try FileManager.default.moveItem(at: file, to: renamed)
+            availability.setLocal(false, at: renamed)
+
+            try await store.refresh(try NotePath("acme corp.md"))
+
+            let summary = try #require(await store.summary(at: try NotePath("acme corp.md")))
+            #expect(!summary.isDownloaded)
+            #expect(summary.isPinned)
+            #expect(summary.id == NoteID(Self.idText))
+        }
+    }
+
+    @Test func aPinnedNoteEvictedThenMovedStaysPinned() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let availability = FakeContentAvailability()
+            let store = makeStore(root: root, contentAvailability: availability)
+            try await store.scan()
+            availability.setLocal(false, at: file)
+            availability.setLocal(false, at: root.appending(component: "renamed.md"))
+
+            let moved = try await store.move(try NotePath("acme.md"), to: try NotePath("renamed.md"))
+
+            let summary = try #require(await store.summary(at: moved))
+            #expect(!summary.isDownloaded)
+            #expect(summary.isPinned)
+        }
+    }
+
+    @Test func aFreshScanOfANotDownloadedNoteIsNotPinned() async throws {
+        try await withTemporaryRoot { root in
+            let file = try writeNoteFile("acme.md", Self.pinnedText, in: root, modified: Self.early)
+            let availability = FakeContentAvailability()
+            availability.setLocal(false, at: file)
+            let store = makeStore(root: root, contentAvailability: availability)
+
+            try await store.scan()
+
+            #expect(await store.summary(at: try NotePath("acme.md"))?.isPinned == false)
         }
     }
 

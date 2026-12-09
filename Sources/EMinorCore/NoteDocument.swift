@@ -83,7 +83,8 @@ public struct NoteDocument: Sendable {
             id: frontmatter.id,
             created: frontmatter.created,
             updated: frontmatter.updated,
-            tags: frontmatter.tags
+            tags: frontmatter.tags,
+            isPinned: frontmatter.isPinned
         )
     }
 
@@ -181,6 +182,21 @@ public struct NoteDocument: Sendable {
         head = .valid(frontmatter)
     }
 
+    /// Pins or unpins the note: `pinned: true` is written, and unpinning removes the entry.
+    ///
+    /// A state that already matches is not a change. A note without frontmatter gets a new block, unless it is
+    /// unpinned.
+    ///
+    /// - Throws: `NoteEditError.frontmatterInvalid` when the frontmatter is invalid; nothing is changed.
+    public mutating func setPinned(_ pinned: Bool) throws(NoteEditError) {
+        if case .absent = head, !pinned {
+            return
+        }
+        var frontmatter = try editableFrontmatter()
+        frontmatter.setPinned(pinned)
+        head = .valid(frontmatter)
+    }
+
     /// Sets the metadata a save writes; call it only when the note was actually modified.
     ///
     /// `updated` is set to `now` truncated to whole seconds. A missing `id` gets a new UUIDv7 with that same moment
@@ -214,13 +230,14 @@ public struct NoteDocument: Sendable {
     }
 
     // A copy to keep next to the original: a new `id`, a `created` when it has none and `conflict-of` naming the
-    // original's `id`, empty when the original has none
+    // original's `id`, empty when the original has none; a pin stays with the original
     func markedAsConflictCopy(newID: NoteID, conflictOf: NoteID?, created: Date) throws(NoteEditError) -> NoteDocument {
         var frontmatter = try editableFrontmatter()
         frontmatter.setID(newID)
         if frontmatter.created == nil {
             frontmatter.setCreated(created)
         }
+        frontmatter.removePinned()
         frontmatter.setConflictOf(conflictOf?.description ?? "")
         var copy = self
         copy.head = .valid(frontmatter)

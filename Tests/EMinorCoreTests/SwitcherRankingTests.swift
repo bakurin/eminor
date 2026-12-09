@@ -153,6 +153,29 @@ struct SwitcherRankingTests {
         #expect(ranking.rank(SearchQuery("work bud zzz")).isEmpty)
     }
 
+    @Test func withoutTextWordsPinnedNotesComeFirstEachGroupNewestFirst() throws {
+        let ranking = SwitcherRanking([
+            try summary("a.md", age: 1),
+            try summary("b.md", age: 50, pinned: true),
+            try summary("c.md", age: 2),
+            try summary("d.md", age: 40, pinned: true),
+            try summary("e.md", tags: ["work"], age: 40, pinned: true),
+        ])
+
+        #expect(paths(ranking.rank(SearchQuery(""))) == ["d.md", "e.md", "b.md", "a.md", "c.md"])
+        #expect(paths(ranking.rank(SearchQuery("#work"))) == ["e.md"])
+    }
+
+    @Test func withTextWordsPinnedStateDoesNotChangeTheOrder() throws {
+        let ranking = SwitcherRanking([
+            try summary("a.md", title: "Note", age: 10, pinned: true),
+            try summary("b.md", title: "Note", age: 1),
+            try summary("c.md", title: "N o t e", age: 0, pinned: true),
+        ])
+
+        #expect(paths(ranking.rank(SearchQuery("note"))) == ["b.md", "a.md", "c.md"])
+    }
+
     private func paths(_ summaries: [NoteSummary]) -> [String] {
         summaries.map(\.path.description)
     }
@@ -165,9 +188,13 @@ struct SwitcherRankingTests {
         _ path: String,
         title: String = "Note",
         tags: [String] = [],
-        age: TimeInterval = 0
+        age: TimeInterval = 0,
+        pinned: Bool = false
     ) throws -> NoteSummary {
-        let frontmatter = tags.isEmpty ? "" : "---\ntags: [\(tags.joined(separator: ", "))]\n---\n"
+        var lines: [String] = []
+        if !tags.isEmpty { lines.append("tags: [\(tags.joined(separator: ", "))]") }
+        if pinned { lines.append("pinned: true") }
+        let frontmatter = lines.isEmpty ? "" : "---\n\(lines.joined(separator: "\n"))\n---\n"
         let text = "\(frontmatter)# \(title)\n"
         return NoteSummary(path: try NotePath(path), data: Data(text.utf8), attributes: Self.attributes(age: age))
     }

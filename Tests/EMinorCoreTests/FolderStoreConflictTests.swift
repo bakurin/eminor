@@ -61,6 +61,28 @@ struct FolderStoreConflictTests {
         }
     }
 
+    @Test func theConflictNoteOfAPinnedNoteIsNotPinned() async throws {
+        try await withTemporaryRoot { root in
+            let pinnedText = "---\nid: \(Self.idText)\ncreated: \(Self.middleText)\npinned: true\n---\n# Acme\n\n"
+            try writeNoteFile("acme.md", pinnedText + "original\n", in: root, modified: Self.late)
+            let store = makeStore(root: root)
+            try await store.scan()
+            var note = try await store.load(try NotePath("acme.md"))
+            note.document.body = "# Acme\n\nedited\n"
+            try writeNoteFile("acme.md", pinnedText + "other writer\n", in: root, modified: Self.late)
+
+            let result = try await store.saveKeepingConflict(note)
+
+            #expect(result.conflictNote == (try NotePath(Self.conflictName)))
+            let copy = NoteDocument(text: try readNoteFile(Self.conflictName, in: root))
+            #expect(!copy.metadata.isPinned)
+            #expect(!copy.serialized().contains("pinned"))
+            #expect(try readNoteFile("acme.md", in: root).contains("pinned: true"))
+            let summary = try #require(await store.summary(at: try NotePath(Self.conflictName)))
+            #expect(summary.isConflictNote)
+        }
+    }
+
     @Test func aFileThatHoldsTheLoadedContentIsSavedWithoutACopy() async throws {
         try await withTemporaryRoot { root in
             let file = try writeNoteFile("acme.md", Self.originalText(), in: root, modified: Self.late)

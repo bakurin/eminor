@@ -37,6 +37,7 @@ struct Frontmatter: Sendable {
     static let createdKey = "created"
     static let updatedKey = "updated"
     static let tagsKey = "tags"
+    static let pinnedKey = "pinned"
     static let conflictOfKey = "conflict-of"
 
     /// The file's style: the opening delimiter is the first line of the file, after an optional byte-order mark.
@@ -51,6 +52,7 @@ struct Frontmatter: Sendable {
     private(set) var updated: Date?
     /// Without duplicates; the first spelling wins.
     private(set) var tags: [Tag]
+    private(set) var isPinned: Bool
 
     /// Finds and parses the frontmatter block at the start of `text`, which must not include a byte-order mark.
     static func parse(_ text: Substring) -> ParseResult {
@@ -106,7 +108,8 @@ struct Frontmatter: Sendable {
                 id: nil,
                 created: nil,
                 updated: nil,
-                tags: []
+                tags: [],
+                isPinned: false
             )
             try frontmatter.readKnownValues(numberedEntries)
             return .valid(frontmatter, bodyStart: bodyStart)
@@ -126,7 +129,8 @@ struct Frontmatter: Sendable {
             id: nil,
             created: nil,
             updated: nil,
-            tags: []
+            tags: [],
+            isPinned: false
         )
     }
 
@@ -191,13 +195,33 @@ struct Frontmatter: Sendable {
         }
     }
 
+    /// Writes `pinned: true`, or removes the entry when `pinned` is false.
+    /// Nothing changes when the state already matches, so a spelling such as `True` stays as written.
+    mutating func setPinned(_ pinned: Bool) {
+        guard pinned != isPinned else {
+            return
+        }
+        isPinned = pinned
+        if pinned {
+            writeField(Self.pinnedKey, value: "true")
+        } else {
+            entries.removeAll { $0.fieldName == Self.pinnedKey }
+        }
+    }
+
+    /// Removes the `pinned` entry whatever its value, unlike `setPinned(false)`, which keeps a `false` or empty one.
+    mutating func removePinned() {
+        isPinned = false
+        entries.removeAll { $0.fieldName == Self.pinnedKey }
+    }
+
     /// Writes `value` as the `conflict-of` field, replacing the one present; an empty value leaves the field empty.
     mutating func setConflictOf(_ value: String) {
         writeField(Self.conflictOfKey, value: value)
     }
 
     private static let delimiter = "---"
-    private static let knownKeyOrder = [idKey, createdKey, updatedKey, tagsKey]
+    private static let knownKeyOrder = [idKey, createdKey, updatedKey, tagsKey, pinnedKey]
     private static let forbiddenKeyStarts: Set<UInt8> = Set("#-'\"[{".utf8)
 
     /// Replaces the field's lines with a single `name: value` line, inserting the field when it is missing.
@@ -326,6 +350,8 @@ struct Frontmatter: Sendable {
                 }
             case Self.tagsKey:
                 tags = try Self.tags(value, continuation: continuation, fail: fail)
+            case Self.pinnedKey:
+                isPinned = try Self.pinned(value, continuation: continuation, fail: fail)
             default:
                 continue
             }
@@ -347,6 +373,29 @@ struct Frontmatter: Sendable {
             return text
         case .malformed:
             throw error
+        }
+    }
+
+    private static func pinned(
+        _ value: Substring,
+        continuation: [Line],
+        fail: (FrontmatterError.Reason) -> FrontmatterError
+    ) throws(FrontmatterError) -> Bool {
+        guard let text = try scalar(value, continuation: continuation, error: fail(.malformedValue)) else {
+            return false
+        }
+        // A quoted value is a string, not a boolean
+        let raw = FrontmatterValue.trimmed(FrontmatterValue.strippingComment(value))
+        guard let first = raw.utf8.first, !FrontmatterValue.isQuote(first) else {
+            throw fail(.invalidBoolean)
+        }
+        switch text {
+        case "true", "True", "TRUE":
+            return true
+        case "false", "False", "FALSE":
+            return false
+        default:
+            throw fail(.invalidBoolean)
         }
     }
 
