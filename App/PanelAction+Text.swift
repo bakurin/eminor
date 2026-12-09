@@ -8,6 +8,8 @@ extension PanelAction {
         case .noteInfo: String(localized: "Note Info")
         case .showInFinder: String(localized: "Show in Finder")
         case .togglePreview: String(localized: "Preview")
+        case .back: String(localized: "Back")
+        case .forward: String(localized: "Forward")
         case .moveToTrash: String(localized: "Move to Trash")
         case .openSettings: String(localized: "Settings…")
         case .hidePanel: String(localized: "Hide Panel")

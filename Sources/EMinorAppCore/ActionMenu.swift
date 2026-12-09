@@ -30,6 +30,8 @@
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
         /// Show in Finder is disabled without a folder or when `canShowInFinder` is `false`, and is never checked.
         /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
+        /// Back and Forward are disabled without a folder and while `history` has no note in their direction; the
+        /// switcher and the note info do not affect them.
         /// The Export items are disabled without a folder or a note and when `canExport` is `false`; the switcher
         /// does not affect them.
         public static func entries(
@@ -40,7 +42,8 @@
             canShowInFinder: Bool,
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
-            isPreviewing: Bool
+            isPreviewing: Bool,
+            history: HistoryAvailability
         ) -> [Entry] {
             func item(_ action: PanelAction, isEnabled: Bool = true, isChecked: Bool = false) -> Entry {
                 .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked))
@@ -52,6 +55,9 @@
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 item(.showInFinder, isEnabled: hasFolder && canShowInFinder),
                 item(.togglePreview, isEnabled: hasFolder && hasNote, isChecked: isPreviewing),
+                .separator,
+                item(.back, isEnabled: hasFolder && history.canGoBack),
+                item(.forward, isEnabled: hasFolder && history.canGoForward),
                 .separator,
                 .submenu(
                     Submenu(

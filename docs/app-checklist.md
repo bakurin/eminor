@@ -38,6 +38,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
 - [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the note info open; with the switcher open it trashes the selected row instead; `⌘⌫` deletes to the start of the line and trashes nothing
 - [ ] `⌘E` switches between Edit and Preview in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
+- [ ] `⌘[` and `⌘]` go back and forward in Edit, in Preview and with the switcher or Note Info open (the overlay closes first); at the end of the history the panel beeps and an open overlay stays
+- [ ] With a German or Swiss input source, `⌘` plus the keys at the US `[` and `]` positions go back and forward; with a US source they still do
 - [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
 
 ## Action menu
@@ -62,6 +64,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
 - [ ] Preview is checked while the note is shown in Preview and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
+- [ ] Back `⌘[` and Forward `⌘]` sit in their own group after Preview, with the shortcuts shown; each is enabled only when the note history has a note in its direction, and disabled with the folder message; they stay enabled while the switcher or Note Info is open
 - [ ] Move to Trash from the switcher acts on the selected row like `⌃X` and keeps the switcher open; it is disabled with no row selected and while the tag field is open
 - [ ] Show in Finder is disabled with no notes folder
 - [ ] Show in Finder selects the editor's note in a Finder window and does not change the note or the panel's state
@@ -419,6 +422,13 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] banners and the folder notice show above the preview as above the editor; focus returns to the preview after the switcher or note info closes
 - [ ] changing font, size or theme in Settings redraws the preview in place; hiding scroll bars applies to the preview
 - [ ] Settings → General "Open notes in" pop-up shows Preview and Edit, writes `openNotesIn` and follows `eminor config set openNotesIn`; VoiceOver reads its label
+
+## Note history
+
+- [ ] follow a link from the middle of a long note, then Back: the note returns in the mode it was left in with the same top line and cursor, in Edit and in Preview; Forward returns to the linked note
+- [ ] Back from an unreadable or downloading placeholder to a long note that was scrolled far down opens it in Edit at the same position
+- [ ] Back over a note that was moved to the Trash skips it and opens the note before it; with nothing left the panel beeps
+- [ ] the history is empty after relaunch and after choosing another notes folder
 
 ## Scroll bars
 

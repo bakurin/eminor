@@ -223,6 +223,14 @@ final class PanelController: PanelControlling {
         panel.makeKeyAndOrderFront(nil)
     }
 
+    private func moveThroughHistory(_ direction: NoteHistory.Direction) {
+        Task { [overlays] in
+            if await overlays.move(direction) == .nothingToOpen {
+                NSSound.beep()
+            }
+        }
+    }
+
     private func perform(_ action: PanelAction) {
         switch action {
         case .newNote:
@@ -237,6 +245,10 @@ final class PanelController: PanelControlling {
             }
         case .togglePreview:
             overlays.togglePreview()
+        case .back:
+            moveThroughHistory(.back)
+        case .forward:
+            moveThroughHistory(.forward)
         case .moveToTrash:
             moveToTrash()
         case .openSettings:
@@ -293,7 +305,8 @@ final class PanelController: PanelControlling {
             canShowInFinder: overlays.revealablePath != nil,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
-            isPreviewing: session.mode == .preview
+            isPreviewing: session.mode == .preview,
+            history: session.historyAvailability
         )
     }
 

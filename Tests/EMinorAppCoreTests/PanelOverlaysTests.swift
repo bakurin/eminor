@@ -202,6 +202,66 @@
             }
         }
 
+        @Test func goingBackAndForwardClosesOverlaysOnceANoteIsShown() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                try await session.open(try NotePath("other.md"))
+
+                await overlays.toggleNoteInfo()
+                #expect(await overlays.goBack() == .opened)
+                #expect(!overlays.isAnyPresented)
+
+                await overlays.showSwitcher()
+                #expect(overlays.switcher.isPresented)
+                #expect(await overlays.goForward() == .opened)
+                #expect(!overlays.isAnyPresented)
+            }
+        }
+
+        @Test func goingBackAndForwardWithAnEmptyStackLeavesTheOverlaysOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleNoteInfo()
+
+                #expect(await overlays.goBack() == .nothingToOpen)
+                #expect(await overlays.goForward() == .nothingToOpen)
+
+                #expect(overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test func goingBackWithOnlyStaleEntriesLeavesTheOverlaysOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                try await session.open(try NotePath("other.md"))
+                try FileManager.default.removeItem(at: root.appendingPathComponent("acme.md"))
+                await overlays.toggleNoteInfo()
+
+                #expect(await overlays.goBack() == .nothingToOpen)
+
+                #expect(overlays.noteInfo.isPresented)
+            }
+        }
+
+        @Test(.enabled(if: getuid() != 0))
+        func goingBackWhenTheOpenNoteCannotBeSavedLeavesTheOverlaysOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                try await session.open(try NotePath("other.md"))
+                session.edit("# Other\nunsaved\n", revision: session.reloadRevision)
+                try makeReadOnly(root)
+                defer { restorePermissions(root) }
+                await overlays.toggleNoteInfo()
+
+                #expect(await overlays.goBack() == .refused)
+
+                #expect(overlays.noteInfo.isPresented)
+            }
+        }
+
         @Test func moveToTrashActsOnTheEditorNoteWhileTheSwitcherIsClosed() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, session) = try await makeOverlays(in: root)

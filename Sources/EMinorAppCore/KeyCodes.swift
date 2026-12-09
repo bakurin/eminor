@@ -8,6 +8,10 @@
             usPositions[character]
         }
 
+        // Not in `usPositions`: the hotkey must not accept the bracket keys
+        static let leftBracket = UInt32(kVK_ANSI_LeftBracket)
+        static let rightBracket = UInt32(kVK_ANSI_RightBracket)
+
         private static let usPositions: [Character: UInt32] = [
             "a": UInt32(kVK_ANSI_A), "b": UInt32(kVK_ANSI_B), "c": UInt32(kVK_ANSI_C), "d": UInt32(kVK_ANSI_D),
             "e": UInt32(kVK_ANSI_E), "f": UInt32(kVK_ANSI_F), "g": UInt32(kVK_ANSI_G), "h": UInt32(kVK_ANSI_H),

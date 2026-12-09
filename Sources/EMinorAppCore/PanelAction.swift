@@ -7,6 +7,8 @@
         case noteInfo
         case showInFinder
         case togglePreview
+        case back
+        case forward
         case moveToTrash
         case openSettings
         case hidePanel
@@ -19,6 +21,8 @@
             case .openNote: .command("p")
             case .noteInfo: .command("i")
             case .togglePreview: .command("e")
+            case .back: .command("[")
+            case .forward: .command("]")
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
@@ -34,6 +38,26 @@
         /// The action whose shortcut is ⌃ plus `controlKey`, or `nil` for any other key.
         public init?(controlKey: Character) {
             self.init(shortcut: .control(controlKey))
+        }
+
+        /// The action whose ⌘ shortcut character the layout cannot type without modifiers and sits at the key position
+        /// `keyCode`, or `nil`. Only the bracket shortcuts have such a fallback; layouts that type `[` and `]` plainly
+        /// are matched by character.
+        @MainActor
+        public init?(keyCode: UInt32, layout: some KeyboardLayout) {
+            switch keyCode {
+            case KeyCodes.leftBracket where layout.keyCode(typing: "[") == nil:
+                self = .back
+            case KeyCodes.rightBracket where layout.keyCode(typing: "]") == nil:
+                self = .forward
+            default:
+                return nil
+            }
+        }
+
+        /// Whether `keyCode` is a position ``init(keyCode:layout:)`` can match, so callers can skip reading the layout.
+        public static func hasLayoutFallback(at keyCode: UInt32) -> Bool {
+            keyCode == KeyCodes.leftBracket || keyCode == KeyCodes.rightBracket
         }
 
         private init?(shortcut: PanelShortcut) {

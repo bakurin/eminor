@@ -47,7 +47,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(
                 entries == [
@@ -56,6 +57,9 @@
                     item(.noteInfo),
                     item(.showInFinder),
                     item(.togglePreview),
+                    .separator,
+                    item(.back),
+                    item(.forward),
                     .separator,
                     exportSubmenu(),
                     .separator,
@@ -88,13 +92,44 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.newNote, in: entries) == item(.newNote, isEnabled: newNote))
             #expect(entry(.openNote, in: entries) == item(.openNote, isEnabled: openNote))
             #expect(entry(.moveToTrash, in: entries) == item(.moveToTrash, isEnabled: trash))
             #expect(entry(.openSettings, in: entries) == item(.openSettings))
             #expect(entry(.hidePanel, in: entries) == item(.hidePanel))
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, canGoBack: true, canGoForward: true, back: true, forward: true),
+            (hasFolder: true, canGoBack: true, canGoForward: false, back: true, forward: false),
+            (hasFolder: true, canGoBack: false, canGoForward: true, back: false, forward: true),
+            (hasFolder: false, canGoBack: true, canGoForward: true, back: false, forward: false),
+        ])
+        func backAndForwardFollowTheFolderAndTheHistory(
+            hasFolder: Bool,
+            canGoBack: Bool,
+            canGoForward: Bool,
+            back: Bool,
+            forward: Bool
+        ) {
+            for (isSwitcherPresented, isNoteInfoPresented) in [(false, false), (true, false), (false, true)] {
+                let entries = ActionMenu.entries(
+                    hasFolder: hasFolder,
+                    hasNote: false,
+                    canTrash: true,
+                    canExport: true,
+                    canShowInFinder: true,
+                    isSwitcherPresented: isSwitcherPresented,
+                    isNoteInfoPresented: isNoteInfoPresented,
+                    isPreviewing: false,
+                    history: HistoryAvailability(canGoBack: canGoBack, canGoForward: canGoForward)
+                )
+                #expect(entry(.back, in: entries) == item(.back, isEnabled: back))
+                #expect(entry(.forward, in: entries) == item(.forward, isEnabled: forward))
+            }
         }
 
         @Test(arguments: [true, false])
@@ -107,7 +142,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.openNote, in: entries) == item(.openNote, isChecked: isSwitcherPresented))
         }
@@ -127,7 +163,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isEnabled: enabled))
         }
@@ -142,7 +179,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: isNoteInfoPresented,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isChecked: isNoteInfoPresented))
         }
@@ -162,7 +200,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isEnabled: enabled))
         }
@@ -182,7 +221,8 @@
                 canShowInFinder: canShowInFinder,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.showInFinder, in: entries) == item(.showInFinder, isEnabled: enabled))
         }
@@ -200,7 +240,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: isNoteInfoPresented,
-                isPreviewing: isPreviewing
+                isPreviewing: isPreviewing,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.showInFinder, in: entries) == item(.showInFinder))
         }
@@ -215,7 +256,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: isPreviewing
+                isPreviewing: isPreviewing,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isChecked: isPreviewing))
         }
@@ -241,7 +283,8 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false
+                isPreviewing: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entries.contains(exportSubmenu(isEnabled: enabled)))
             #expect(submenu(in: entries)?.isEnabled == enabled)
@@ -270,7 +313,8 @@
                     canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,
                     isNoteInfoPresented: isNoteInfoPresented,
-                    isPreviewing: isPreviewing
+                    isPreviewing: isPreviewing,
+                    history: HistoryAvailability(canGoBack: true, canGoForward: true)
                 )
                 #expect(entries.contains(exportSubmenu()))
             }

@@ -89,6 +89,12 @@ final class NotesPanel: NSPanel {
         case ("z", true):
             performUndoRedo { $0.redo() }
         default:
+            if modifiers == .command, !isComposingText, PanelAction.hasLayoutFallback(at: UInt32(event.keyCode)),
+                let action = PanelAction(keyCode: UInt32(event.keyCode), layout: LiveKeyboardLayout())
+            {
+                onAction?(action)
+                return true
+            }
             return super.performKeyEquivalent(with: event)
         }
         return true

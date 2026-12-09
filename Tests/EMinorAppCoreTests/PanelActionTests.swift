@@ -1,4 +1,5 @@
 #if os(macOS)
+    import Carbon.HIToolbox
     import Testing
 
     @testable import EMinorAppCore
@@ -9,6 +10,8 @@
             (action: PanelAction.openNote, shortcut: PanelShortcut.command("p")),
             (action: PanelAction.noteInfo, shortcut: PanelShortcut.command("i")),
             (action: PanelAction.togglePreview, shortcut: PanelShortcut.command("e")),
+            (action: PanelAction.back, shortcut: PanelShortcut.command("[")),
+            (action: PanelAction.forward, shortcut: PanelShortcut.command("]")),
             (action: PanelAction.moveToTrash, shortcut: PanelShortcut.control("x")),
             (action: PanelAction.openSettings, shortcut: PanelShortcut.command(",")),
             (action: PanelAction.hidePanel, shortcut: PanelShortcut.command("w")),
@@ -64,6 +67,43 @@
         @Test(arguments: ["a", "e", "k", "n", "p", "d", "h", "t", "X"] as [Character])
         func otherControlKeysMapToNoAction(key: Character) {
             #expect(PanelAction(controlKey: key) == nil)
+        }
+
+        @Test(arguments: [
+            (code: kVK_ANSI_LeftBracket, action: PanelAction.back),
+            (code: kVK_ANSI_RightBracket, action: PanelAction.forward),
+        ])
+        @MainActor
+        func bracketPositionsMatchOnALayoutWithoutBrackets(code: Int, action: PanelAction) {
+            let layout = FakeKeyboardLayout.azerty
+            #expect(PanelAction(keyCode: UInt32(code), layout: layout) == action)
+        }
+
+        @Test(arguments: [kVK_ANSI_LeftBracket, kVK_ANSI_RightBracket])
+        @MainActor
+        func bracketPositionsMatchNothingWhenTheLayoutTypesBrackets(code: Int) {
+            let layout = FakeKeyboardLayout(keyCodes: ["[": 99, "]": 98])
+            #expect(PanelAction(keyCode: UInt32(code), layout: layout) == nil)
+        }
+
+        @Test
+        @MainActor
+        func bracketKeyMatchesOnlyForItsOwnCharacter() {
+            let layout = FakeKeyboardLayout(keyCodes: ["[": 99])
+            #expect(PanelAction(keyCode: UInt32(kVK_ANSI_RightBracket), layout: layout) == .forward)
+            #expect(PanelAction(keyCode: UInt32(kVK_ANSI_LeftBracket), layout: layout) == nil)
+        }
+
+        @Test(arguments: [kVK_ANSI_A, kVK_ANSI_N, kVK_ANSI_Comma, kVK_Return, kVK_ANSI_Minus])
+        @MainActor
+        func otherKeyCodesMapToNoAction(code: Int) {
+            #expect(PanelAction(keyCode: UInt32(code), layout: FakeKeyboardLayout.azerty) == nil)
+        }
+
+        @Test
+        func hotKeyPositionsExcludeBrackets() {
+            #expect(KeyCodes.usPosition(of: "[") == nil)
+            #expect(KeyCodes.usPosition(of: "]") == nil)
         }
     }
 #endif

@@ -68,6 +68,32 @@
             session.toggleMode()
         }
 
+        /// Shows the previous note in the history and closes any open overlay once a note is shown.
+        ///
+        /// When nothing opens, because the history is empty, only holds notes that are gone, or the open note could
+        /// not be saved, the overlays stay as they are.
+        public func goBack() async -> HistoryMove {
+            await move(.back)
+        }
+
+        /// Shows the next note in the history and closes any open overlay once a note is shown, as ``goBack()`` does.
+        public func goForward() async -> HistoryMove {
+            await move(.forward)
+        }
+
+        /// Moves through the history in `direction`, as ``goBack()`` and ``goForward()`` do.
+        public func move(_ direction: NoteHistory.Direction) async -> HistoryMove {
+            let availability = session.historyAvailability
+            switch direction {
+            case .back where !availability.canGoBack, .forward where !availability.canGoForward:
+                return .nothingToOpen
+            case .back, .forward:
+                break
+            }
+            let result = await session.move(direction)
+            return dismissingOverlays(afterOpening: result)
+        }
+
         /// Whether Move to Trash has a note to act on: the switcher's selection while the switcher is open, otherwise
         /// the note in the editor.
         public var canTrash: Bool {
@@ -105,6 +131,13 @@
                 return true
             }
             return await switcher.trashSelected()
+        }
+
+        private func dismissingOverlays(afterOpening move: HistoryMove) -> HistoryMove {
+            if move == .opened {
+                dismissAll()
+            }
+            return move
         }
 
         public func dismissAll() {
