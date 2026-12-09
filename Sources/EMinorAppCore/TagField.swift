@@ -10,7 +10,7 @@
         /// The words of ``text`` that are not valid tags; set by a commit that wrote nothing.
         public internal(set) var invalidNames: [String] = []
         /// Why the last commit wrote nothing, when the text itself was fine.
-        public internal(set) var failure: TagEditError?
+        public internal(set) var failure: NoteMetadataEditError?
 
         /// Replaces the text; editing clears the errors of the previous commit.
         mutating func setText(_ newText: String) {

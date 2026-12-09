@@ -155,7 +155,7 @@
                 }
                 try FileManager.default.removeItem(at: root.appending(path: "acme.md"))
 
-                await #expect(throws: TagEditError.notFound) {
+                await #expect(throws: NoteMetadataEditError.notFound) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("acme.md"))
                 }
 
@@ -168,7 +168,7 @@
                 let text = "---\nid: nope\n---\n# Broken\n"
                 let fixture = try await openNote("broken.md", text, in: root)
 
-                await #expect(throws: TagEditError.frontmatterInvalid) {
+                await #expect(throws: NoteMetadataEditError.frontmatterInvalid) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("broken.md"))
                 }
 
@@ -223,7 +223,7 @@
                 try makeReadOnly(folder)
                 defer { restorePermissions(folder) }
 
-                await #expect(throws: TagEditError.couldNotSave) {
+                await #expect(throws: NoteMetadataEditError.couldNotSave) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("sub/acme.md"))
                 }
 
@@ -240,7 +240,7 @@
                 let folder = root.appending(path: "sub")
                 try makeReadOnly(folder)
 
-                await #expect(throws: TagEditError.couldNotSave) {
+                await #expect(throws: NoteMetadataEditError.couldNotSave) {
                     try await fixture.session.setTags(try tags("work"), of: path)
                 }
 
@@ -269,7 +269,7 @@
                 let other = Data(Self.acmeWithOtherBody.utf8)
                 fileAccess.run(onWrite: 1, at: file) { try? other.write(to: file) }
 
-                await #expect(throws: TagEditError.conflict) {
+                await #expect(throws: NoteMetadataEditError.conflict) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("acme.md"))
                 }
 
@@ -334,7 +334,7 @@
             try await withTemporaryRoot { root in
                 let fixture = await SessionFixture(root: root)
 
-                await #expect(throws: TagEditError.notFound) {
+                await #expect(throws: NoteMetadataEditError.notFound) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("missing.md"))
                 }
             }
@@ -343,7 +343,7 @@
         @Test func withoutAFolderEveryNoteIsNotFound() async throws {
             let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
 
-            await #expect(throws: TagEditError.notFound) {
+            await #expect(throws: NoteMetadataEditError.notFound) {
                 try await session.setTags(try tags("work"), of: try NotePath("a.md"))
             }
         }
@@ -353,7 +353,7 @@
                 try writeNoteFile("binary.md", Data([0xFF, 0xFE, 0x00, 0x41]), in: root, modified: Self.past)
                 let fixture = await SessionFixture(root: root)
 
-                await #expect(throws: TagEditError.unreadable) {
+                await #expect(throws: NoteMetadataEditError.unreadable) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("binary.md"))
                 }
             }
@@ -365,7 +365,7 @@
                 try writeNoteFile("broken.md", text, in: root, modified: Self.past)
                 let fixture = await SessionFixture(root: root)
 
-                await #expect(throws: TagEditError.frontmatterInvalid) {
+                await #expect(throws: NoteMetadataEditError.frontmatterInvalid) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("broken.md"))
                 }
 
@@ -382,7 +382,7 @@
                 let changed = Data(Self.acmeWithOtherBody.utf8)
                 fileAccess.run(onWrite: 1, at: file) { try? changed.write(to: file) }
 
-                await #expect(throws: TagEditError.conflict) {
+                await #expect(throws: NoteMetadataEditError.conflict) {
                     try await fixture.session.setTags(try tags("work"), of: try NotePath("other.md"))
                 }
 

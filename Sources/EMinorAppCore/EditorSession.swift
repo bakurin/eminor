@@ -307,11 +307,16 @@
         /// Replaces the tags of the note at `path`, which is the open note or any other note in the folder. The open
         /// note's unsaved text is saved first, so the file has both.
         ///
-        /// - Throws: `TagEditError.couldNotSave` when the tags could not be written, or when `path` is the open note
-        ///   and its text could not be written; `.notFound`, `.conflict`, `.unreadable` and `.frontmatterInvalid` for
-        ///   the note being tagged. Nothing is changed then. Without a folder every note is `.notFound`.
-        public func setTags(_ tags: [Tag], of path: NotePath) async throws(TagEditError) {
-            let result = await enqueue { await self.setTagsStep(tags, of: path) }.value
+        /// - Throws: `NoteMetadataEditError.couldNotSave` when the tags could not be written, or when `path` is the
+        ///   open note and its text could not be written; `.notFound`, `.conflict`, `.unreadable` and
+        ///   `.frontmatterInvalid` for the note being tagged. Nothing is changed then. Without a folder every
+        ///   note is `.notFound`.
+        public func setTags(_ tags: [Tag], of path: NotePath) async throws(NoteMetadataEditError) {
+            let result = await enqueue {
+                await self.editMetadataStep(of: path) { document throws(NoteEditError) in
+                    try document.setTags(tags)
+                }
+            }.value
             try result.get()
         }
 
@@ -853,7 +858,10 @@
             return .success(())
         }
 
-        private func setTagsStep(_ tags: [Tag], of path: NotePath) async -> Result<Void, TagEditError> {
+        private func editMetadataStep(
+            of path: NotePath,
+            change: (inout NoteDocument) throws(NoteEditError) -> Void
+        ) async -> Result<Void, NoteMetadataEditError> {
             guard let store else {
                 return .failure(.notFound)
             }
@@ -865,7 +873,7 @@
                 }
             }
             guard let current = note, let loaded = current.loaded, loaded.path == path else {
-                return await setTagsOfOtherNote(tags, at: path, in: store)
+                return await editMetadataOfOtherNote(at: path, in: store, change: change)
             }
             guard !current.isDeletedElsewhere else {
                 return .failure(.notFound)
@@ -874,7 +882,7 @@
                 return .failure(.couldNotSave)
             }
             let saved: LoadedNote?
-            switch await applyTags(tags, to: loaded, body: current.text, in: store) {
+            switch await applyMetadataChange(change, to: loaded, body: current.text, in: store) {
             case .success(let result):
                 saved = result
             case .failure(let error):
@@ -893,34 +901,34 @@
             return .success(())
         }
 
-        private func setTagsOfOtherNote(
-            _ tags: [Tag],
+        private func editMetadataOfOtherNote(
             at path: NotePath,
-            in store: FolderStore
-        ) async -> Result<Void, TagEditError> {
+            in store: FolderStore,
+            change: (inout NoteDocument) throws(NoteEditError) -> Void
+        ) async -> Result<Void, NoteMetadataEditError> {
             let loaded: LoadedNote
             do throws(StoreError) {
-                // No size limit: a tag edit does not need the editor's
+                // No size limit: a metadata edit does not need the editor's
                 loaded = try await store.load(path, waitingForDownload: false)
             } catch {
-                return .failure(Self.tagEditError(for: error))
+                return .failure(Self.metadataEditError(for: error))
             }
-            return await applyTags(tags, to: loaded, body: nil, in: store).map { _ in () }
+            return await applyMetadataChange(change, to: loaded, body: nil, in: store).map { _ in () }
         }
 
-        /// Writes `tags` into `loaded`, with `body` as its text when given.
+        /// Applies `change` to `loaded`, with `body` as its text when given.
         ///
         /// - Returns: the saved note, or `nil` when the serialised file would not change, in which case nothing is
         ///   written. The index revision is bumped after a write.
-        private func applyTags(
-            _ tags: [Tag],
+        private func applyMetadataChange(
+            _ change: (inout NoteDocument) throws(NoteEditError) -> Void,
             to loaded: LoadedNote,
             body: String?,
             in store: FolderStore
-        ) async -> Result<LoadedNote?, TagEditError> {
+        ) async -> Result<LoadedNote?, NoteMetadataEditError> {
             var changed = loaded
             do throws(NoteEditError) {
-                try changed.document.setTags(tags)
+                try change(&changed.document)
             } catch {
                 return .failure(.frontmatterInvalid)
             }
@@ -935,11 +943,11 @@
                 indexRevision += 1
                 return .success(saved)
             } catch {
-                return .failure(Self.tagEditError(for: error))
+                return .failure(Self.metadataEditError(for: error))
             }
         }
 
-        private static func tagEditError(for error: StoreError) -> TagEditError {
+        private static func metadataEditError(for error: StoreError) -> NoteMetadataEditError {
             switch error {
             case .notFound:
                 .notFound

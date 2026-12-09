@@ -342,7 +342,7 @@
             try await withTemporaryRoot { root in
                 let (fixture, _, _) = try await evictedNote(in: root)
 
-                await #expect(throws: TagEditError.notDownloaded) {
+                await #expect(throws: NoteMetadataEditError.notDownloaded) {
                     try await fixture.session.setTags([try EMinorCore.Tag("work")], of: try acmePath())
                 }
 

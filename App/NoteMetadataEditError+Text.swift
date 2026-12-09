@@ -1,7 +1,7 @@
 import EMinorAppCore
 import Foundation
 
-extension TagEditError {
+extension NoteMetadataEditError {
     var text: String {
         switch self {
         case .notFound:

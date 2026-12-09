@@ -1010,7 +1010,7 @@
             }
         }
 
-        @Test func aTagEditErrorStaysOnTheField() async throws {
+        @Test func aMetadataEditErrorStaysOnTheField() async throws {
             try await withTemporaryRoot { root in
                 try writeTaggedNotes(in: root)
                 let fixture = await SessionFixture(root: root)
