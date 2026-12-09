@@ -98,6 +98,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | New Note | `⌘N` |
   | Open Note… | `⌘P` |
   | Note Info | `⌘I` |
+  | Show in Finder | none |
   | Preview | `⌘E` |
   | — | |
   | Export ▸ Markdown…, PDF… | none |
@@ -109,10 +110,12 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 
 - Choosing an item that has a shortcut does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise
+- Show in Finder selects the note's file in a Finder window. It acts on the switcher's selected note while the switcher is open and on the note in the editor otherwise, including the note the editor shows as too large, unreadable or downloading; it never reads or changes the note
 - While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
 - Disabled items:
-  - New Note, Open Note…, Note Info, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - New Note, Open Note…, Note Info, Show in Finder, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
   - Note Info and Preview while there is no note in the editor
+  - Show in Finder while there is no note in the editor or the editor's note has no file (new and not yet saved, or deleted elsewhere); with the switcher open, no selected row or the tag field open
   - Export ▸ Markdown… and PDF… without a note in the editor and while the note's text is empty or only whitespace; the Export item itself is disabled with them
   - Move to Trash while there is nothing to move to the trash: no note in the editor, or a note without a file whose text is empty or only whitespace; with the switcher open, no selected row or the tag field open
 - Export acts on the note in the editor, unsaved edits included, even while the switcher is open; the items have no shortcut and no check mark

@@ -231,6 +231,10 @@ final class PanelController: PanelControlling {
             Task { [overlays] in await overlays.toggleSwitcher() }
         case .noteInfo:
             Task { [overlays] in await overlays.toggleNoteInfo() }
+        case .showInFinder:
+            if let path = overlays.revealablePath {
+                editor.revealNote?(path)
+            }
         case .togglePreview:
             overlays.togglePreview()
         case .moveToTrash:
@@ -286,6 +290,7 @@ final class PanelController: PanelControlling {
             hasNote: hasNote,
             canTrash: overlays.canTrash,
             canExport: canExport,
+            canShowInFinder: overlays.revealablePath != nil,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isPreviewing: session.mode == .preview

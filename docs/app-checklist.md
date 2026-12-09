@@ -57,12 +57,18 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a click opens the menu below the button with a gap; `⌘K` opens it below the toolbar at the panel's trailing edge
 - [ ] the first click opens the menu even when the panel is not key; choosing an action or dismissing the menu leaves the panel key with typing where it was
 - [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
-- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Preview `⌘E` sits with the note actions; `⌘,` is shown and matched on a layout where `,` sits elsewhere
+- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Show in Finder (no shortcut), Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Preview `⌘E` sits with the note actions; `⌘,` is shown and matched on a layout where `,` sits elsewhere
 - [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
 - [ ] Preview is checked while the note is shown in Preview and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
 - [ ] Move to Trash from the switcher acts on the selected row like `⌃X` and keeps the switcher open; it is disabled with no row selected and while the tag field is open
+- [ ] Show in Finder is disabled with no notes folder
+- [ ] Show in Finder selects the editor's note in a Finder window and does not change the note or the panel's state
+- [ ] Show in Finder from the switcher acts on the selected row and keeps the switcher open; with `hideOnDeactivate` on, Finder becoming active hides the panel
+- [ ] Show in Finder is disabled for a new unsaved note and enabled once autosave has written its file; it is disabled with no row selected in the switcher and while the tag field is open (menu opened by a click on "…")
+- [ ] Show in Finder is disabled for an open note whose file was deleted in Finder (the item is not enabled for a note that no longer has a file)
+- [ ] a note that is not downloaded is revealed both from the editor's downloading placeholder and from the switcher; a too-large note is revealed from its placeholder
 - [ ] a click on the button with the switcher's tag field open opens the menu
 - [ ] `Esc` or a click outside keeps the panel visible and typing continues in the editor or the query field
 - [ ] Settings… opens the Settings window in front of the panel

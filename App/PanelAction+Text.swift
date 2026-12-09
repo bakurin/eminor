@@ -6,6 +6,7 @@ extension PanelAction {
         case .newNote: String(localized: "New Note")
         case .openNote: String(localized: "Open Note…")
         case .noteInfo: String(localized: "Note Info")
+        case .showInFinder: String(localized: "Show in Finder")
         case .togglePreview: String(localized: "Preview")
         case .moveToTrash: String(localized: "Move to Trash")
         case .openSettings: String(localized: "Settings…")

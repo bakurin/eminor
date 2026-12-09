@@ -44,6 +44,7 @@
                 hasNote: true,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -53,6 +54,7 @@
                     item(.newNote),
                     item(.openNote),
                     item(.noteInfo),
+                    item(.showInFinder),
                     item(.togglePreview),
                     .separator,
                     exportSubmenu(),
@@ -83,6 +85,7 @@
                 hasNote: true,
                 canTrash: canTrash,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -101,6 +104,7 @@
                 hasNote: true,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -120,6 +124,7 @@
                 hasNote: hasNote,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -134,6 +139,7 @@
                 hasNote: true,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: isNoteInfoPresented,
                 isPreviewing: false
@@ -153,11 +159,50 @@
                 hasNote: hasNote,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
             )
             #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isEnabled: enabled))
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, canShowInFinder: true, enabled: true),
+            (hasFolder: true, canShowInFinder: false, enabled: false),
+            (hasFolder: false, canShowInFinder: true, enabled: false),
+            (hasFolder: false, canShowInFinder: false, enabled: false),
+        ])
+        func showInFinderNeedsAFolderAndARevealableNote(hasFolder: Bool, canShowInFinder: Bool, enabled: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: hasFolder,
+                hasNote: true,
+                canTrash: true,
+                canExport: true,
+                canShowInFinder: canShowInFinder,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false,
+                isPreviewing: false
+            )
+            #expect(entry(.showInFinder, in: entries) == item(.showInFinder, isEnabled: enabled))
+        }
+
+        @Test(arguments: [
+            (true, true, true), (true, true, false), (true, false, true), (true, false, false),
+            (false, true, true), (false, true, false), (false, false, true), (false, false, false),
+        ])
+        func showInFinderIsNeverChecked(isSwitcherPresented: Bool, isNoteInfoPresented: Bool, isPreviewing: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: true,
+                hasNote: true,
+                canTrash: true,
+                canExport: true,
+                canShowInFinder: true,
+                isSwitcherPresented: isSwitcherPresented,
+                isNoteInfoPresented: isNoteInfoPresented,
+                isPreviewing: isPreviewing
+            )
+            #expect(entry(.showInFinder, in: entries) == item(.showInFinder))
         }
 
         @Test(arguments: [true, false])
@@ -167,6 +212,7 @@
                 hasNote: true,
                 canTrash: true,
                 canExport: true,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: isPreviewing
@@ -192,6 +238,7 @@
                 hasNote: hasNote,
                 canTrash: true,
                 canExport: canExport,
+                canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isPreviewing: false
@@ -220,6 +267,7 @@
                     hasNote: true,
                     canTrash: true,
                     canExport: true,
+                    canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,
                     isNoteInfoPresented: isNoteInfoPresented,
                     isPreviewing: isPreviewing

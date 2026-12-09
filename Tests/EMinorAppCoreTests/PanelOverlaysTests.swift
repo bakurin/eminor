@@ -25,6 +25,166 @@
             return (overlays, fixture.session)
         }
 
+        private func makeOverlays(for session: EditorSession, store: FolderStore? = nil) -> PanelOverlays {
+            let switcher = SwitcherModel(session: session)
+            if let store {
+                switcher.setNotesStore(store)
+            }
+            return PanelOverlays(
+                session: session,
+                switcher: switcher,
+                noteInfo: NoteInfoModel(session: session)
+            )
+        }
+
+        // MARK: Show in Finder target
+
+        @Test func revealablePathIsTheEditorNoteWhileTheSwitcherIsClosed() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+
+                #expect(overlays.revealablePath == (try NotePath("acme.md")))
+            }
+        }
+
+        @Test func revealablePathIsNilForANewNoteWithoutAFile() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = await SessionFixture(root: root)
+
+                #expect(makeOverlays(for: fixture.session).revealablePath == nil)
+            }
+        }
+
+        @Test func revealablePathAppearsOnceANewNoteIsSaved() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.newNote()
+                let overlays = makeOverlays(for: fixture.session)
+                #expect(overlays.revealablePath == nil)
+
+                fixture.session.edit("# Fresh\n", revision: fixture.session.reloadRevision)
+                #expect(await fixture.session.saveNow())
+
+                #expect(overlays.revealablePath != nil)
+                #expect(overlays.revealablePath == fixture.session.shownNotePath)
+            }
+        }
+
+        @Test func revealablePathIsNilWithoutAFolder() async {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+            await session.setNotesFolder(nil, folderKey: "")
+
+            #expect(session.content == .noFolder)
+            #expect(makeOverlays(for: session).revealablePath == nil)
+        }
+
+        @Test func revealablePathIsNilBeforeAFolderIsSet() {
+            let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState())
+
+            #expect(session.content == .loading)
+            #expect(makeOverlays(for: session).revealablePath == nil)
+        }
+
+        @Test func revealablePathIsTheTooLargePlaceholdersNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("big.md", String(repeating: "x", count: 200), in: root)
+                let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState(), maximumNoteSize: 100)
+                await session.setNotesFolder(makeStore(root: root), folderKey: "notes")
+                try await session.open(try NotePath("big.md"))
+
+                #expect(session.content == .tooLarge(try NotePath("big.md")))
+                #expect(makeOverlays(for: session).revealablePath == (try NotePath("big.md")))
+            }
+        }
+
+        @Test func revealablePathIsTheUnreadablePlaceholdersNote() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("bad.md", Data([0xFF, 0xFE, 0x41]), in: root)
+                let fixture = await SessionFixture(root: root)
+                try await fixture.session.open(try NotePath("bad.md"))
+
+                #expect(fixture.session.content == .unreadable(try NotePath("bad.md")))
+                #expect(makeOverlays(for: fixture.session).revealablePath == (try NotePath("bad.md")))
+            }
+        }
+
+        @Test func revealablePathIsTheDownloadingPlaceholdersNote() async throws {
+            try await withTemporaryRoot { root in
+                let file = try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
+                let availability = FakeContentAvailability()
+                availability.setLocal(false, at: file)
+                let fixture = await SessionFixture(root: root, contentAvailability: availability)
+                try await fixture.session.open(try NotePath("acme.md"))
+
+                #expect(fixture.session.content == .downloading(try NotePath("acme.md")))
+                #expect(makeOverlays(for: fixture.session).revealablePath == (try NotePath("acme.md")))
+            }
+        }
+
+        @Test func revealablePathIsTheSwitchersSelectionWhileItIsOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, session) = try await makeOverlays(in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                await session.rescanIndex()
+                await overlays.toggleSwitcher()
+                overlays.switcher.select(try NotePath("other.md"))
+
+                #expect(overlays.revealablePath == (try NotePath("other.md")))
+            }
+        }
+
+        @Test func revealablePathIsTheSwitchersSelectionWhenTheEditorNoteIsNew() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("acme.md", "# Acme\n", in: root, modified: Self.past)
+                let fixture = await SessionFixture(root: root)
+                let overlays = makeOverlays(for: fixture.session, store: fixture.store)
+                #expect(overlays.revealablePath == nil)
+
+                await overlays.toggleSwitcher()
+
+                #expect(overlays.revealablePath == (try NotePath("acme.md")))
+            }
+        }
+
+        @Test func revealablePathIsTheSwitchersSelectionOverAPlaceholder() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("big.md", String(repeating: "x", count: 200), in: root)
+                try writeNoteFile("other.md", "# Other\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
+                let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState(), maximumNoteSize: 100)
+                let store = makeStore(root: root)
+                await session.setNotesFolder(store, folderKey: "notes")
+                try await session.open(try NotePath("big.md"))
+                let overlays = makeOverlays(for: session, store: store)
+                await session.rescanIndex()
+                await overlays.toggleSwitcher()
+                overlays.switcher.select(try NotePath("other.md"))
+
+                #expect(session.content == .tooLarge(try NotePath("big.md")))
+                #expect(overlays.revealablePath == (try NotePath("other.md")))
+            }
+        }
+
+        @Test func revealablePathIsNilInAnEmptySwitcher() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.setQuery("zzzzzz")
+
+                #expect(overlays.revealablePath == nil)
+            }
+        }
+
+        @Test func revealablePathIsNilWhileTheTagFieldIsOpen() async throws {
+            try await withTemporaryRoot { root in
+                let (overlays, _) = try await makeOverlays(in: root)
+                await overlays.toggleSwitcher()
+                overlays.switcher.beginTagEdit()
+                #expect(overlays.switcher.tagField != nil)
+
+                #expect(overlays.revealablePath == nil)
+            }
+        }
+
         @Test func togglingPreviewClosesOverlaysAndSwitchesTheMode() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, session) = try await makeOverlays(in: root)

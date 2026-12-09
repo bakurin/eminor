@@ -5,6 +5,7 @@
         case newNote
         case openNote
         case noteInfo
+        case showInFinder
         case togglePreview
         case moveToTrash
         case openSettings
@@ -21,7 +22,7 @@
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
-            case .exportMarkdown, .exportPDF: nil
+            case .showInFinder, .exportMarkdown, .exportPDF: nil
             }
         }
 

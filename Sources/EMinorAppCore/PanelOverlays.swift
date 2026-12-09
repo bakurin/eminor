@@ -1,4 +1,6 @@
 #if os(macOS)
+    import EMinorCore
+
     /// Owns the switcher and the note info and keeps at most one of them open.
     ///
     /// The panel goes through this type for every overlay open, close and `Esc`, so the two never show together.
@@ -70,6 +72,23 @@
         /// the note in the editor.
         public var canTrash: Bool {
             switcher.isPresented ? switcher.canTrashSelected : session.canTrashCurrent
+        }
+
+        /// The note Show in Finder acts on: the switcher's selection while the switcher is open and its tag field is
+        /// closed, otherwise the note in the editor while it has a file, or the note the editor's placeholder shows.
+        /// `nil` when there is no such note.
+        public var revealablePath: NotePath? {
+            if switcher.isPresented {
+                return switcher.tagField == nil ? switcher.selectedPath : nil
+            }
+            switch session.content {
+            case .tooLarge(let path), .unreadable(let path), .downloading(let path):
+                return path
+            case .note:
+                return session.shownNotePath
+            case .loading, .noFolder:
+                return nil
+            }
         }
 
         /// Moves the switcher's selected note to the trash while the switcher is open, otherwise the note in the

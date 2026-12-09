@@ -28,6 +28,7 @@
         /// Without a folder there is no editor, so New Note, Open Note… and Move to Trash are disabled. Move to Trash
         /// is also disabled when `canTrash` is `false`. Open Note… is checked while the switcher is open.
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
+        /// Show in Finder is disabled without a folder or when `canShowInFinder` is `false`, and is never checked.
         /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
         /// The Export items are disabled without a folder or a note and when `canExport` is `false`; the switcher
         /// does not affect them.
@@ -36,6 +37,7 @@
             hasNote: Bool,
             canTrash: Bool,
             canExport: Bool,
+            canShowInFinder: Bool,
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
             isPreviewing: Bool
@@ -48,6 +50,7 @@
                 item(.newNote, isEnabled: hasFolder),
                 item(.openNote, isEnabled: hasFolder, isChecked: isSwitcherPresented),
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
+                item(.showInFinder, isEnabled: hasFolder && canShowInFinder),
                 item(.togglePreview, isEnabled: hasFolder && hasNote, isChecked: isPreviewing),
                 .separator,
                 .submenu(

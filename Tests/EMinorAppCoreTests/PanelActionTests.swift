@@ -17,8 +17,10 @@
             #expect(action.shortcut == shortcut)
         }
 
-        @Test(arguments: [PanelAction.exportMarkdown, .exportPDF])
-        func exportActionsHaveNoShortcut(action: PanelAction) {
+        private static let actionsWithoutShortcut: [PanelAction] = [.exportMarkdown, .exportPDF, .showInFinder]
+
+        @Test(arguments: actionsWithoutShortcut)
+        func actionsWithoutShortcutHaveNone(action: PanelAction) {
             #expect(action.shortcut == nil)
         }
 
@@ -30,7 +32,7 @@
             case .control(let key):
                 #expect(PanelAction(controlKey: key) == action)
             case nil:
-                #expect(action == .exportMarkdown || action == .exportPDF)
+                #expect(Self.actionsWithoutShortcut.contains(action))
             }
         }
 
