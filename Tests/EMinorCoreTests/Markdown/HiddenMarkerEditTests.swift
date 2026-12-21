@@ -221,6 +221,30 @@ struct HiddenMarkerEditTests {
     }
 
     @Test(arguments: [
+        ("1. a\n2. b\n3. c", 8, "1. a\nb\n2. c", 5),
+        ("1. a\n2. b\n3. c\n4. d", 3, "a\n2. b\n3. c\n4. d", 0),
+        ("1. a\n2. b\n3. c\n4. d", 13, "1. a\n2. b\nc\n3. d", 10),
+        ("5. a\n6. b\n7. c", 8, "5. a\nb\n6. c", 5),
+        ("1. a\n1. b\n1. c", 8, "1. a\nb\n1. c", 5),
+        ("1. a\n2. b\n\n3. c", 8, "1. a\nb\n\n2. c", 5),
+        ("1. a\n   - x\n2. b\n3. c", 15, "1. a\n   - x\nb\n2. c", 12),
+        ("1. a\n   1. x\n   2. y\n   3. z\n2. b", 19, "1. a\n   1. x\n   y\n   2. z\n2. b", 16),
+        ("1. a\n   1. x\n   2. y\n2. b", 11, "1. a\n   x\n   2. y\n2. b", 8),
+        ("- a\n1. b\n2. c", 7, "- a\nb\n2. c", 4),
+        ("> 1. a\n> 2. b\n> 3. c", 12, "> 1. a\n> b\n> 2. c", 9),
+    ])
+    func itemMarkerBackspaceRenumbersTheItemsAfter(_ body: String, _ offset: Int, _ expected: String, _ selection: Int)
+    {
+        guard let result = HiddenMarkerEdit.itemMarkerBackspace(at: offset, body: body) else {
+            Issue.record("expected an edit for \(body.debugDescription)")
+            return
+        }
+        let outcome = apply(result, to: body)
+        expectSameBytes(outcome.body, expected)
+        #expect(outcome.selection == NSRange(location: selection, length: 0))
+    }
+
+    @Test(arguments: [
         ("- item", 3),
         ("- item", 0),
         ("- item", 1),
