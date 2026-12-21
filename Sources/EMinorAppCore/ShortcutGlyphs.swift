@@ -12,6 +12,35 @@
         }
     }
 
+    extension Shortcut {
+        /// The shortcut as the menus show it, or `nil` for a key `Shortcut` cannot express, such as `,`.
+        public init?(_ panelShortcut: PanelShortcut) {
+            let modifiers: Set<Modifier>
+            let character: Character
+            switch panelShortcut {
+            case .command(let key):
+                (modifiers, character) = ([.command], key)
+            case .commandShift(let key):
+                (modifiers, character) = ([.command, .shift], key)
+            case .commandOption(let key):
+                (modifiers, character) = ([.command, .option], key)
+            case .control(let key):
+                (modifiers, character) = ([.control], key)
+            }
+            let key: Key
+            if character == "\r" {
+                key = .return
+            } else if character.isASCII, character.isLetter {
+                key = .letter(Character(character.lowercased()))
+            } else if character.isASCII, character.isNumber {
+                key = .digit(character)
+            } else {
+                return nil
+            }
+            self.init(modifiers: modifiers, key: key)
+        }
+    }
+
     extension Shortcut.Modifier {
         fileprivate var glyph: String {
             switch self {
