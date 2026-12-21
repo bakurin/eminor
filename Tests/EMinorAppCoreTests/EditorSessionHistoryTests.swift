@@ -121,7 +121,7 @@
 
                 #expect(
                     entries(of: session).back
-                        == .init(key: .path(try NotePath("big.md")), mode: .markdown, position: nil)
+                        == .init(key: .path(try NotePath("big.md")), mode: nil, position: nil)
                 )
             }
         }
@@ -300,19 +300,37 @@
             }
         }
 
-        @Test func anEntryRecordedInPreviewOpensInEditWhenItsBodyWasEmptiedElsewhere() async throws {
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
+        func anEntryOpensInTheModeItWasLeftInWhenItsBodyWasEmptiedElsewhere(_ left: NoteOpenMode) async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
-                fixture.session.openNotesIn = .visual
-                try await fixture.session.open(try NotePath("a.md"))
-                #expect(fixture.session.mode == .visual)
+                fixture.session.openNotesIn = left == .visual ? .markdown : .visual
+                _ = try await fixture.session.open(ref: "a", mode: left)
+                #expect(fixture.session.mode == left)
                 try await fixture.session.open(try NotePath("b.md"))
                 try writeNoteFile("a.md", frontmatter(Self.firstID), in: root, modified: Date())
                 try await fixture.store.scan()
 
                 #expect(await fixture.session.goBack() == .opened)
 
-                #expect(fixture.session.mode == .markdown)
+                #expect(fixture.session.mode == left)
+            }
+        }
+
+        @Test func aPlaceholderEntryOpensByTheSettingOnReturn() async throws {
+            try await withTemporaryRoot { root in
+                try writeNoteFile("big.md", String(repeating: "x", count: 500), in: root, modified: Self.past)
+                try writeNoteFile("a.md", "# A\n", in: root, modified: Self.past)
+                let session = EditorSession(clock: ManualClock(), uiState: InMemoryUIState(), maximumNoteSize: 100)
+                session.openNotesIn = .markdown
+                await session.setNotesFolder(makeStore(root: root), folderKey: "notes")
+                try await session.open(try NotePath("big.md"))
+                try await session.open(try NotePath("a.md"))
+                try await session.open(try NotePath("big.md"))
+                #expect(await session.goBack() == .opened)
+
+                #expect(session.mode == .markdown)
+                #expect(session.content != .tooLarge(try NotePath("big.md")))
             }
         }
 
@@ -569,7 +587,7 @@
                 try await fixture.session.open(try NotePath("b.md"))
                 #expect(
                     entries(of: fixture.session).back
-                        == .init(key: .path(try NotePath("plain.md")), mode: .markdown, position: nil)
+                        == .init(key: .path(try NotePath("plain.md")), mode: nil, position: nil)
                 )
             }
         }

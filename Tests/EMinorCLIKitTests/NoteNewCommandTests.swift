@@ -369,7 +369,7 @@ struct NoteNewCommandTests {
                 #expect(result.exitCode == 0)
                 expectSameBytes(result.standardError, "")
                 let id = try Self.printedID(result)
-                #expect(fixture.handler.commands == [.noteOpen(ref: id, mode: .markdown)])
+                #expect(fixture.handler.commands == [.noteOpen(ref: id)])
                 let files = try Self.noteFiles(in: notes)
                 #expect(files.count == 1)
                 #expect(harness.launches.count == 0)

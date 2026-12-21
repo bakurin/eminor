@@ -15,11 +15,12 @@
 
         public struct Entry: Equatable, Sendable {
             public let key: Key
-            public let mode: NoteOpenMode
+            /// `nil` for a placeholder, which has no mode, so the note opens by the setting on return
+            public let mode: NoteOpenMode?
             /// `nil` for a placeholder, which has no text
             public let position: NotePosition?
 
-            public init(key: Key, mode: NoteOpenMode, position: NotePosition?) {
+            public init(key: Key, mode: NoteOpenMode?, position: NotePosition?) {
                 self.key = key
                 self.mode = mode
                 self.position = position

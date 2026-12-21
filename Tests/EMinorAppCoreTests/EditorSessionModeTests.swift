@@ -47,15 +47,15 @@
             }
         }
 
-        @Test(arguments: ["empty.md", "blank.md"])
-        func aNoteWithAnEmptyOrWhitespaceBodyOpensInEdit(_ name: String) async throws {
+        @Test(arguments: [(NoteOpenMode.visual, "empty.md"), (.markdown, "empty.md"), (.visual, "blank.md")])
+        func aNoteWithAnEmptyOrWhitespaceBodyOpensInTheSetting(_ setting: NoteOpenMode, _ name: String) async throws {
             try await withTemporaryRoot { root in
-                let fixture = try await fixture(in: root)
+                let fixture = try await fixture(in: root, openNotesIn: setting)
                 let log = modes(of: fixture.session)
 
                 try await fixture.session.open(try NotePath(name))
 
-                #expect(log.reloads == [.markdown])
+                #expect(log.reloads == [setting])
             }
         }
 
@@ -73,7 +73,7 @@
             }
         }
 
-        @Test func aRequestedModeOverridesTheSettingAndTheEmptyBodyRule() async throws {
+        @Test func aRequestedModeOverridesTheSetting() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
                 let log = modes(of: fixture.session)
@@ -85,7 +85,7 @@
             }
         }
 
-        @Test func aNewNoteAndACreatedNoteOpenInEdit() async throws {
+        @Test func aNewNoteAndACreatedNoteOpenInTheSetting() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
                 try await fixture.session.open(try NotePath("a.md"))
@@ -95,11 +95,11 @@
                 try await fixture.session.open(try NotePath("a.md"))
                 try await fixture.session.createNote(title: "Plan", tags: [])
 
-                #expect(log.reloads == [.markdown, .visual, .markdown])
+                #expect(log.reloads == [.visual, .visual, .visual])
             }
         }
 
-        @Test func theEmptyNoteAfterTrashOpensInEdit() async throws {
+        @Test func theEmptyNoteAfterTrashOpensInTheSetting() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
                 try await fixture.session.open(try NotePath("a.md"))
@@ -107,11 +107,11 @@
 
                 #expect(await fixture.session.trashCurrent())
 
-                #expect(log.reloads == [.markdown])
+                #expect(log.reloads == [.visual])
             }
         }
 
-        @Test func aNewNoteWithAHeadingBodyStaysInEditWhenItsFileIsCreated() async throws {
+        @Test func aNewNoteKeepsItsModeWhenItsFileIsCreated() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
                 try await fixture.session.newNote()
@@ -121,7 +121,7 @@
                 _ = await fixture.session.saveNow()
                 await fixture.session.panelDidShow()
 
-                #expect(fixture.session.mode == .markdown)
+                #expect(fixture.session.mode == .visual)
                 #expect(log.changes.isEmpty)
             }
         }

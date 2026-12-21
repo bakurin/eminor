@@ -95,9 +95,9 @@
         public internal(set) var banner: Banner?
         /// Whether going back or forward has a note to go to.
         public private(set) var historyAvailability = HistoryAvailability(canGoBack: false, canGoForward: false)
-        /// The mode the shown note is in. Edit while no note is shown.
+        /// The mode the shown note is in. Markdown while no note is shown.
         public private(set) var mode = NoteOpenMode.markdown
-        /// The mode an existing note with text opens in; a change leaves the shown note's mode alone.
+        /// The mode a note opens in; a change leaves the shown note's mode alone.
         @ObservationIgnored public var openNotesIn = NoteOpenMode.visual
         /// Whether index changes of the current folder arrive through a watcher. While `false`, the index only
         /// changes when something rescans it.
@@ -253,7 +253,7 @@
             return try result.get()
         }
 
-        /// Switches the shown note between Edit and Preview. Does nothing while no note is shown. Neither the text nor
+        /// Switches the shown note between Markdown and Visual. Does nothing while no note is shown. Neither the text nor
         /// the note's saved state changes.
         public func toggleMode() {
             guard note != nil else {
@@ -1127,16 +1127,11 @@
                 guard let target = await resolveTarget(for: entry, in: store) else {
                     continue
                 }
-                // A note emptied elsewhere since it was left opens in Edit
-                var requested: NoteOpenMode?
-                if case .note(let opened) = target, opened.hasText {
-                    requested = entry.mode
-                }
                 let result = await switchNote(
                     to: target,
                     in: store,
                     selection: entry.position.map(NoteReload.Selection.restore) ?? .start,
-                    mode: requested,
+                    mode: entry.mode,
                     movingThroughHistory: direction
                 )
                 if case .failure = result {
@@ -1191,7 +1186,7 @@
             }
             switch content {
             case .tooLarge(let path), .unreadable(let path), .downloading(let path):
-                return NoteHistory.Entry(key: .path(path), mode: .markdown, position: nil)
+                return NoteHistory.Entry(key: .path(path), mode: nil, position: nil)
             case .loading, .noFolder, .note:
                 return nil
             }
@@ -1654,8 +1649,6 @@
                 content = .note(text: text, isDirty: false)
                 resolvedMode = NoteOpenMode.resolve(
                     setting: openNotesIn,
-                    isNew: opened.loaded == nil || opened.isCreatedInSession,
-                    body: text,
                     requested: requested,
                     current: isSameNote ? mode : nil
                 )

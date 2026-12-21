@@ -89,7 +89,7 @@ eminor note new [--title T] [--folder F] [--tag T]... [--stdin] [--open]
 - `--title T` puts `# T` before the body unless the body's first non-blank line is already a heading: `#` to `######` at the very start of the line, followed by a space, a tab or the line end (`   # x` indented, `#x` and `####### x` are not headings). The heading line is followed by a blank line and the body, or ends the note when the body is empty (`# T` and a line break). A title containing a line break fails with `invalid_argument`
 - The folder is created when missing
 - Prints the new note's full `id`. JSON: the note object
-- `--open` also opens it in the app (UI command): the note is created, then opened in Edit with its full `id`. With `--open` the command accepts both `--dir` (where the note is written) and `--socket` (where the app is reached). `--socket` without `--open` is a usage error (`--socket needs --open`)
+- `--open` also opens it in the app (UI command): the note is created, then opened with its full `id` in the mode the app's `openNotesIn` setting names (no mode is sent). With `--open` the command accepts both `--dir` (where the note is written) and `--socket` (where the app is reached). `--socket` without `--open` is a usage error (`--socket needs --open`)
 - When the open fails, the note stays on disk and the command exits with the open's exit code. Text: the new `id` on stdout, then `error: created note <id> but could not open it: …` on stderr. JSON: the error object also carries `note`, the new note's note object
 
 ### `eminor note cat`

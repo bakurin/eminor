@@ -330,8 +330,8 @@ Note info:
 ## Control
 - [ ] `nc -U` ping of the socket answers, also while a large folder is still scanning
 - [ ] `eminor panel toggle` with the app not running launches it and shows the panel within 3 s; run again, it hides the panel
-- [ ] `eminor note new --title x --open` shows the note in Edit
-- [ ] `eminor note open <ref> --preview` and `--edit` show the note in that mode, also for the note already shown; without a flag the note opens per `openNotesIn` and a shown note keeps its mode
+- [ ] `eminor note new --title x --open` shows the note in the mode set by `openNotesIn`
+- [ ] `eminor note open <ref> --visual` and `--markdown` show the note in that mode, also for the note already shown; without a flag the note opens per `openNotesIn` and a shown note keeps its mode
 - [ ] a second copy of the app quits without a menu-bar item, hotkey warning or picker
 - [ ] quitting with unsaved text saves it; quitting with the folder read-only shows the alert with "Cancel" and "Quit without saving", and Cancel keeps the app running
 
