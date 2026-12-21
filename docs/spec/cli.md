@@ -238,7 +238,7 @@ JSON output:
 | `eminor panel show` | Show the panel and focus it |
 | `eminor panel hide` | Hide the panel |
 | `eminor panel toggle` | Same behaviour as the global hotkey |
-| `eminor note open <ref> [--visual \| --markdown]` | Show the panel with that note, in the mode the flag names; without one the app's rules choose (see [app.md](app.md#preview)) |
+| `eminor note open <ref> [--visual \| --markdown]` | Show the panel with that note, in the mode the flag names; without one the app's rules choose (see [app.md](app.md#visual-and-markdown-modes)) |
 
 `panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`. `--visual` and `--markdown` together are a usage error. `--preview` and `--edit` are hidden aliases of the same two modes.
 

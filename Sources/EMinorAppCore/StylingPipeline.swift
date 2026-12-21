@@ -4,13 +4,16 @@
     /// Restyles note text off the main actor while the user types.
     ///
     /// One parse runs at a time and at most one text waits behind it, so keystrokes made during a parse coalesce into
-    /// a single follow-up parse. A finished parse is delivered only when no newer text waits; the view compares the
-    /// delivered generation with its own and discards a styling that is out of date.
+    /// a single follow-up parse. Every finished parse is delivered with the generation of the text it parsed, even
+    /// when a newer text already waits, so the display lags typing by at most one parse; the receiver shifts a parse
+    /// older than its text through the edits since. A restyle supersedes the parses in flight: they finish but are
+    /// not delivered.
     @MainActor
     public final class StylingPipeline {
         private struct Request {
             let text: String
             let generation: Int
+            let token: Int
         }
 
         private let style: @Sendable (String) -> MarkdownStyling
@@ -19,8 +22,20 @@
         private var inFlight: Task<Void, Never>?
         private var pending: Request?
 
-        /// Called on the main actor with a styling and the generation its text was requested with.
-        public var onStyled: (@MainActor (MarkdownStyling, Int) -> Void)?
+        /// The token of the latest restyle; plain requests carry the token current when they were made.
+        public private(set) var restyleToken = 0
+
+        /// A finished parse.
+        public struct Delivery: Sendable {
+            public let styling: MarkdownStyling
+            /// The generation the parsed text was requested with.
+            public let generation: Int
+            /// The restyle token current when the text was requested.
+            public let token: Int
+        }
+
+        /// Called on the main actor with each delivered parse.
+        public var onStyled: (@MainActor (Delivery) -> Void)?
 
         public init(style: @escaping @Sendable (String) -> MarkdownStyling = MarkdownStyler().style) {
             self.style = style
@@ -28,12 +43,18 @@
 
         /// Styles `text` in the background; replaces any text still waiting for its turn.
         public func request(_ text: String, generation: Int) {
-            let request = Request(text: text, generation: generation)
-            if inFlight == nil {
-                start(request)
-            } else {
-                pending = request
-            }
+            submit(Request(text: text, generation: generation, token: restyleToken))
+        }
+
+        /// Styles `text` in the background for a change that makes every stored style unknown, such as a font or
+        /// theme change, and returns the token its delivery carries.
+        ///
+        /// It replaces any text waiting for its turn, and parses already in flight are not delivered.
+        @discardableResult
+        public func restyle(_ text: String, generation: Int) -> Int {
+            restyleToken += 1
+            submit(Request(text: text, generation: generation, token: restyleToken))
+            return restyleToken
         }
 
         /// Styles `text` on the calling actor and drops the waiting text, so a note switch never parses the previous
@@ -49,6 +70,14 @@
             }
         }
 
+        private func submit(_ request: Request) {
+            if inFlight == nil {
+                start(request)
+            } else {
+                pending = request
+            }
+        }
+
         private func start(_ request: Request) {
             let style = style
             let executor = executor
@@ -57,18 +86,19 @@
                 let styling = await withTaskExecutorPreference(executor) {
                     await Self.parse(request.text, with: style)
                 }
-                self?.finish(styling, generation: request.generation)
+                self?.finish(styling, request: request)
             }
         }
 
-        private func finish(_ styling: MarkdownStyling, generation: Int) {
+        private func finish(_ styling: MarkdownStyling, request: Request) {
             inFlight = nil
             if let next = pending {
                 pending = nil
                 start(next)
-                return
             }
-            onStyled?(styling, generation)
+            if request.token == restyleToken {
+                onStyled?(Delivery(styling: styling, generation: request.generation, token: request.token))
+            }
         }
 
         @concurrent

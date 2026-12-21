@@ -37,8 +37,8 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
 - [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the note info open; with the switcher open it trashes the selected row instead; `⌘⌫` deletes to the start of the line and trashes nothing
-- [ ] `⌘E` switches between Edit and Preview in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
-- [ ] `⌘[` and `⌘]` go back and forward in Edit, in Preview and with the switcher or Note Info open (the overlay closes first); at the end of the history the panel beeps and an open overlay stays
+- [ ] `⌘E` switches between Visual and Markdown in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
+- [ ] `⌘[` and `⌘]` go back and forward in Markdown, in Visual and with the switcher or Note Info open (the overlay closes first); at the end of the history the panel beeps and an open overlay stays
 - [ ] With a German or Swiss input source, `⌘` plus the keys at the US `[` and `]` positions go back and forward; with a US source they still do
 - [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
 
@@ -54,7 +54,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] choosing a service that opens another app hides the panel with `hideOnDeactivate` on
 - [ ] the hotkey with the share picker open hides the panel cleanly
 - [ ] VoiceOver reads "Share" for the button
-- [ ] the compact toolbar has the same height with the switcher and Note Info open or closed; the editor, Preview, banners, the switcher and Note Info stay below it; dragging the bar moves the panel
+- [ ] the compact toolbar has the same height with the switcher and Note Info open or closed; the editor, banners, the switcher and Note Info stay below it; dragging the bar moves the panel
 - [ ] at 320 pt with a long title the "…" button stays visible and the title truncates before it
 - [ ] a click opens the menu below the button with a gap; `⌘K` opens it below the toolbar at the panel's trailing edge
 - [ ] the first click opens the menu even when the panel is not key; choosing an action or dismissing the menu leaves the panel key with typing where it was
@@ -96,13 +96,14 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] cancelling the sheet does nothing
 - [ ] hiding the panel (hotkey, Hide Panel) with an export sheet open cancels the sheet; it does not come back with the panel, and switching apps with the sheet open keeps the panel
 - [ ] the panel's opacity stays right after a sheet closes
-- [ ] Export ▸ PDF… suggests the note's file name with `.pdf`; the PDF matches Preview in font, size and spacing, including after changing the font settings
+- [ ] Export ▸ PDF… suggests the note's file name with `.pdf`; the PDF uses the editor's font, size and spacing, including after changing the font settings
+- [ ] the PDF draws the note as the former Preview rendering did: blank lines normalised, lists renumbered, escapes resolved, tables inside quotes and lists drawn as grids, code blocks and quotes with their backgrounds and bars, whatever mode the note was shown in
 - [ ] with the Mac in dark mode and Appearance forced to Dark the PDF is dark text on white
 - [ ] a code block, a quote and a rule across page breaks: no line is cut, backgrounds and rules are drawn, a code block taller than a page continues on the next page
 - [ ] a table taller than a page continues on the next page between rows, and everything after it is present; no document icon is drawn over a table
 - [ ] a note with images and tasks: task boxes and the image placeholder are dark like the text, not solid squares
 - [ ] page margins equal the system's print margins; also with another default paper size
-- [ ] Preview keeps updating and scrolling while and after exporting, and the editor's text is unchanged
+- [ ] the panel keeps updating and scrolling while and after exporting, and the editor's text is unchanged
 - [ ] a read-only destination for the PDF shows the alert on the panel
 
 ## Notes folder
@@ -403,45 +404,106 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] when approval is needed the caption's button opens Login Items, and approving there while the window stays open updates the checkbox when the window is focused again
 - [ ] the recorder is reachable and activated with the keyboard (Space or Return) and VoiceOver reads its label and value
 
-## Preview
+## Visual
 
-- [ ] headings, bold, italic, strikethrough, inline code and links show in the editor's font and colours with no markdown markers; light and dark follow the system
-- [ ] bulleted and numbered lists keep their bullets and numbers; wrapped lines hang under the item text, also in nested lists
-- [ ] paragraphs, headings and other blocks are as far apart as a blank line in Edit, at every font size
-- [ ] lines, wrapped lines included, are spaced the same in Edit and Preview, so switching with `⌘E` moves no line; the cursor in Edit is no taller than the text
-- [ ] the items of a list typed without blank lines sit on consecutive lines as in Edit; a list with a blank line between items has the block gap between them; the gap stays before and after either list
-- [ ] block quotes show a bar per level and indent; a code block's tinted background spans the full width, also inside a quote; a thematic break draws a thin rule
-- [ ] a code block's background has the same padding above and below the code, and a quote's bars end at its last line; both keep the usual gap to the blocks around them, also a quote right after a code block. A quote's bars run unbroken across its paragraphs
-- [ ] a table shows a bold header, a rule under each row and the column alignments; cells wrap when the panel is narrowed and the table follows a resize
-- [ ] task checkboxes and images show as symbols; VoiceOver reads "Checked task", "Unchecked task" and "Image"
-- [ ] VoiceOver announces a table with rows and cells
-- [ ] a link shows the hand cursor with no modifier and with `⌘` held, and keeps it after the mouse moves within the link
-- [ ] checkboxes show the hand cursor; with the preview focused, `⌘` over a checkbox shows the I-beam; a link with `⌥` held does not flicker between hand and I-beam
-- [ ] no hand cursor over the switcher or note info when a link or checkbox lies underneath; with the panel key and another app frontmost, the hand appears and `⌘` switches it in Edit
-- [ ] links show the hand cursor and the destination as a tooltip, in text and in table cells; a click goes to the link opener, not straight to the browser
-- [ ] a bare URL, a `www.` link and an email address in text and in a table cell are link-coloured with the hand cursor and open on click; a URL in inline code is plain text
-- [ ] `⌘C` on a selection copies plain text (checkboxes as ☐ and ☑, tables as tab-separated rows); dragging a selection out of the view drops the same text; `⌘X` and `⌘V` change nothing and leave the pasteboard alone
-- [ ] typing changes nothing
-- [ ] `↑`, `↓`, `Space`, `⇧Space`, `Page Up`, `Page Down`, `Home` and `End` scroll the view while another app stays frontmost
-- [ ] `Esc` hides the panel
-- [ ] `⌘E` and the action menu's Preview switch between Edit and Preview; the source never flashes; the block at the top of the view stays at the top in both directions
-- [ ] a note with text opens in the `openNotesIn` mode; a new note, an empty note and `eminor note new --open` open in Edit; hiding and showing the panel, the switcher and an external reload keep the mode
-- [ ] keyboard focus follows the mode: `⌘N` from Preview lets you type at once; following a link from Preview into an empty note, `⌘`-clicking a link to a note with text from Edit, and `eminor note open` while the panel is key leave Space, arrow keys, `Esc` and typing working without a click
-- [ ] `⇧⌘P` pins and unpins the open note from Edit and from Preview, also after clicking in a table cell, and typing keeps working without a click
-- [ ] after clicking in a table cell (text selection or a link), `⌘E` to Edit, `⌘N` and Move to Trash leave typing working without a click, and `Esc`, `Space` and the arrow keys still hide the panel and scroll the preview
-- [ ] switching back to Edit restores the cursor and selection; for a note that opened in Preview, the cursor lands at the start of the top block
-- [ ] a plain click on a link opens it on mouse-up; a drag from a link selects text; a double click on a link does not open it; `⌘`-click opens at once
-- [ ] a single click on a checkbox toggles it as its own undo step and autosave saves it; a drag from it selects; a double click toggles at most once
-- [ ] `⌘Z` and `⇧⌘Z` undo and redo a toggle in Preview and the preview redraws at the same position; undo across `⌘E` follows the note's history
-- [ ] a click on a checkbox of a preview that is older than the text beeps and changes nothing
-- [ ] banners and the folder notice show above the preview as above the editor; focus returns to the preview after the switcher or note info closes
-- [ ] changing font, size or theme in Settings redraws the preview in place; hiding scroll bars applies to the preview
-- [ ] Settings → General "Open notes in" pop-up shows Visual and Markdown, writes `openNotesIn` and follows `eminor config set openNotesIn`; VoiceOver reads its label
+- [ ] opening a note in Visual shows the sample note without markers (`**`, `#`, backticks, list markers as bullets, checkboxes and images as symbols); a table shows its source for now
+- [ ] `⌘E` from Markdown to Visual and back shows no flash and keeps the cursor, the selection, the undo history and the keyboard focus
+- [ ] a 1 MiB note opens in Visual without a flash of source
+- [ ] an external reload of the shown note keeps the mode and shows Visual at once
+- [ ] opening a note that starts with a heading, a task or a table in Visual and typing at once puts the text where the cursor shows
+- [ ] Back and Forward restore the scroll position and the cursor in Visual
+- [ ] Type, then `⌘Z` once, then hide the panel (or switch to another note): reopening the note shows the undone text, so the undo was saved (before the fix the undone text was not saved)
+- [ ] `⌘Z` after a character typed next to a collapsed table restores the table without a key press
+- [ ] changing font, size or theme in Settings restyles the note in both modes
+- [ ] headings are bold and sized by level without `#`; emphasis, strong, strikethrough and inline code are styled without their markers, in light and dark
+- [ ] a link shows its text in the link colour with the destination as a tooltip; the same for an autolink and a reference link; a bare URL is link-coloured with nothing hidden
+- [ ] an image shows a symbol followed by its alt text, and an image with empty alt text shows its source
+- [ ] a block quote is indented with one bar per level; a quote line holding only `>` markers shows its source with a gap in the bar while the other lines keep theirs; a lazy continuation line keeps the bar; the bars run unbroken across the lines of one quote, in light and dark
+- [ ] a thematic break draws a thin rule across the full width and hides `---`
+- [ ] bullets show as `•`, `◦`, `▪` by nesting level and repeat from the fourth; numbered items show the number as typed in the secondary colour
+- [ ] a task shows a checkbox symbol (square, checked square) in place of the bullet and `[ ]`; the text of a task starts where the text of a bullet does in the same font and size, in the monospaced and the proportional font
+- [ ] a wrapped list line, in a bullet, a numbered, a task and a nested item and in an item inside a quote, aligns under the item's text, also after typing in the item and after a font or size change
+- [ ] escapes, HTML, footnotes, wiki links and a deeply nested body show their source and nothing is hidden in them
+- [ ] a font, size or theme change re-measures indents and checkbox widths without reopening the note
+- [ ] Markdown mode looks and types as before: markers dimmed, nothing hidden, no lag in a 1 MiB note
+- [ ] typing in a 1 MiB note in Markdown, in a Release build, feels as it did on `main` before phase 2b (compare the two builds side by side); the content and layout delegates are not installed in Markdown, so only the model's range shift runs per key
+- [ ] a fenced code block in the middle of a note is tinted as one area across the text width, highlighted, with its fence lines gone, in light and dark; an indented code block is tinted behind its text only
+- [ ] a code block that ends the note: the cursor after it (`↓` from its last line, or `⌘↓`) shows a caret on the empty last line, and `Return` there adds a line below the block
+- [ ] a code block inside a quote or a list item keeps its bar or indent beside the tint
+- [ ] Markdown mode shows fence lines and the code tint as before after switching from and to Visual
+- [ ] typing or moving the cursor into `**bold**` shows its markers and leaving hides them; nested elements (bold inside a link inside a list item) reveal the ones the cursor is in
+- [ ] `⌘A` keeps the display as it is; the next cursor key reveals what its position asks for
+- [ ] a mouse drag or a `⇧`-arrow selection reveals nothing until the button is released or the selection next changes without `⇧`; a selection that leaves an element reveals nothing
+- [ ] losing the keyboard focus (another app in front) keeps the revealed markers
+- [ ] a note opened in Visual reveals nothing until the first click, typing or cursor key; a new or empty note reveals from the start
+- [ ] the cursor is visible after `Return` in a quote, in a code block and at the end of a note, in Visual and in Markdown
+- [ ] `←` / `→` in Visual move one character per press through bold, links, headings, list items, tasks, images, quotes and code, never rest between hidden markers and stop at the start and end of the note
+- [ ] `⇧←` / `⇧→` in Visual extend the selection on every press (a hidden marker run is crossed together with the next visible character) and reverse direction correctly
+- [ ] `↑` / `↓` in Visual enter a code block on its first or last content line at the same column, step over list items to the start of their text, and keep working in Markdown as before
+- [ ] `⌥←`, `⌘↑`, `⌘↓` and Page Up / Page Down in Visual never leave the cursor inside hidden markers
+- [ ] a click next to hidden markers (before a heading's text, after a bold word, left of a list item) puts the cursor on the nearer side of the clicked character
+- [ ] a click on a checkbox symbol toggles it without moving the cursor, as its own undo step; a click right after typing in the same line toggles once the parse has landed; a double click and a drag from the symbol select text
+- [ ] the pointer is a hand over the whole checkbox symbol, and over a link only while `⌘` is held; `⌘`-click opens the link and a plain click puts the cursor in it
+- [ ] triple click selects a line and a mouse drag selects text in Visual; a click into the panel while another app is in front acts as in Markdown mode
+- [ ] a table in Visual is drawn as a grid in light and dark, and its look is unchanged after switching the system appearance with the note open and with grids scrolled out of view
+- [ ] a plain click on a plain, a formatted and a link cell of a grid shows the table's source with the cursor at the clicked character of that cell's source; a click in the padding between cells lands in the nearest cell
+- [ ] `⌘`-click on a link in a cell opens it, the pointer is a hand over a link in a cell only while `⌘` is held, and a link's tooltip shows over a cell
+- [ ] a table at the start of a note and at the end of a note draws as a grid; after a table that ends the note, `Return` and the cursor on the empty last line work and the cursor is visible
+- [ ] typing next to a table (directly above, directly below, a pipe typed on the line below) shows its source and the table redraws as a grid when the cursor leaves; undo of a character typed against a table restores the grid
+- [ ] `↑` / `↓` into a grid land on its header row or its last row
+- [ ] a note with many tables scrolled quickly never shows a missing or duplicated grid, and adding or removing a table above them redraws only what changed
+- [ ] changing the font, the size or the theme redraws every grid; a drag of text onto a grid drops it at the grid's line or is refused without losing text
+- [ ] PDF export still draws tables as before
+- [ ] opening and closing a table and a code block with the cursor or the mouse, above, at and below the cursor, in the middle, at the top and at the end of a long note: the line with the cursor stays where it was on screen and the rest moves
+- [ ] a block above the visible area opening or closing leaves the first visible line in place; a cursor going into a table from a clicked grid row keeps that row where it was
+- [ ] typing, `Return` and deleting inside a revealed code block at the bottom of the view scroll the caret into view as in any text view and never correct the scroll
+- [ ] at the top and the end of a note a reveal keeps the line in place with a blank band that goes away on the next scroll; a trackpad's elastic scroll in the band does not jump
+- [ ] a mode switch keeps the block at the top of the view in both directions
+- [ ] in Visual, deleting part of a bold word whose markers are hidden (select `ol` in `bold`, press Delete) leaves a bold word, and one undo restores the original; the same in italic, inline code and a link's text
+- [ ] in Visual, deleting a whole bold word, or typing over it, removes its markers too, in one undo step, and no empty `****` is left
+- [ ] Backspace at the start of an item's text (bullet, number, checkbox) removes the whole marker and keeps the indentation, in Markdown and in Visual, as one undo step; `⌥⌫` and `⌘⌫` act as in any text view
+- [ ] undo and redo put the selection back in both modes: type a few words after selecting a phrase elsewhere, move away, undo and see the selection from before the typing, redo and see the cursor after it; the same after a delete, a cut and a paste
+- [ ] cut and paste over a selection that holds hidden markers keeps the text valid and undoes in one step; a drag-move of text does the same (record what happens with the source of the drag)
+- [ ] a checkbox click with the caret next to it toggles it, `⌘Z` undoes only the toggle and leaves the caret where it was, `⇧⌘Z` redoes it
+- [ ] Japanese and Chinese input in Visual: while composing nothing is hidden and the paragraph shows its source; committing returns the markers to hidden; the candidate window opens at the composed text, also in a paragraph with hidden markers, a heading and a list item
+- [ ] dead keys (`⌥E` then `e`) and the emoji picker insert one character in Visual, in one undo step, in a paragraph with hidden markers
+- [ ] `Esc` while composing cancels the composition and the display returns to normal; arrows while composing move inside the marked text
+- [ ] `Return` with an input method confirms the composition and does not run a Return rule or create a new line; reconversion of committed text shows its source while it is marked
+- [ ] composing next to a table and inside a cell of a revealed table keeps the table's source shown until the composition ends; composing in a code block keeps its fences shown
+- [ ] copy bold, italic, a link and a list from Visual and paste into Notes and Pages: formatting is kept and no markers show; the text is light-on-dark safe in a dark appearance
+- [ ] copy within a note and between two notes (Visual to Visual, Visual to Markdown) keeps the markdown; a selection that starts or ends inside hidden markers pastes as valid markdown
+- [ ] copy in Markdown puts the source on the pasteboard as plain text and nothing else (no formatting in Pages)
+- [ ] select all and copy in a note of about 1 MiB in Visual: the window does not freeze; pasting into a plain text field is instant and pasting into Pages shows the formatting after a short wait
+- [ ] with a table or code block revealed at the top of a long note and the window resized or moved between screens, the text keeps its distance from the title bar after the reveal scroll correction
+- [ ] paste from a web page or another app is plain text, markers and all
+- [ ] paste into a code block or inline code in Visual inserts the rendered text, not markdown markers
+- [ ] drag selected text within a note moves it with its formatting; record what happens with the source of the drag
+- [ ] drag selected text out to another app and use a Service on a selection (Services menu): record what each receives
+- [ ] VoiceOver on in Visual reads `a **bold** b` as "a bold b", a heading without its `#`, and a bullet item as its bullet; in Markdown it reads the source
+- [ ] VoiceOver on a checklist row says "Unchecked task" or "Checked task" before the text, and on an image "Image" before its alt text; record what is spoken (open question 1)
+- [ ] VoiceOver moving the cursor line by line across a table reads the grid as one object; entering it reads its rows and cells, a header row first
+- [ ] moving the cursor into a bold span (its markers appear) makes VoiceOver read the line again with the markers, and out of it without them; record whether it follows `valueChanged`
+- [ ] VoiceOver's rotor lists the grids, and its text cursor and the selection it reports agree with what is drawn after hidden markers and a symbol
+- [ ] a note with a few thousand lines does not stall when VoiceOver is switched on in Visual
+
+### Manual checks of phase 2 (spec Delivery)
+
+Rows marked phase 2 are the manual checks of the [Delivery](spec/visual-editor.md#delivery) section that no scripted check could make; the rows above cover the others of that list.
+
+- [ ] (phase 2) in Visual, type in a task line and click its checkbox at once: it toggles, and the pointer is a hand once the parse has landed
+- [ ] (phase 2) real keyboard: key repeat on `←` / `→` / `↑` / `↓` and with `fn` combinations in Visual crosses hidden markers without a stall or a rest between them; `⌘↑` and Page Up into a table land on its source or grid line
+- [ ] (phase 2) real keyboard in the installed app: in Markdown `↑` / `↓` keep the column, and `Return` shows the cursor at once
+- [ ] (phase 2) the selection colour is continuous across a run of hidden markers in the active and the inactive window, and a few visible characters before hidden markers show no stray zero-width highlight
+- [ ] (phase 2) a Service that replaces the selection is offered in Visual and replaces it; one that reads the selection receives the plain text
+- [ ] (phase 2) VoiceOver follows `valueChanged` when a reveal changes the text under the cursor and needs no accessibility attribute keys in the attributed string beyond what the text view sets; record what is spoken
+- [ ] (phase 2) a reveal and the closing of a table in a 1 MiB note on an idle processor, while typing, on battery and with other apps busy feel immediate at the top, middle and end
+- [ ] (phase 2) a collapsed grid taller than its source: the cursor moving out of the view scrolls it back into view and the cursor stays visible for about 100 ms after `Return`
+- [ ] (phase 2) undo grouping from real events: typing a sentence, a pause and typing again undo as AppKit groups them; undo after a checkbox click with the caret next to it restores the caret
 
 ## Note history
 
-- [ ] follow a link from the middle of a long note, then Back: the note returns in the mode it was left in with the same top line and cursor, in Edit and in Preview; Forward returns to the linked note
-- [ ] Back from an unreadable or downloading placeholder to a long note that was scrolled far down opens it in Edit at the same position
+- [ ] follow a link from the middle of a long note, then Back: the note returns in the mode it was left in with the same top line and cursor, in Markdown and in Visual; Forward returns to the linked note
+- [ ] Back from an unreadable or downloading placeholder to a long note that was scrolled far down opens it in Markdown at the same position
 - [ ] Back over a note that was moved to the Trash skips it and opens the note before it; with nothing left the panel beeps
 - [ ] the history is empty after relaunch and after choosing another notes folder
 
@@ -452,7 +514,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] off, with "Show scroll bars: When scrolling": scroll bars appear only while scrolling
 - [ ] wheel, trackpad, arrow keys and the switcher's ↑/↓ selection scroll in both states
 - [ ] toggling while the switcher is open with a query keeps the query, the selection and the search field focus
-- [ ] the same holds in Preview, including a table wider than the view
+- [ ] the same holds in Visual, including a table wider than the view
 - [ ] `eminor config set hideScrollBars false` applies live, and the Settings toggle follows
 
 ## Always on top

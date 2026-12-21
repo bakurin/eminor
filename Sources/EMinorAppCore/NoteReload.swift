@@ -10,8 +10,7 @@
             case start
             /// A note just created from a title: the cursor goes to the end, on the line below the heading
             case end
-            /// A note returned to through the history: the view restores the position and keeps the cursor at the top
-            /// block when the note has not been in Edit yet
+            /// A note returned to through the history: the view restores the position and the selection
             case restore(NotePosition)
 
             /// Whether the user placed the cursor, as opposed to it sitting at a default place of a freshly shown note
@@ -21,8 +20,8 @@
                     true
                 case .start, .end:
                     false
-                case .restore(let position):
-                    position.selection != nil
+                case .restore:
+                    true
                 }
             }
         }

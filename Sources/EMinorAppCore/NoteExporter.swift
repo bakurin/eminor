@@ -12,7 +12,7 @@
 
         public init() {}
 
-        /// Renders `text` the way Preview does.
+        /// Renders `text` as a rendered note, with the markdown markers resolved.
         public func render(_ text: String) -> PreviewDocument {
             PreviewRenderer().render(text)
         }

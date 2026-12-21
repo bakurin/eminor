@@ -5,7 +5,8 @@ import EMinorCore
 @MainActor
 final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let session: EditorSession
-    private let textView = EditorTextView(usingTextLayoutManager: true)
+    private let textView: EditorTextView
+    private let coordinator: VisualEditorCoordinator
     private let scrollView = NSScrollView()
     private let bannerView = BannerView()
     private let folderNoticeView = BannerView()
@@ -15,19 +16,15 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let placeholderStack = NSStackView()
     private var placeholderAction: (@MainActor () -> Void)?
     private let pipeline = StylingPipeline()
-    private let previewPipeline = PreviewPipeline()
-    private var previewController: PreviewViewController?
     // Separate from the window's, which the switcher's fields use, so undo in a field never reaches the hidden note
     private let editorUndoManager = UndoManager()
     private var theme = EditorTheme(font: .monospaced, size: UserSettings.defaultFontSize)
-    private var textGeneration = 0
     private var latestStyling: (styling: MarkdownStyling, generation: Int)?
     private var appliedRevision = 0
+    // A shown note places the selection itself, whatever key opened it
+    private var isApplyingReload = false
     private var mode = NoteOpenMode.markdown
     private var hidesScrollBars = UserSettings.defaultHidesScrollBars
-    private var isEditorStylingStale = false
-    // A note that opened in Preview has no cursor of the user's yet, so leaving Preview places it at the top block
-    private var placesCursorAtTopBlock = false
     private var observationTask: Task<Void, Never>?
     var revealNote: (@MainActor (NotePath) -> Void)?
     var chooseNotesFolder: (@MainActor () -> Void)?
@@ -38,7 +35,18 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     init(session: EditorSession) {
         self.session = session
+        let textView = EditorTextView(usingTextLayoutManager: true)
+        guard let coordinator = VisualEditorCoordinator(textView: textView) else {
+            fatalError("A text view created for TextKit 2 always has a content storage")
+        }
+        self.textView = textView
+        self.coordinator = coordinator
+        coordinator.theme = theme
         super.init(nibName: nil, bundle: nil)
+    }
+
+    private var textGeneration: Int {
+        coordinator.generation
     }
 
     @available(*, unavailable)
@@ -47,18 +55,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     var focusTarget: NSView? {
-        guard showsNote else {
-            return nil
-        }
-        return mode == .visual ? previewController?.textView : textView
+        showsNote ? textView : nil
     }
 
     private var hasFocus: Bool {
-        guard let focusTarget else {
-            return false
-        }
-        // A table cell in the preview is a focusable view of its own inside the preview
-        guard let responder = view.window?.firstResponder as? NSView else {
+        guard let focusTarget, let responder = view.window?.firstResponder as? NSView else {
             return false
         }
         return responder.isDescendant(of: focusTarget)
@@ -97,10 +98,19 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             placeholderStack.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
             placeholderStack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24),
         ])
-        pipeline.onStyled = { [weak self] styling, generation in
-            self?.applyStyling(styling, generation: generation)
-            self?.textView.updatePointer()
+        pipeline.onStyled = { [weak self] delivery in
+            self?.handle(delivery)
         }
+        coordinator.isComposing = { [weak self] in self?.textView.hasMarkedText() ?? false }
+        coordinator.followUp = { [weak self] in self?.textDidEdit() }
+        textView.revealEvent = { [weak self] event in
+            self?.coordinator.handle(event)
+        }
+        textView.willChange = { [weak self] range, replacement in
+            self?.coordinator.announceEdit(range: range, replacement: replacement)
+        }
+        textView.visual = coordinator
+        textView.observeUndoManager(editorUndoManager)
         textView.stylingForClick = { [weak self] in self?.stylingMatchingText() }
         textView.stylingForPointer = { [weak self] in
             guard let self, let latestStyling, latestStyling.generation == textGeneration else {
@@ -109,9 +119,6 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             return latestStyling.styling
         }
         textView.openLink = { [weak self] link in self?.open(link) }
-        previewPipeline.onRendered = { [weak self] document, generation in
-            self?.applyRendered(document, generation: generation)
-        }
         session.onReload = { [weak self] reload in
             self?.apply(reload)
         }
@@ -122,7 +129,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             let selection = textView.selectedRange()
             return NotePosition(
                 topOffset: currentTopSourceOffset(),
-                selection: placesCursorAtTopBlock ? nil : selection.location..<(selection.location + selection.length)
+                selection: selection.location..<(selection.location + selection.length)
             )
         }
         session.onModeChange = { [weak self] mode in
@@ -149,7 +156,6 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     func setHidesScrollBars(_ hidesScrollBars: Bool) {
         self.hidesScrollBars = hidesScrollBars
-        previewController?.setHidesScrollBars(hidesScrollBars)
         scrollView.setHidesScrollBars(hidesScrollBars)
     }
 
@@ -159,37 +165,26 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     func configure(font: EditorFont, size: Int) {
         theme = EditorTheme(font: font, size: size)
+        coordinator.theme = theme
         resetTypingAttributes()
-        previewController?.retheme(PreviewTheme(editorTheme: theme))
         guard let storage = textView.textContentStorage?.textStorage, storage.length > 0 else {
             return
         }
-        guard mode == .markdown else {
-            isEditorStylingStale = true
-            return
-        }
-        textGeneration += 1
-        applyStyling(
-            pipeline.styleNow(textView.string),
-            generation: textGeneration,
-            treatsStoredRunsAsUnknown: true
-        )
+        restyleEverything()
     }
 
     // MARK: NSTextViewDelegate
 
     func textDidChange(_ notification: Notification) {
-        textGeneration += 1
-        let text = textView.string
-        session.edit(text, revision: appliedRevision)
-        // In Preview the text changes only through a checkbox toggle, undo or redo; edits in Edit queue no preview
-        // render
-        if mode == .visual {
-            isEditorStylingStale = true
-            previewPipeline.request(text, generation: textGeneration)
-        } else {
-            pipeline.request(text, generation: textGeneration)
+        coordinator.performFollowUp()
+    }
+
+    func textViewDidChangeSelection(_ notification: Notification) {
+        // An edit moves the selection too, and reports it through its own event
+        guard !coordinator.hasPendingEdit, !isApplyingReload else {
+            return
         }
+        coordinator.handle(.selectionChanged(textView.selectedRange(), selectionMovement()))
     }
 
     func undoManager(for view: NSTextView) -> UndoManager? {
@@ -249,71 +244,75 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     // The text is replaced in the same main-actor turn as the session's swap, so no keystroke lands in between
     private func apply(_ reload: NoteReload) {
+        isApplyingReload = true
+        defer { isApplyingReload = false }
         let text = reload.text
-        let topSourceOffset: Int
-        switch reload.selection {
-        case .keep:
-            topSourceOffset = currentTopSourceOffset()
-        case .restore(let position):
-            topSourceOffset = position.topOffset
-        case .start, .end:
-            topSourceOffset = 0
-        }
+        let nsText = text as NSString
         let hadFocus = hasFocus
-        let selection: NSRange
+        let requested: NSRange
         switch reload.selection {
         case .keep:
-            selection = textView.selectedRange()
+            requested = textView.selectedRange()
         case .start:
-            selection = NSRange(location: 0, length: 0)
+            requested = NSRange(location: 0, length: 0)
         case .end:
-            selection = NSRange(location: (text as NSString).length, length: 0)
+            requested = NSRange(location: nsText.length, length: 0)
         case .restore(let position):
-            let range = position.selection ?? 0..<0
-            selection = NSRange(location: range.lowerBound, length: range.count)
+            requested = NSRange(location: position.selection.lowerBound, length: position.selection.count)
         }
-        textGeneration += 1
         resetTypingAttributes()
-        textView.string = text
-        let length = (text as NSString).length
-        let location = min(selection.location, length)
-        let clamped = NSRange(location: location, length: min(selection.length, length - location))
-        textView.setSelectedRange(snappedToCharacterBoundaries(clamped, in: text as NSString))
+        let styling = pipeline.styleNow(text)
+        coordinator.setVisual(reload.mode == .visual, redraws: false)
+        coordinator.replaceText(with: text, styling: styling)
+        let location = min(requested.location, nsText.length)
+        var selection = snappedToCharacterBoundaries(
+            NSRange(location: location, length: min(requested.length, nsText.length - location)),
+            in: nsText
+        )
+        if coordinator.isVisual {
+            selection = settled(selection, for: reload.selection, in: nsText)
+        }
+        textView.setSelectedRange(selection)
         textView.undoManager?.removeAllActions()
+        textView.resetUndoSelectionLog()
+        if case .keep = reload.selection {
+            coordinator.handle(.noteReloaded)
+        } else {
+            coordinator.handle(.noteShown(isEmpty: text.isEmpty))
+        }
+        coordinator.handle(.selectionChanged(selection, .programmatic))
         appliedRevision = reload.revision
         mode = reload.mode
-        if reload.mode == .visual {
-            if !reload.selection.hasUserCursor {
-                placesCursorAtTopBlock = true
-            }
-            isEditorStylingStale = true
-            ensurePreview().show(
-                previewPipeline.renderNow(text),
-                generation: textGeneration,
-                topSourceOffset: topSourceOffset
-            )
-        } else {
-            placesCursorAtTopBlock = false
-            isEditorStylingStale = false
-            applyStyling(pipeline.styleNow(text), generation: textGeneration)
-        }
+        applyStyling(styling, generation: textGeneration)
         updateVisibility()
-        if case .restore(let position) = reload.selection, reload.mode == .markdown, case .note = session.content {
-            restoreScrollPosition(position, textLength: length)
+        if case .restore(let position) = reload.selection, case .note = session.content {
+            restoreScrollPosition(position)
         }
         if hadFocus {
             view.window?.makeFirstResponder(focusTarget)
         }
     }
 
-    private func restoreScrollPosition(_ position: NotePosition, textLength: Int) {
+    // The cursor never rests among hidden characters; a note that opens without a position starts after the markers
+    // it begins with
+    private func settled(_ range: NSRange, for source: NoteReload.Selection, in text: NSString) -> NSRange {
+        let cursor = coordinator.cursor(for: text)
+        switch source {
+        case .keep:
+            return range
+        case .start:
+            return NSRange(location: cursor.openingOffset, length: 0)
+        case .end, .restore:
+            let start = cursor.settled(restored: range.location)
+            return NSRange(location: start, length: max(0, NSMaxRange(range) - start))
+        }
+    }
+
+    private func restoreScrollPosition(_ position: NotePosition) {
         // The placeholder is still shown until the next render, and scrolling needs a laid out text view
         placeholderStack.isHidden = true
         updateVisibility()
         view.layoutSubtreeIfNeeded()
-        if position.selection == nil {
-            textView.setSelectedRange(NSRange(location: min(position.topOffset, textLength), length: 0))
-        }
         textView.scroll(toCharacterOffset: position.topOffset)
     }
 
@@ -333,19 +332,23 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         return NSRange(location: start, length: max(0, snappedEnd - start))
     }
 
-    private func applyRendered(_ document: PreviewDocument, generation: Int) {
-        guard mode == .visual, generation == textGeneration, let previewController else {
-            return
+    // The selection that changes outside an edit comes from a key, the mouse or the app itself
+    private func selectionMovement() -> RevealState.Movement {
+        if let explicit = textView.explicitMovement {
+            return explicit
         }
-        previewController.show(document, generation: generation)
-        previewController.textView.updatePointer()
+        guard let event = NSApp.currentEvent, event.type == .keyDown else {
+            return .programmatic
+        }
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if modifiers == .command, event.charactersIgnoringModifiers == "a" {
+            return .selectAll
+        }
+        return modifiers.contains(.shift) ? .extendingKey : .cursorKey
     }
 
     private func currentTopSourceOffset() -> Int {
-        if mode == .visual {
-            return previewController?.textView.topSourceOffset ?? 0
-        }
-        return textView.topCharacterOffset() ?? 0
+        textView.topCharacterOffset() ?? 0
     }
 
     private func switchMode(to newMode: NoteOpenMode) {
@@ -355,87 +358,52 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         let hadFocus = hasFocus
         let top = currentTopSourceOffset()
         mode = newMode
-        if newMode == .visual {
-            let preview = ensurePreview()
-            if preview.textView.documentGeneration != textGeneration || preview.textView.document == nil {
-                preview.show(
-                    previewPipeline.renderNow(textView.string),
-                    generation: textGeneration,
-                    topSourceOffset: top
-                )
-            }
-            updateVisibility()
-            view.layoutSubtreeIfNeeded()
-            preview.textView.scroll(toSourceOffset: top)
-        } else {
-            if isEditorStylingStale || latestStyling?.generation != textGeneration {
-                applyStyling(
-                    pipeline.styleNow(textView.string),
-                    generation: textGeneration,
-                    treatsStoredRunsAsUnknown: isEditorStylingStale
-                )
-                isEditorStylingStale = false
-            }
-            if placesCursorAtTopBlock {
-                textView.setSelectedRange(NSRange(location: min(top, (textView.string as NSString).length), length: 0))
-                placesCursorAtTopBlock = false
-            }
-            updateVisibility()
-            view.layoutSubtreeIfNeeded()
-            textView.scroll(toCharacterOffset: top)
+        if newMode == .visual, coordinator.model.styling == nil {
+            coordinator.install(pipeline.styleNow(textView.string))
         }
+        coordinator.setVisual(newMode == .visual)
+        updateVisibility()
+        view.layoutSubtreeIfNeeded()
+        textView.scroll(toCharacterOffset: top)
         if hadFocus {
             view.window?.makeFirstResponder(focusTarget)
         }
     }
 
-    private func ensurePreview() -> PreviewViewController {
-        if let previewController {
-            return previewController
-        }
-        let controller = PreviewViewController(
-            theme: PreviewTheme(editorTheme: theme),
-            hidesScrollBars: hidesScrollBars
-        )
-        addChild(controller)
-        let preview = controller.view
-        preview.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(preview, positioned: .below, relativeTo: bannerStack)
-        NSLayoutConstraint.activate([
-            preview.topAnchor.constraint(equalTo: bannerStack.bottomAnchor),
-            preview.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            preview.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            preview.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-        ])
-        controller.textView.requestHide = { [weak self] in self?.requestHide?() }
-        controller.textView.sharedUndoManager = editorUndoManager
-        controller.textView.openLink = { [weak self] link in self?.open(link) }
-        controller.textView.toggleCheckbox = { [weak self] checkbox, generation in
-            self?.toggle(checkbox, documentGeneration: generation)
-        }
-        previewController = controller
-        return controller
+    private func updateVisibility() {
+        scrollView.isHidden = !showsNote
     }
 
-    private func toggle(_ checkbox: TaskCheckbox, documentGeneration: Int) {
-        guard
-            let edit = PreviewHit.toggleEdit(
-                for: checkbox,
-                documentGeneration: documentGeneration,
-                currentGeneration: textGeneration,
-                body: textView.string
-            )
-        else {
-            NSSound.beep()
+    // Runs once per edit, after the storage finished processing it; undo and redo arrive here too
+    private func textDidEdit() {
+        coordinator.handle(.edited(selection: textView.selectedRange()))
+        let text = textView.string
+        session.edit(text, revision: appliedRevision)
+        pipeline.request(text, generation: textGeneration)
+    }
+
+    private func handle(_ delivery: StylingPipeline.Delivery) {
+        guard coordinator.accept(delivery.styling, generation: delivery.generation) else {
             return
         }
-        textView.apply(edit)
+        if delivery.generation == textGeneration {
+            applyStyling(delivery.styling, generation: delivery.generation)
+        } else if coordinator.isVisual, let storage = textView.textContentStorage?.textStorage,
+            let runs = StylingApplication.shiftedRuns(
+                of: coordinator.model,
+                hasMarkedText: textView.hasMarkedText(),
+                storageLength: storage.length
+            )
+        {
+            write(runs, to: storage, treatsStoredRunsAsUnknown: false)
+        }
+        textView.updatePointer()
     }
 
-    private func updateVisibility() {
-        let isPreview = mode == .visual
-        scrollView.isHidden = !showsNote || isPreview
-        previewController?.view.isHidden = !showsNote || !isPreview
+    private func restyleEverything() {
+        let styling = pipeline.styleNow(textView.string)
+        coordinator.install(styling)
+        applyStyling(styling, generation: textGeneration, treatsStoredRunsAsUnknown: true)
     }
 
     private func resetTypingAttributes() {
@@ -458,20 +426,29 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         else {
             return
         }
-        let current = treatsStoredRunsAsUnknown ? [] : storedRuns(in: storage)
-        let changes = StyleRuns.differences(current: current, target: styling.runs)
-        if !changes.isEmpty {
-            contentStorage.performEditingTransaction {
-                storage.beginEditing()
-                for run in changes {
-                    storage.setAttributes(theme.attributes(for: run.kinds), range: run.range)
-                }
-                storage.endEditing()
-            }
-        }
+        write(styling.runs, to: storage, treatsStoredRunsAsUnknown: treatsStoredRunsAsUnknown)
         textView.typingAttributes = theme.attributes(
             for: StylingApplication.typingKinds(runs: styling.runs, caret: textView.selectedRange().location)
         )
+    }
+
+    private func write(_ runs: [StyleRun], to storage: NSTextStorage, treatsStoredRunsAsUnknown: Bool) {
+        guard let contentStorage = textView.textContentStorage else {
+            return
+        }
+        let current = treatsStoredRunsAsUnknown ? [] : storedRuns(in: storage)
+        let changes = StyleRuns.differences(current: current, target: runs)
+        guard !changes.isEmpty else {
+            return
+        }
+        contentStorage.performEditingTransaction {
+            storage.beginEditing()
+            for run in changes {
+                storage.setAttributes(theme.attributes(for: run.kinds), range: run.range)
+            }
+            storage.endEditing()
+        }
+        coordinator.refreshCaret()
     }
 
     private func storedRuns(in storage: NSTextStorage) -> [(range: NSRange, kinds: SpanKinds?)] {
@@ -491,7 +468,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         if let latestStyling, latestStyling.generation == textGeneration {
             return latestStyling.styling
         }
+        #if DEBUG
+            coordinator.editCheck.recordSynchronousParse(causedByEdit: !coordinator.model.isCurrent)
+        #endif
         let styling = pipeline.styleNow(textView.string)
+        coordinator.install(styling)
         applyStyling(styling, generation: textGeneration)
         return styling
     }

@@ -13,54 +13,46 @@
             let modifiers: Set<Shortcut.Modifier>
             let onCheckbox: Bool
             let onLink: Bool
-            let opensLinksOnPlainClick: Bool
             let expected: EditorPointer
         }
 
         private static let cases: [Case] = [
-            Case(modifiers: [], onCheckbox: true, onLink: false, opensLinksOnPlainClick: false, expected: .hand),
-            Case(modifiers: [], onCheckbox: false, onLink: true, opensLinksOnPlainClick: false, expected: .text),
-            Case(modifiers: [], onCheckbox: false, onLink: true, opensLinksOnPlainClick: true, expected: .hand),
-            Case(modifiers: [], onCheckbox: false, onLink: false, opensLinksOnPlainClick: true, expected: .text),
+            Case(modifiers: [], onCheckbox: true, onLink: false, expected: .hand),
+            Case(modifiers: [], onCheckbox: false, onLink: true, expected: .text),
+            Case(modifiers: [], onCheckbox: false, onLink: false, expected: .text),
             Case(
                 modifiers: [.command],
                 onCheckbox: false,
                 onLink: true,
-                opensLinksOnPlainClick: false,
                 expected: .hand
             ),
-            Case(modifiers: [.command], onCheckbox: false, onLink: true, opensLinksOnPlainClick: true, expected: .hand),
             Case(
                 modifiers: [.command],
                 onCheckbox: true,
                 onLink: false,
-                opensLinksOnPlainClick: false,
                 expected: .text
             ),
             Case(
                 modifiers: [.command, .shift],
                 onCheckbox: false,
                 onLink: true,
-                opensLinksOnPlainClick: false,
                 expected: .text
             ),
             Case(
                 modifiers: [.command, .option],
                 onCheckbox: false,
                 onLink: true,
-                opensLinksOnPlainClick: true,
                 expected: .text
             ),
             Case(
                 modifiers: [.command, .control],
                 onCheckbox: false,
                 onLink: true,
-                opensLinksOnPlainClick: true,
                 expected: .text
             ),
-            Case(modifiers: [.option], onCheckbox: false, onLink: true, opensLinksOnPlainClick: true, expected: .text),
-            Case(modifiers: [.shift], onCheckbox: true, onLink: false, opensLinksOnPlainClick: false, expected: .text),
-            Case(modifiers: [.control], onCheckbox: true, onLink: true, opensLinksOnPlainClick: true, expected: .text),
+            Case(modifiers: [.option], onCheckbox: false, onLink: true, expected: .text),
+            Case(modifiers: [.shift], onCheckbox: true, onLink: false, expected: .text),
+            Case(modifiers: [.control], onCheckbox: true, onLink: true, expected: .text),
         ]
 
         @Test(arguments: cases)
@@ -68,10 +60,39 @@
             let pointer = EditorPointer.at(
                 modifiers: testCase.modifiers,
                 checkbox: testCase.onCheckbox ? Self.checkbox : nil,
-                link: testCase.onLink ? Self.link : nil,
-                opensLinksOnPlainClick: testCase.opensLinksOnPlainClick
+                link: testCase.onLink ? Self.link : nil
             )
             #expect(pointer == testCase.expected)
+        }
+
+        @Test(arguments: [0, 1, 2, 3, 4])
+        private func theWholeSymbolOfATaskItemShowsTheHand(_ offset: Int) {
+            let model = EditedText("- [ ] task\n").model
+
+            let pointer = EditorPointer.at(modifiers: [], symbolAt: offset, in: model, link: nil)
+
+            #expect(pointer == .hand)
+        }
+
+        @Test(arguments: [5, 6, 9])
+        private func theTextOfATaskItemShowsTheTextPointer(_ offset: Int) {
+            let model = EditedText("- [ ] task\n").model
+
+            #expect(EditorPointer.at(modifiers: [], symbolAt: offset, in: model, link: nil) == .text)
+        }
+
+        @Test func aBulletIsNotASymbolThatActs() {
+            let model = EditedText("- item\n").model
+
+            #expect(EditorPointer.at(modifiers: [], symbolAt: 0, in: model, link: nil) == .text)
+        }
+
+        @Test func aLinkStillShowsTheHandOverVisualText() {
+            let model = EditedText("text\n").model
+
+            let pointer = EditorPointer.at(modifiers: [.command], symbolAt: 1, in: model, link: Self.link)
+
+            #expect(pointer == .hand)
         }
     }
 #endif

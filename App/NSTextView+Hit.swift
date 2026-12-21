@@ -1,7 +1,7 @@
 import AppKit
 import EMinorAppCore
 
-// Pointer and reading-position helpers shared by the editor and the preview, both TextKit 2 views
+// Pointer and reading-position helpers shared by the editor and the PDF rendering, both TextKit 2 views
 extension NSTextView {
     enum TrackedMouse {
         case drag

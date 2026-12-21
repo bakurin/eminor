@@ -1,6 +1,6 @@
 import AppKit
 
-// Wraps the offscreen Preview for printing and hands AppKit the page rectangles chosen by PrintPagination; AppKit's
+// Wraps the offscreen PDF rendering for printing and hands AppKit the page rectangles chosen by PrintPagination; AppKit's
 // own pagination breaks only between lines, and a table is a single line
 @MainActor
 final class PaginatedPrintView: NSView {

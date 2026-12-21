@@ -12,6 +12,7 @@
         private struct Delivery: Equatable {
             let styling: MarkdownStyling
             let generation: Int
+            let token: Int
         }
 
         private final class Deliveries {
@@ -21,8 +22,10 @@
         private func makePipeline(_ styler: GatedStyler) -> (StylingPipeline, Deliveries) {
             let pipeline = StylingPipeline(style: { styler.style($0) })
             let deliveries = Deliveries()
-            pipeline.onStyled = { styling, generation in
-                deliveries.all.append(Delivery(styling: styling, generation: generation))
+            pipeline.onStyled = { delivery in
+                deliveries.all.append(
+                    Delivery(styling: delivery.styling, generation: delivery.generation, token: delivery.token)
+                )
             }
             return (pipeline, deliveries)
         }
@@ -49,11 +52,11 @@
             pipeline.request("# one\n", generation: 4)
             await pipeline.waitUntilIdle()
 
-            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("# one\n"), generation: 4)])
+            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("# one\n"), generation: 4, token: 0)])
             #expect(styler.styledTexts == ["# one\n"])
         }
 
-        @Test func requestsDuringAParseCoalesceIntoTheNewestText() async {
+        @Test func requestsDuringAParseCoalesceIntoTheNewestTextAndEveryFinishedParseIsDelivered() async {
             let styler = GatedStyler()
             let (pipeline, deliveries) = makePipeline(styler)
             styler.holdNext()
@@ -66,7 +69,12 @@
             await pipeline.waitUntilIdle()
 
             #expect(styler.styledTexts == ["one", "three"])
-            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("three"), generation: 3)])
+            #expect(
+                deliveries.all == [
+                    Delivery(styling: MarkdownStyler().style("one"), generation: 1, token: 0),
+                    Delivery(styling: MarkdownStyler().style("three"), generation: 3, token: 0),
+                ]
+            )
         }
 
         @Test func aRequestMadeDuringTheFollowUpParseReplacesTheWaitingText() async {
@@ -86,7 +94,13 @@
             await pipeline.waitUntilIdle()
 
             #expect(styler.styledTexts == ["one", "two", "four"])
-            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("four"), generation: 4)])
+            #expect(
+                deliveries.all == [
+                    Delivery(styling: MarkdownStyler().style("one"), generation: 1, token: 0),
+                    Delivery(styling: MarkdownStyler().style("two"), generation: 2, token: 0),
+                    Delivery(styling: MarkdownStyler().style("four"), generation: 4, token: 0),
+                ]
+            )
         }
 
         @Test func styleNowMatchesTheStyler() {
@@ -112,7 +126,7 @@
 
             #expect(styling == MarkdownStyler().style("# new\n"))
             #expect(styler.styledTexts == ["old", "# new\n"])
-            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("old"), generation: 1)])
+            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("old"), generation: 1, token: 0)])
         }
 
         @Test func anInFlightParseDoesNotKeepThePipelineAlive() async {
@@ -120,8 +134,10 @@
             styler.holdNext()
             var pipeline: StylingPipeline? = StylingPipeline(style: { styler.style($0) })
             let deliveries = Deliveries()
-            pipeline?.onStyled = { styling, generation in
-                deliveries.all.append(Delivery(styling: styling, generation: generation))
+            pipeline?.onStyled = { delivery in
+                deliveries.all.append(
+                    Delivery(styling: delivery.styling, generation: delivery.generation, token: delivery.token)
+                )
             }
             weak let weakPipeline = pipeline
 
@@ -146,6 +162,56 @@
             await pipeline.waitUntilIdle()
 
             #expect(styler.styledTexts == ["one", "two"])
+            #expect(deliveries.all.map(\.generation) == [1, 2])
+        }
+
+        @Test func continuousRequestsDeliverEachFinishedParseWithItsGeneration() async {
+            let styler = GatedStyler()
+            let (pipeline, deliveries) = makePipeline(styler)
+
+            for generation in 1...4 {
+                styler.holdNext()
+                pipeline.request("text \(generation)", generation: generation)
+                await styler.waitUntilHeld()
+                pipeline.request("typed \(generation)", generation: generation + 10)
+                styler.holdNext()
+                styler.release()
+                await styler.waitUntilHeld()
+                styler.release()
+                await pipeline.waitUntilIdle()
+            }
+
+            #expect(deliveries.all.map(\.generation) == [1, 11, 2, 12, 3, 13, 4, 14])
+        }
+
+        @Test func aRestyleUsesItsOwnTokenAndSupersedesTheParsesInFlight() async {
+            let styler = GatedStyler()
+            let (pipeline, deliveries) = makePipeline(styler)
+            styler.holdNext()
+
+            pipeline.request("old", generation: 1)
+            await styler.waitUntilHeld()
+            pipeline.request("typed", generation: 2)
+            let token = pipeline.restyle("themed", generation: 2)
+            styler.release()
+            await pipeline.waitUntilIdle()
+
+            #expect(token == 1)
+            #expect(pipeline.restyleToken == 1)
+            #expect(styler.styledTexts == ["old", "themed"])
+            #expect(deliveries.all == [Delivery(styling: MarkdownStyler().style("themed"), generation: 2, token: 1)])
+        }
+
+        @Test func requestsAfterARestyleCarryItsToken() async {
+            let styler = GatedStyler()
+            let (pipeline, deliveries) = makePipeline(styler)
+
+            pipeline.restyle("themed", generation: 1)
+            await pipeline.waitUntilIdle()
+            pipeline.request("typed", generation: 2)
+            await pipeline.waitUntilIdle()
+
+            #expect(deliveries.all.map(\.token) == [1, 1])
             #expect(deliveries.all.map(\.generation) == [1, 2])
         }
 

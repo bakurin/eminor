@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Preview, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar, the Share button and Export (Markdown and PDF) through the action menu, notes that are not downloaded (verification on a real iCloud folder pending) and note history (Back and Forward).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Visual and Markdown modes, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar, the Share button and Export (Markdown and PDF) through the action menu, notes that are not downloaded (verification on a real iCloud folder pending) and note history (Back and Forward).
 
 ## App type
 
@@ -29,7 +29,7 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 - With `hideScrollBars` on (the default), scroll bars are never shown in the editor or the switcher list. With it off they follow System Settings → Appearance → "Show scroll bars"; the app never forces them to show. Scrolling by trackpad, wheel and keyboard works in both states
 - With `hideOnDeactivate` on, the panel hides when it loses focus to another app. Moving focus to the app's own windows and sheets (the folder picker, Settings, About) does not hide it
 - The title bar shows the title of the note in the editor, as the native window title, read by VoiceOver as the window title and capped at 200 characters. With the panel's toolbar AppKit places it at the leading edge, after the close button; while the switcher is open the title is hidden so the search field takes its place; truncation clear of the toolbar's items and dimming when the panel is not key follow AppKit's window title. It is the first line with text, without its leading `#` (the rule in [file-format.md](file-format.md#title)), taken from the editor's text so it updates on every edit before the note is saved. A note without such a line shows its filename without `.md`, and a new note without a file shows "New Note". It is empty while the notes folder is unreachable or loading. The title has no markers for unsaved changes or conflicts and no click action; dragging it moves the panel
-- The panel has a compact toolbar (`unifiedCompact`, D70) that keeps one height; the editor, Preview, banners, the switcher and Note Info sit below it. Its trailing items are AppKit's own, in this order: the Share button, the actions button and, at the trailing edge, the switcher's search item, which AppKit draws in its own shape as in Finder; the actions button is kept out of the overflow menu. Dragging the bar moves the panel
+- The panel has a compact toolbar (`unifiedCompact`, D70) that keeps one height; the editor, banners, the switcher and Note Info sit below it. Its trailing items are AppKit's own, in this order: the Share button, the actions button and, at the trailing edge, the switcher's search item, which AppKit draws in its own shape as in Finder; the actions button is kept out of the overflow menu. Dragging the bar moves the panel
 - The title bar's close button, `⌘W` and `Esc` all hide the panel and save the open note
 - If the notes folder is unreachable, the panel shows a message with a "Choose Notes Folder…" button instead of the editor
 - Choosing a folder that cannot be read in the picker keeps the previous folder open and leaves `config.json` unchanged
@@ -88,7 +88,7 @@ Export saves a copy of the note through the action menu's Export ▸ Markdown…
 - The standard save sheet opens attached to the panel. The suggested name is the note's file name with the `.md` extension; a note without a file gets the slug of its title line, or of the creation time when there is no usable title
 - The sheet starts in the folder it remembers from the last export. When that folder is inside the notes folder, it starts in Documents instead, or in the home folder when Documents is inside the notes folder too
 - An export never goes into the notes folder or a folder below it: the sheet refuses such a destination with "Choose a folder outside the notes folder." and stays open. The write refuses it again, so exports never overwrite a note or appear as a note created behind the store's back. Choosing an existing file outside the notes folder asks to replace it, as any save sheet does
-- PDF… saves the Preview rendering of the same text as a paginated PDF, with the same sheet, suggested name (extension `.pdf`), starting folder and refusal of the notes folder. It looks like Preview with the current font and size settings, always dark text on white whatever the Mac's appearance; the print margins of the system's default paper are the page margins. Pages break between blocks and between table rows; a block taller than a page (a long code block) breaks between its lines, and a table taller than a page keeps its rows whole. A table's header row is not repeated on the next page. Exporting does not disturb the live Preview
+- PDF… saves a rendering of the same text as a paginated PDF, with the same sheet, suggested name (extension `.pdf`), starting folder and refusal of the notes folder. It shows the note rendered, with the current font and size settings, always dark text on white whatever the Mac's appearance; the print margins of the system's default paper are the page margins. Pages break between blocks and between table rows; a block taller than a page (a long code block) breaks between its lines, and a table taller than a page keeps its rows whole. A table's header row is not repeated on the next page. Exporting does not disturb the editor
 - A write that fails shows an alert sheet on the panel with the reason: no permission, not enough space, or a generic failure, each saying what to do. The note is untouched. Cancelling the sheet does nothing
 - Hiding the panel ends an open sheet as cancelled. A write already confirmed finishes; if it fails while the panel is hidden, no alert is shown
 
@@ -225,7 +225,7 @@ A read-only overview of the open note's metadata (D54).
 
 ## Editor
 
-- The panel shows the open note in Edit mode, described here, or in [Preview](#preview). Elsewhere in this spec "the note in the editor" includes a note shown in Preview
+- The panel shows the open note in Markdown mode, described here, or in Visual ([Visual and Markdown modes](#visual-and-markdown-modes)). Elsewhere in this spec "the note in the editor" includes a note shown in Visual
 - `NSTextView` with TextKit 2. Shows the body only; frontmatter is hidden and restored on save
 - Styling comes from `EMinorCore.MarkdownStyler`, which turns the body into style spans. The app maps each span kind to attributes through a theme
 
@@ -254,7 +254,7 @@ A read-only overview of the open note's metadata (D54).
   - a relative path ending in `.md` that resolves inside the notes folder opens that note in the panel, saving the current note first; a leading `/` is relative to the notes root. A missing note beeps
   - anything else (in-note `#anchors`, other files, paths escaping the root) does nothing
   - images are styled like links but are not clickable
-  - bare links are detected in text outside code, links, images and tables (the preview does link them in table cells), by the GFM extended autolink rules, and are styled in the link colour like other links; text between inline HTML tags is ordinary text, the tags themselves are not linked:
+  - bare links are detected in text outside code, links, images and tables (Visual links them in table cells), by the GFM extended autolink rules, and are styled in the link colour like other links; text between inline HTML tags is ordinary text, the tags themselves are not linked:
     - `http://` and `https://` (case-insensitive) not directly after an ASCII letter, followed by a domain; a domain without a period (`http://localhost:3000`) is accepted. The destination is the text as written
     - `www.` (lowercase only) at the start of the text or after whitespace, `*`, `_`, `~` or `(`, followed by a domain. The destination is `http://` plus the text
     - an email address (ASCII only), with the destination `mailto:` plus the address; a `mailto:` written directly before it is part of the link and the destination is the text as written
@@ -262,9 +262,9 @@ A read-only overview of the open note's metadata (D54).
     - trailing `? ! . , : * _ ~ ' " ;` are not part of the link, nor is a `)` that has no matching `(` in the link; a trailing named entity (`&` plus letters plus `;`, as in `&hl;`) is dropped whole
     - differences from GitHub: emphasis splits the text first, so `https://example.com/pkg/__init__.py` links only up to `pkg/`; the start of a text run counts as a `www.` boundary, so `` `code`www.example.com `` links; there is no `ftp://`; emoji and symbols are not domain characters; the underscore rule applies at any number of periods; links are also found inside an unclosed `[`; a trailing `]` is not trimmed, so `[https://x.y]` links `https://x.y]`; a `.` or `_` followed by a combining mark is one character and does not act as a separator in a domain
 - Only attributes change while restyling, never the text, so selection and undo are unaffected
-- Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
+- Each restyle parses the whole body, off the main actor, for the newest text only (one parse in flight, each finished parse delivered with the generation of its text); a note that is loaded or reloaded is styled synchronously, so it never shows unstyled. Incremental restyling only if measurements show a need (D40)
 - Tables, HTML blocks and inline HTML, backslash escapes, footnotes, wiki links and link reference definitions are left unstyled
-- Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Bare links follow the same rule, and text that contains a backslash escape or an entity reference is not scanned for them in the editor (the preview links it). Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
+- Inline markup is left unstyled where the parser's source positions are unreliable: after a backslash hard break, and in a list item's continuation line whose indentation differs from the item's content column. Bare links follow the same rule, and text that contains a backslash escape or an entity reference is not scanned for them in the editor (Visual links it). Parsing and span collection run on a thread with a 256 MiB stack, so deeply nested input (brackets, emphasis delimiters, up to 20,000 quote or list levels) is styled normally. A body with a line that opens more than 20,000 quote or list containers is shown unstyled without parsing, as is a body when that thread cannot be created (D40)
 - A note that is not downloaded shows a "Downloading…" placeholder and opens by itself once its content arrives (see [sync-and-conflicts.md](sync-and-conflicts.md#files-not-yet-downloaded)). `note.open` on such a note succeeds and shows the placeholder
 - Notes larger than 1 MiB are not opened in the editor: the panel shows a message with "Show in Finder". `note.open` on such a note still succeeds and shows that message. The CLI is unaffected (D36)
 - Fonts (D51): base size from the `fontSize` setting. The font comes from the `editorFont` setting:
@@ -272,7 +272,7 @@ A read-only overview of the open note's metadata (D54).
   - `"proportional"`: text in the system proportional font, code in the system monospaced font
   - a family that is not installed, matched by exact, case-sensitive name (`"menlo"` is not `"Menlo"`): the system monospaced font, without a warning. The setting is not rewritten, so installing the font again restores it. A font installed while the app runs is used from the next launch or the next font setting change
   - bold and italic use the family's own faces; a family without a requested face shows the closest one it has (bold italic, then bold, then italic, then regular)
-- Lines have 0.2 × `fontSize` of extra space below each line, in the editor and in Preview alike
+- Lines have 0.2 × `fontSize` of extra space below each line, in Markdown and in Visual alike
 
 ## Code highlighting
 
@@ -302,74 +302,25 @@ A read-only overview of the open note's metadata (D54).
 - Highlighting is approximate: it does not parse the language, so string interpolation, heredocs, regular expression literals and raw strings may be coloured incompletely
 - Highlighting is part of the styling pass and runs with it, off the main actor; its cost is linear in the size of the code
 
-## Preview
+## Visual and Markdown modes
 
-A read-only view of the open note with the markdown rendered: markers hidden; lists, quotes, code blocks, rules and tables drawn (D56).
+The panel shows the open note in one of two modes in the editor's own text view: Visual, which hides the markdown markers and draws the elements (D74), and Markdown, the source described under [Editor](#editor). What Visual shows and how it behaves is specified in [visual-editor.md](visual-editor.md); the rules for the mode itself are in its [Modes](visual-editor.md#modes) section. The read-only Preview rendering is no longer shown on screen; it remains only for the PDF export.
 
-### Mode
-
-- `⌘E` or the action menu's Preview switches the open note between Edit and Preview. While the switcher or the note info is open, `⌘E` closes it and switches
+- `⌘E` or the action menu's Preview switches the open note between Visual and Markdown. While the switcher or the note info is open, it closes it and switches
 - The mode a note opens in:
-  - always Edit: a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), a note whose body is empty or only whitespace, and `eminor note new --open`
-  - otherwise the `openNotesIn` setting (default Preview, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's pinned and recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
-  - `eminor note open --edit | --preview` names the mode, also for the note already shown (control protocol `mode`)
+  - always Markdown: a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), a note whose body is empty or only whitespace, and `eminor note new --open`
+  - otherwise the `openNotesIn` setting (default Visual, [settings.md](settings.md#settings)): a note opened from the switcher, the menu bar's pinned and recent notes, a note link, `eminor note open`, or reopened at launch or after a folder change
+  - `eminor note open --visual | --markdown` names the mode, also for the note already shown (control protocol `mode`)
   - a note returned to through Back or Forward opens in the mode it was left in, not by these rules ([Note history](#note-history))
 - The mode stays while the note stays shown: hiding and showing the panel (hotkey, `eminor panel show`), opening and closing the switcher, the note info or the action menu, a reload after an external change (also one that ends in a conflict copy), a deletion of the file elsewhere, saving, and opening the note that is already shown without a mode keep it. Showing another note applies the rules above again. The mode is never stored; changing `openNotesIn` applies from the next note opened
-- Switching keeps the reading position: the block at the top of the view stays at the top. Switching to Edit restores the cursor and selection the note had in Edit; for a note that opened in Preview, the cursor goes to the start of the block at the top of the view
-- Keyboard focus follows the mode: when the note shown, replaced or reloaded in the other mode had focus, the view of the new mode takes it
-- Preview shows the text in the editor, saved or not. Switching neither saves nor changes the note; autosave runs as usual
-- Banners, the folder notice and the note info behave the same in both modes
-
-### Rendering
-
-- Body only; frontmatter is hidden as in the editor
-- The editor's font (`editorFont`, `fontSize`), appearance and colours, so the two modes differ only in markup. A change to these settings while in Preview redraws it in place
-- Blocks are separated by one fixed gap, the height of a blank line in the editor, whatever number of blank lines the source has, except inside a tight list (CommonMark: no blank line between its items or between the blocks of one item), whose items and their blocks follow each other without a gap, as in the editor
-- Nothing is read from disk or the network while rendering
-
-| Element | Shown as |
-|---|---|
-| Headings | bold, sizes as in the editor, without `#` or the setext underline |
-| Paragraphs | the text, with every line break kept as typed |
-| Hard line breaks | a line break, without the trailing spaces or `\` |
-| Emphasis, strong, strikethrough | italic, bold, struck through, without markers |
-| Inline code | code colour on a tinted background, without backticks |
-| Code blocks | without fences, on a tinted background across the full width, highlighted as in [Code highlighting](#code-highlighting); long lines wrap |
-| Block quotes | indented, secondary colour, one vertical bar on the leading side per level instead of `>` |
-| Bulleted lists | `•`, `◦`, `▪` by nesting level, repeating from the fourth; wrapped lines align with the item's text |
-| Numbered lists | numbers counted up from the list's first number (`1.` `1.` `1.` shows 1, 2, 3), with the `.` or `)` delimiter as written |
-| Task items | an empty or a checked checkbox in place of the list marker and `[ ]` / `[x]` |
-| Links and autolinks | the link text (an autolink's address without `<>`) in the link colour; the destination as a tooltip |
-| Bare links | `http://`, `https://` and `www.` addresses and email addresses as in the [editor](#editor), in the link colour, with the destination as a tooltip, also in table cells; not inside code, links, images or inline HTML tags |
-| Reference links | resolved through their link reference definitions, which are not shown |
-| Images | an image symbol and the alt text, in the secondary colour; nothing is loaded |
-| Thematic breaks | a thin line across the full width |
-| Tables | a grid: header row bold with a line below it, each column aligned as in the delimiter row, inline markup rendered in cells. Columns fit their content; when the table is wider than the panel, cell text wraps |
-| HTML blocks and inline HTML | the source text as written, never interpreted |
-| Backslash escapes, entity references | the character they stand for (`\*` is `*`, `&amp;` is `&`) |
-
-- Footnotes and wiki links are plain text, as in the editor
-- A body that the editor shows unstyled because of its nesting depth (see [Editor](#editor)) is shown as plain source text, as is a body when rendering cannot run
-
-### Interaction
-
-- Text is selectable; `⌘A` selects all. `⌘C` copies the selection as plain text as shown: no markers, bullets and numbers as drawn, a checkbox as `☐` or `☑`, an image as its alt text, a table row as its cells separated by tabs
-- `↑`/`↓`, `Page Up`/`Page Down`, `Space`/`⇧Space` and `Home`/`End` scroll. Typing, paste and cut change nothing
-- The other panel shortcuts (`⌘P`, `⇧⌘P`, `⌘I`, `⌘N`, `⌘[`, `⌘]`, `⌃X`, `⌘K`, `⌘,`, `⌘W`) and `Esc` work as in Edit, also while a table cell has the keyboard focus after a click; the scroll keys scroll the preview from a cell too
-- A plain click on a link, or a `⌘`-click, opens it by the editor's link rules (D41). The pointer is a hand over a link and over a checkbox, by the same modifier rule as the click: a plain click or a `⌘`-click on a link, and a plain click on a checkbox, show the hand; any other modifier combination shows the I-beam, and so does `⌘` over a checkbox. Pressing or releasing a modifier updates it without moving the mouse
-- Links inside table cells open like any other link, by a plain click or a `⌘`-click, with the pointer a hand over them. Cell text is selectable within the cell, and a selection that spans the table copies the whole table as tab-separated rows
-- A single plain click on a checkbox toggles it: the note's `[ ]` or `[x]` changes as an undoable edit (its own undo step), saved by autosave, and the preview updates in place at the same position. When the note's text no longer has a checkbox at that place (it changed after the preview was drawn), nothing changes and the app beeps
-- `⌘Z` / `⇧⌘Z` undo and redo the note's edits in both modes, checkbox toggles included
-- After a reload in Preview the block that was at the top stays at the top, or the nearest block before it when it is gone
-- VoiceOver reads the rendered text; each checkbox is announced as checked or unchecked, and table cells are reachable as a grid
-- A note is rendered before it is shown in Preview, so its source never flashes. Rendering parses the whole body off the main actor, like styling
+- Switching neither saves nor changes the note; autosave runs as usual. Banners, the folder notice and the note info behave the same in both modes
 
 ## Note history
 
 Back and Forward move over the notes shown in the panel, as in a browser (D72).
 
 - What records a visit: leaving a note for another one through the switcher, the menu bar's recent notes, a note link, the conflict banner's Open Conflict Note, `eminor note open`, `⌘N`, a note created from a title, or reopening the folder's last note. A new visit clears Forward
-- What does not: reopening the note already shown, a reload after an external change, switching between Edit and Preview, a folder change, a refused leave (the note stays open), a note that is empty and was created in this session (it is discarded), and a note without a file or whose file was deleted elsewhere. Text saved from a deleted note into a new file on leaving is not in the history
+- What does not: reopening the note already shown, a reload after an external change, switching between Markdown and Visual, a folder change, a refused leave (the note stays open), a note that is empty and was created in this session (it is discarded), and a note without a file or whose file was deleted elsewhere. Text saved from a deleted note into a new file on leaving is not in the history
 - An entry is identified by the note's `id`, or by its path when the file has no `id` of its own or carries one copied from another file; an unreadable, too-large or not-downloaded note is recorded by path, without position
 - The history lives in memory: empty at launch, at most 100 entries in each direction (the oldest are dropped), cleared when the notes folder changes to another folder. Choosing the same folder again, or a folder that cannot be used, keeps it
 - Going back or forward shows the note in the mode it was left in, whatever `openNotesIn` says, at the position it was left in: the source offset at the top of the view and, when the note had been in Edit, the selection. A note that had not been in Edit puts the cursor at the start of the top block when it switches to Edit. A note whose body is empty or whitespace by then opens in Edit

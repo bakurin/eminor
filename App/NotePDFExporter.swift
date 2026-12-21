@@ -71,7 +71,7 @@ enum NotePDFExporter {
         textView.appearance = appearance
         textView.textContainerInset = .zero
         textView.frame = NSRect(x: 0, y: 0, width: pageWidth, height: pageHeight)
-        textView.show(document, generation: 0)
+        textView.show(document)
         guard let layoutManager = textView.textLayoutManager else {
             return nil
         }

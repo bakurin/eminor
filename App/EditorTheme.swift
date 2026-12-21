@@ -5,7 +5,7 @@ import EMinorCore
 @MainActor
 final class EditorTheme {
     // Stored with every run so a restyle can tell which runs already carry their style
-    // Shared by the editor and the preview so the text does not move when the mode changes
+    // Shared by the editor and the PDF rendering so the text keeps its metrics
     static let contentInset = NSSize(width: 12, height: 8)
     static let styleKey = NSAttributedString.Key("app.eminor.styleKinds")
 
@@ -19,7 +19,7 @@ final class EditorTheme {
     let baseAttributes: [NSAttributedString.Key: Any]
     private let editorFont: EditorFont
     let pointSize: CGFloat
-    // Extra space below each line, shared with the preview so lines do not move when the mode changes
+    // Extra space below each line, shared with the PDF rendering so lines keep their spacing
     let lineSpacing: CGFloat
     private let usesInstalledFamily: Bool
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]

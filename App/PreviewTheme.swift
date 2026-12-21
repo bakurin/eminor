@@ -41,7 +41,7 @@ struct PreviewTheme {
 
     var quoteIndent: CGFloat { editorTheme.pointSize * 1.2 }
     var listIndent: CGFloat { editorTheme.pointSize * 1.6 }
-    // One blank line of the editor, so blocks sit as far apart as their paragraphs do in Edit
+    // One blank line of the editor, so blocks sit as far apart as their paragraphs do in Markdown mode
     var blockGap: CGFloat {
         guard let font = editorTheme.baseAttributes[.font] as? NSFont else {
             return editorTheme.pointSize
@@ -195,7 +195,7 @@ struct PreviewTheme {
         }
     }
 
-    private func tableContent(
+    func tableContent(
         for table: PreviewTable,
         onLink: @escaping @MainActor (LinkSpan) -> Void
     ) -> PreviewTableContent {

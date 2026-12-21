@@ -13,21 +13,31 @@
         public static func at(
             modifiers: Set<Shortcut.Modifier>,
             checkbox: TaskCheckbox?,
-            link: LinkSpan?,
-            opensLinksOnPlainClick: Bool = false
+            link: LinkSpan?
         ) -> EditorPointer {
             let click = ClickEvent(clickCount: 1, modifiers: modifiers)
-            switch EditorClick.mouseDown(
-                click,
-                checkbox: checkbox,
-                link: link,
-                opensLinksOnPlainClick: opensLinksOnPlainClick
-            ) {
-            case .openLink, .trackCheckbox, .trackLink:
+            switch EditorClick.mouseDown(click, checkbox: checkbox, link: link) {
+            case .openLink, .trackCheckbox:
                 return .hand
             case .passThrough:
                 return .text
             }
+        }
+
+        /// The same decision for the character at `offset` of the text Visual draws, where the whole symbol of a task
+        /// item is one target.
+        public static func at(
+            modifiers: Set<Shortcut.Modifier>,
+            symbolAt offset: Int,
+            in model: VisualModel,
+            revealed: Set<VisualID> = [],
+            link: LinkSpan?
+        ) -> EditorPointer {
+            at(
+                modifiers: modifiers,
+                checkbox: EditorClick.checkbox(hitting: offset, in: model, revealed: revealed),
+                link: link
+            )
         }
     }
 #endif

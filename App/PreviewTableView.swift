@@ -14,42 +14,32 @@ final class PreviewTableView: NSView, NSTextViewDelegate {
 
     private final class CellView: NSTextView {
         var links: [LinkSpan] = []
+    }
 
-        private var previewTextView: PreviewTextView? {
-            var ancestor = superview
-            while let current = ancestor {
-                if let preview = current as? PreviewTextView {
-                    return preview
-                }
-                ancestor = current.superview
-            }
-            return nil
-        }
-
-        override func keyDown(with event: NSEvent) {
-            if previewTextView?.scrollIfScrollKey(event) != true {
-                super.keyDown(with: event)
-            }
-        }
-
-        override func cancelOperation(_ sender: Any?) {
-            if let previewTextView {
-                previewTextView.cancelOperation(sender)
-            } else {
-                super.cancelOperation(sender)
-            }
-        }
+    // Where a point falls in the grid: the nearest cell, the nearest insertion point in its displayed text, and the
+    // link right under the point
+    struct CellHit {
+        let row: Int
+        // Where the row starts, from the top of the grid
+        let rowTop: CGFloat
+        let column: Int
+        let displayedOffset: Int
+        let link: LinkSpan?
     }
 
     private let content: PreviewTableContent
+    private let isMouseTransparent: Bool
     private var rowViews: [NSView] = []
     private var cellViews: [[CellView]] = []
     private var rowFrames: [CGRect] = []
 
     override var isFlipped: Bool { true }
 
-    init(content: PreviewTableContent) {
+    // A grid that is mouse transparent leaves every click to the view it is drawn in, links included, so its cells set
+    // no pointer of their own
+    init(content: PreviewTableContent, isMouseTransparent: Bool = false) {
         self.content = content
+        self.isMouseTransparent = isMouseTransparent
         super.init(frame: .zero)
         setAccessibilityRole(.table)
         for (rowIndex, row) in content.rows.enumerated() {
@@ -59,20 +49,69 @@ final class PreviewTableView: NSView, NSTextViewDelegate {
                 rowIndex == 0 ? String(localized: "Header row") : String(localized: "Row \(rowIndex)")
             )
             var cells: [CellView] = []
-            for cell in row {
+            for (column, cell) in row.enumerated() {
                 let view = makeCell(cell)
+                view.setAccessibilityRowIndexRange(NSRange(location: rowIndex, length: 1))
+                view.setAccessibilityColumnIndexRange(NSRange(location: column, length: 1))
                 rowView.addSubview(view)
                 cells.append(view)
             }
+            rowView.setAccessibilityChildren(cells)
+            rowView.setAccessibilityIndex(rowIndex)
             addSubview(rowView)
             rowViews.append(rowView)
             cellViews.append(cells)
         }
+        setAccessibilityChildren(rowViews)
+        setAccessibilityRows(rowViews)
+        setAccessibilityColumnCount(content.alignments.count)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("PreviewTableView is created in code only")
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        isMouseTransparent ? nil : super.hitTest(point)
+    }
+
+    // The cell nearest to a point in the grid's own coordinates; nil until the grid has been laid out
+    func cellHit(at point: CGPoint) -> CellHit? {
+        guard !rowFrames.isEmpty else {
+            return nil
+        }
+        let row = rowFrames.firstIndex { point.y < $0.maxY } ?? rowFrames.count - 1
+        let cells = cellViews[row]
+        let column = cells.firstIndex { point.x < $0.frame.maxX + Self.horizontalPadding } ?? cells.count - 1
+        guard cells.indices.contains(column) else {
+            return nil
+        }
+        let cell = cells[column]
+        let cellPoint = cell.convert(point, from: self)
+        let length = (cell.string as NSString).length
+        let displayedOffset = min(max(cell.characterIndexForInsertion(at: cellPoint), 0), length)
+        let link = cell.characterIndex(at: cellPoint).flatMap { index in
+            cell.links.first { NSLocationInRange(index, $0.range) }
+        }
+        return CellHit(
+            row: row,
+            rowTop: rowFrames[row].minY,
+            column: column,
+            displayedOffset: displayedOffset,
+            link: link
+        )
+    }
+
+    // The cell text and the rules are drawn in dynamic colours that a cached grid out of the window does not resolve
+    // again by itself
+    func appearanceDidChange() {
+        needsDisplay = true
+        for row in cellViews {
+            for cell in row {
+                cell.needsDisplay = true
+            }
+        }
     }
 
     func height(fitting width: CGFloat) -> CGFloat {
@@ -146,7 +185,8 @@ final class PreviewTableView: NSView, NSTextViewDelegate {
         view.textContainerInset = .zero
         view.textContainer?.lineFragmentPadding = 0
         view.textContainer?.widthTracksTextView = true
-        view.linkTextAttributes = PreviewTheme.tableLinkTextAttributes
+        view.linkTextAttributes =
+            isMouseTransparent ? PreviewTheme.linkTextAttributes : PreviewTheme.tableLinkTextAttributes
         view.links = cell.links
         view.delegate = self
         view.textStorage?.setAttributedString(cell.text)
