@@ -62,8 +62,12 @@
             await noteInfo.present()
         }
 
-        /// Closes any open overlay, then switches the shown note between Edit and Preview.
-        public func togglePreview() {
+        /// Closes any open overlay, then switches the shown note between Visual and Markdown. Does nothing, and
+        /// leaves the overlays open, when the editor shows no note.
+        public func toggleMarkdownMode() {
+            guard case .note = session.content else {
+                return
+            }
             dismissAll()
             session.toggleMode()
         }

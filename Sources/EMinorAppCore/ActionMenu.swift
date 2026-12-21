@@ -32,6 +32,12 @@
             case separator
         }
 
+        /// Whether the Export items and Copy as Markdown are available; the panel's shortcut for Copy as Markdown
+        /// applies the same rule.
+        public static func canExportNote(hasFolder: Bool, hasNote: Bool, canExport: Bool) -> Bool {
+            hasFolder && hasNote && canExport
+        }
+
         /// The ordered entries of the menu
         ///
         /// Without a folder there is no editor, so New Note, Open Note… and Move to Trash are disabled. Move to Trash
@@ -40,11 +46,11 @@
         /// is open.
         /// Note Info is disabled without a folder or a note and is checked while the note info overlay is open.
         /// Show in Finder is disabled without a folder or when `canShowInFinder` is `false`, and is never checked.
-        /// Preview is disabled without a folder or a note and is checked while the note is shown in Preview.
+        /// Markdown Mode is disabled without a folder or a note and is checked while the note is shown in Markdown.
         /// Back and Forward are disabled without a folder and while `history` has no note in their direction; the
         /// switcher and the note info do not affect them.
         /// The Export items are disabled without a folder or a note and when `canExport` is `false`; the switcher
-        /// does not affect them.
+        /// does not affect them. Copy as Markdown follows the same rules.
         public static func entries(
             hasFolder: Bool,
             hasNote: Bool,
@@ -55,7 +61,7 @@
             canShowInFinder: Bool,
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
-            isPreviewing: Bool,
+            isMarkdownMode: Bool,
             history: HistoryAvailability
         ) -> [Entry] {
             func item(
@@ -66,13 +72,13 @@
             ) -> Entry {
                 .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked, isPinned: isPinned))
             }
-            let canExportNote = hasFolder && hasNote && canExport
+            let canExportNote = Self.canExportNote(hasFolder: hasFolder, hasNote: hasNote, canExport: canExport)
             return [
                 item(.newNote, isEnabled: hasFolder),
                 item(.openNote, isEnabled: hasFolder, isChecked: isSwitcherPresented),
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 item(.showInFinder, isEnabled: hasFolder && canShowInFinder),
-                item(.togglePreview, isEnabled: hasFolder && hasNote, isChecked: isPreviewing),
+                item(.toggleMarkdownMode, isEnabled: hasFolder && hasNote, isChecked: isMarkdownMode),
                 .separator,
                 item(.back, isEnabled: hasFolder && history.canGoBack),
                 item(.forward, isEnabled: hasFolder && history.canGoForward),
@@ -85,6 +91,7 @@
                         ]
                     )
                 ),
+                item(.copyAsMarkdown, isEnabled: canExportNote),
                 .separator,
                 item(.togglePin, isEnabled: hasFolder && canTogglePin, isPinned: isPinned),
                 item(.moveToTrash, isEnabled: hasFolder && canTrash),

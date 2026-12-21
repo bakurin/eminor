@@ -54,8 +54,9 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⌘N` | New note |
 | `⇧⌘P` | Pin or unpin the current note; in the switcher, the selected note |
 | `⌃X` | Move the current note to trash; in the switcher, the selected note |
-| `⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
-| `⌘E` | Switch the open note between Edit and Preview (does nothing without a note in the editor) |
+| `⇧⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
+| `⇧⌘E` | Switch the open note between Visual and Markdown (does nothing without a note in the editor) |
+| `⇧⌘C` | Copy as Markdown: the selection's markdown, or the whole body without a selection (does nothing without a note, with an empty one, or while the switcher or the note info is open) |
 | `⌘[` | Back: show the previous note of the [note history](#note-history) |
 | `⌘]` | Forward: show the next note of the note history, as `⌘[` does |
 | `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
@@ -69,9 +70,10 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 
 On a keyboard layout where `[` and `]` need a modifier (German, Swiss, French), `⌘` with the keys at the US bracket positions acts as `⌘[` and `⌘]`; a layout that types the brackets plainly is matched by character only.
 
+- `⌘E` and `⌘I` are not panel shortcuts: the editor uses them for Inline Code and Italic (D77)
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌃X` is taken before any view sees it, so it works from anywhere in the panel. With the switcher open it trashes the switcher's selected note ([Switcher](#switcher)); otherwise it trashes the note in the editor and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55, D61)
-- `⇧⌘P` is taken the same way and works from Edit, Preview and the switcher. It acts on the switcher's selected note while the switcher is open, otherwise on the note in the editor. It beeps when there is nothing to pin (no note, no file yet, invalid frontmatter, a note that is not downloaded or unreadable) or the write fails; the pin icon staying as it was is the visible signal. With the switcher's tag field open it does nothing and does not beep
+- `⇧⌘P` is taken the same way and works from Visual, Markdown and the switcher. It acts on the switcher's selected note while the switcher is open, otherwise on the note in the editor. It beeps when there is nothing to pin (no note, no file yet, invalid frontmatter, a note that is not downloaded or unreadable) or the write fails; the pin icon staying as it was is the visible signal. With the switcher's tag field open it does nothing and does not beep
 - In the switcher's fields `⌘Z` edits the field, never the note
 - A click into the toolbar's search field while the switcher's tag field is open changes nothing
 
@@ -103,14 +105,15 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   |---|---|
   | New Note | `⌘N` |
   | Open Note… | `⌘P` |
-  | Note Info | `⌘I` |
+  | Note Info | `⇧⌘I` |
   | Show in Finder | none |
-  | Preview | `⌘E` |
+  | Markdown Mode | `⇧⌘E` |
   | — | |
   | Back | `⌘[` |
   | Forward | `⌘]` |
   | — | |
   | Export ▸ Markdown…, PDF… | none |
+  | Copy as Markdown | `⇧⌘C` |
   | — | |
   | Pin Note / Unpin Note | `⇧⌘P` |
   | Move to Trash | `⌃X` |
@@ -121,10 +124,10 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Choosing an item that has a shortcut does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise. Pin Note acts on the same note as `⇧⌘P`; its title reads Unpin Note while that note is pinned
 - Show in Finder selects the note's file in a Finder window. It acts on the switcher's selected note while the switcher is open and on the note in the editor otherwise, including the note the editor shows as too large, unreadable or downloading; it never reads or changes the note
-- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Preview while the note is shown in Preview
+- While the switcher is open, Open Note… has a check mark and choosing it closes the switcher, as `⌘P` does. Likewise Note Info while the note info is open, and Markdown Mode while the note is shown in Markdown
 - Disabled items:
-  - New Note, Open Note…, Note Info, Show in Finder, Preview and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
-  - Note Info and Preview while there is no note in the editor
+  - New Note, Open Note…, Note Info, Show in Finder, Markdown Mode and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
+  - Note Info and Markdown Mode while there is no note in the editor
   - Show in Finder while there is no note in the editor or the editor's note has no file (new and not yet saved, or deleted elsewhere); with the switcher open, no selected row or the tag field open
   - Back and Forward while the panel shows the "Choose Notes Folder…" message, and while the note history has no note in their direction; the switcher and the note info being open do not disable them
   - Export ▸ Markdown… and PDF… without a note in the editor and while the note's text is empty or only whitespace; the Export item itself is disabled with them
@@ -196,7 +199,7 @@ A mode of the switcher that lists only conflict notes.
 
 A read-only overview of the open note's metadata (D54).
 
-- An overlay inside the panel, over the editor, like the switcher. `⌘I` or the action menu's Note Info opens it; `⌘I` while it is open closes it. Only one overlay is open at a time: opening the note info closes the switcher, which collapses the toolbar's search field back to the magnifier, and `⌘P` closes the note info before opening the switcher
+- An overlay inside the panel, over the editor, like the switcher. `⇧⌘I` or the action menu's Note Info opens it; `⇧⌘I` while it is open closes it. Only one overlay is open at a time: opening the note info closes the switcher, which collapses the toolbar's search field back to the magnifier, and `⌘P` closes the note info before opening the switcher
 - It shows the note's title as its heading, then these rows:
 
   | Row | Content |
@@ -220,7 +223,7 @@ A read-only overview of the open note's metadata (D54).
 - The rows come from the note's file as it is now: opening the info and every refresh reads its metadata again. When the file cannot be read or is not valid UTF-8, the info shows the title from the editor and "Details unavailable"
 - Values are selectable, so they can be copied; the info never edits the note
 - The rows update when the note is saved or reloaded while the info is open
-- `Esc` and `⌘I` close it and return the focus to the editor. It also closes when another note is shown (Move to Trash included), on `⌘N` and when the panel hides
+- `Esc` and `⇧⌘I` close it and return the focus to the editor. It also closes when another note is shown (Move to Trash included), on `⌘N` and when the panel hides
 - The editor never has the keyboard focus while the info is open, so typing does not change the note. `⌘T` and `⌘↵` do nothing
 
 ## Editor
@@ -306,7 +309,7 @@ A read-only overview of the open note's metadata (D54).
 
 The panel shows the open note in one of two modes in the editor's own text view: Visual, which hides the markdown markers and draws the elements (D74), and Markdown, the source described under [Editor](#editor). What Visual shows and how it behaves is specified in [visual-editor.md](visual-editor.md); the rules for the mode itself are in its [Modes](visual-editor.md#modes) section. The read-only Preview rendering is no longer shown on screen; it remains only for the PDF export.
 
-- `⌘E` or the action menu's Preview switches the open note between Visual and Markdown. While the switcher or the note info is open, it closes it and switches
+- `⇧⌘E` or the action menu's Markdown Mode switches the open note between Visual and Markdown. While the switcher or the note info is open, it closes it and switches
 - The mode a note opens in:
   - the `openNotesIn` setting (default Visual, [settings.md](settings.md#settings)) for every note, new and empty notes included (D76): a note opened from the switcher, the menu bar's pinned and recent notes, a note link, a new note (`⌘N`, the switcher's `⌘↵`, the empty note shown after Move to Trash), `eminor note new --open`, `eminor note open`, or reopened at launch or after a folder change
   - `eminor note open --visual | --markdown` names the mode, also for the note already shown (control protocol `mode`)

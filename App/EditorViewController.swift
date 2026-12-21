@@ -347,6 +347,16 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         return modifiers.contains(.shift) ? .extendingKey : .cursorKey
     }
 
+    func copyAsMarkdown() {
+        let body = textView.string
+        let selection = textView.selectedRange()
+        let markup =
+            coordinator.model.markupMatchingText(for: selection)
+            ?? .unparsed(utf16Length: (body as NSString).length)
+        let markdown = VisualPasteboard.markdown(selection: selection, body: body, mode: mode, markup: markup)
+        VisualPasteboardWriter.writeMarkdownOnly(markdown, to: .general)
+    }
+
     private func currentTopSourceOffset() -> Int {
         textView.topCharacterOffset() ?? 0
     }

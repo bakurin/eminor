@@ -243,8 +243,12 @@ final class PanelController: PanelControlling {
             if let path = overlays.revealablePath {
                 editor.revealNote?(path)
             }
-        case .togglePreview:
-            overlays.togglePreview()
+        case .toggleMarkdownMode:
+            overlays.toggleMarkdownMode()
+        case .copyAsMarkdown:
+            if canExportNote, !overlays.isAnyPresented {
+                editor.copyAsMarkdown()
+            }
         case .back:
             moveThroughHistory(.back)
         case .forward:
@@ -294,6 +298,10 @@ final class PanelController: PanelControlling {
         noteText.map(NoteExport.isExportable) ?? false
     }
 
+    private var canExportNote: Bool {
+        ActionMenu.canExportNote(hasFolder: session.content != .noFolder, hasNote: hasNote, canExport: canExport)
+    }
+
     private func showActionMenu() {
         actionMenu.popUpBelowToolbar(in: content.view)
     }
@@ -309,7 +317,7 @@ final class PanelController: PanelControlling {
             canShowInFinder: overlays.revealablePath != nil,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
-            isPreviewing: session.mode == .visual,
+            isMarkdownMode: session.mode == .markdown,
             history: session.historyAvailability
         )
     }

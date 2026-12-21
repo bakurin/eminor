@@ -6,7 +6,7 @@
         case openNote
         case noteInfo
         case showInFinder
-        case togglePreview
+        case toggleMarkdownMode
         case back
         case forward
         case togglePin
@@ -15,13 +15,15 @@
         case hidePanel
         case exportMarkdown
         case exportPDF
+        case copyAsMarkdown
 
         public var shortcut: PanelShortcut? {
             switch self {
             case .newNote: .command("n")
             case .openNote: .command("p")
-            case .noteInfo: .command("i")
-            case .togglePreview: .command("e")
+            case .noteInfo: .commandShift("i")
+            case .toggleMarkdownMode: .commandShift("e")
+            case .copyAsMarkdown: .commandShift("c")
             case .back: .command("[")
             case .forward: .command("]")
             case .togglePin: .commandShift("p")
@@ -42,6 +44,11 @@
             self.init(shortcut: .commandShift(commandShiftKey))
         }
 
+        /// The action whose shortcut is ⌥⌘ plus `commandOptionKey`, or `nil` for any other key.
+        public init?(commandOptionKey: Character) {
+            self.init(shortcut: .commandOption(commandOptionKey))
+        }
+
         /// The action whose shortcut is ⌃ plus `controlKey`, or `nil` for any other key.
         public init?(controlKey: Character) {
             self.init(shortcut: .control(controlKey))
@@ -59,6 +66,18 @@
                 self = .forward
             default:
                 return nil
+            }
+        }
+
+        private static let digits: [Character] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+
+        /// The digit a shortcut means when the layout cannot type it without modifiers and the key at `keyCode` is the
+        /// digit's position on the US layout, or `nil`. French layouts type digits only with Shift, so a digit
+        /// shortcut is matched by position there.
+        @MainActor
+        public static func digit(atKeyCode keyCode: UInt32, layout: some KeyboardLayout) -> Character? {
+            Self.digits.first { digit in
+                KeyCodes.usPosition(of: digit) == keyCode && layout.keyCode(typing: digit) == nil
             }
         }
 

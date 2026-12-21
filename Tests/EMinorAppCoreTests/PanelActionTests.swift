@@ -8,8 +8,9 @@
         @Test(arguments: [
             (action: PanelAction.newNote, shortcut: PanelShortcut.command("n")),
             (action: PanelAction.openNote, shortcut: PanelShortcut.command("p")),
-            (action: PanelAction.noteInfo, shortcut: PanelShortcut.command("i")),
-            (action: PanelAction.togglePreview, shortcut: PanelShortcut.command("e")),
+            (action: PanelAction.noteInfo, shortcut: PanelShortcut.commandShift("i")),
+            (action: PanelAction.toggleMarkdownMode, shortcut: PanelShortcut.commandShift("e")),
+            (action: PanelAction.copyAsMarkdown, shortcut: PanelShortcut.commandShift("c")),
             (action: PanelAction.back, shortcut: PanelShortcut.command("[")),
             (action: PanelAction.forward, shortcut: PanelShortcut.command("]")),
             (action: PanelAction.togglePin, shortcut: PanelShortcut.commandShift("p")),
@@ -35,6 +36,8 @@
                 #expect(PanelAction(commandKey: key) == action)
             case .commandShift(let key):
                 #expect(PanelAction(commandShiftKey: key) == action)
+            case .commandOption(let key):
+                #expect(PanelAction(commandOptionKey: key) == action)
             case .control(let key):
                 #expect(PanelAction(controlKey: key) == action)
             case nil:
@@ -57,6 +60,39 @@
         @Test(arguments: ["n", "k", "z", "P", "\u{43f}"] as [Character])
         func otherCommandShiftKeysMapToNoAction(key: Character) {
             #expect(PanelAction(commandShiftKey: key) == nil)
+        }
+
+        @Test(arguments: ["e", "i"] as [Character])
+        func commandEAndCommandIAreFreeForTheEditor(key: Character) {
+            #expect(PanelAction(commandKey: key) == nil)
+        }
+
+        @Test(arguments: ["e", "i", "c", "1", "\u{43f}"] as [Character])
+        func noActionUsesCommandOptionYet(key: Character) {
+            #expect(PanelAction(commandOptionKey: key) == nil)
+        }
+
+        @Test(arguments: [
+            (code: kVK_ANSI_1, digit: Character("1")),
+            (code: kVK_ANSI_0, digit: Character("0")),
+            (code: kVK_ANSI_9, digit: Character("9")),
+        ])
+        @MainActor
+        func digitsMatchByPositionOnALayoutThatNeedsShiftForThem(code: Int, digit: Character) {
+            #expect(PanelAction.digit(atKeyCode: UInt32(code), layout: FakeKeyboardLayout.azerty) == digit)
+        }
+
+        @Test
+        @MainActor
+        func digitsMatchByCharacterOnALayoutThatTypesThem() {
+            let layout = FakeKeyboardLayout(keyCodes: ["1": UInt32(kVK_ANSI_1)])
+            #expect(PanelAction.digit(atKeyCode: UInt32(kVK_ANSI_1), layout: layout) == nil)
+        }
+
+        @Test(arguments: [kVK_ANSI_A, kVK_ANSI_Comma, kVK_Return])
+        @MainActor
+        func nonDigitPositionsAreNotDigits(code: Int) {
+            #expect(PanelAction.digit(atKeyCode: UInt32(code), layout: FakeKeyboardLayout.azerty) == nil)
         }
 
         @Test

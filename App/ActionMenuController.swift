@@ -122,6 +122,9 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
         case .commandShift(let character):
             menuItem.keyEquivalent = String(character)
             menuItem.keyEquivalentModifierMask = [.command, .shift]
+        case .commandOption(let character):
+            menuItem.keyEquivalent = String(character)
+            menuItem.keyEquivalentModifierMask = [.command, .option]
         case .control(let character):
             menuItem.keyEquivalent = String(character)
             menuItem.keyEquivalentModifierMask = .control

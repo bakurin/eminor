@@ -37,7 +37,10 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] `⌘N` shows a new empty note; `⌘W` and `Esc` hide the panel; `Esc` does not open completions
 - [ ] `⌘C`, `⌘V`, `⌘X`, `⌘A`, `⌘Z` and `⇧⌘Z` work in the editor while another app stays frontmost
 - [ ] `⌃X` moves the note to the trash and shows a new empty note, also with the note info open; with the switcher open it trashes the selected row instead; `⌘⌫` deletes to the start of the line and trashes nothing
-- [ ] `⌘E` switches between Visual and Markdown in the panel, with the switcher or the note info open too, and does nothing without a note in the editor; it works while another app stays frontmost
+- [ ] `⇧⌘E` switches between Visual and Markdown in the panel, with the switcher or the note info open too (the overlay closes), and does nothing without a note in the editor, leaving an open switcher as it is; it works while another app stays frontmost
+- [ ] `⌘E` and `⌘I` are not taken by the panel: they reach the editor
+- [ ] `⇧⌘I` opens and closes Note Info and `⇧⌘C` copies the selection's markdown, or the whole body without a selection, as plain text; `⇧⌘C` does nothing without a note, with an empty note or while the switcher or Note Info is open
+- [ ] `⇧⌘E`, `⇧⌘I` and `⇧⌘C` work on a Cyrillic, a French (AZERTY) and a Swiss German layout, and while another app stays frontmost
 - [ ] `⌘[` and `⌘]` go back and forward in Markdown, in Visual and with the switcher or Note Info open (the overlay closes first); at the end of the history the panel beeps and an open overlay stays
 - [ ] With a German or Swiss input source, `⌘` plus the keys at the US `[` and `]` positions go back and forward; with a US source they still do
 - [ ] `⌃A`, `⌃E`, `⌃K`, `⌃N` and `⌃P` move and edit in the editor as in TextEdit; `⌘X` cuts
@@ -59,12 +62,12 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] a click opens the menu below the button with a gap; `⌘K` opens it below the toolbar at the panel's trailing edge
 - [ ] the first click opens the menu even when the panel is not key; choosing an action or dismissing the menu leaves the panel key with typing where it was
 - [ ] the menu follows the panel when Appearance is forced to Dark on a Light system and the reverse
-- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Show in Finder (no shortcut), Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Preview `⌘E` sits with the note actions; `⌘,` is shown and matched on a layout where `,` sits elsewhere
+- [ ] items read New Note `⌘N`, Open Note… `⌘P`, Show in Finder (no shortcut), Move to Trash `⌃X`, Settings… `⌘,`, Hide Panel `⌘W`; Markdown Mode `⇧⌘E` sits with the note actions and is checked while the note is shown in Markdown; Note Info reads `⇧⌘I`; Copy as Markdown `⇧⌘C` follows the Export submenu and is disabled without a note or with an empty one; `⌘,` is shown and matched on a layout where `,` sits elsewhere
 - [ ] each item does what its shortcut does; with no folder New Note, Open Note… and Move to Trash are disabled; Move to Trash is also disabled in an empty or whitespace-only new note and in a too-large note
 - [ ] Move to Trash stays enabled for an open note whose text was emptied or reduced to whitespace while its file still exists, and is disabled after the file is deleted in Finder while the text is only whitespace
 - [ ] Open Note… is checked while the switcher is open and closes it when chosen
-- [ ] Preview is checked while the note is shown in Preview and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
-- [ ] Back `⌘[` and Forward `⌘]` sit in their own group after Preview, with the shortcuts shown; each is enabled only when the note history has a note in its direction, and disabled with the folder message; they stay enabled while the switcher or Note Info is open
+- [ ] Markdown Mode is checked while the note is shown in Markdown and switches the mode when chosen; it is disabled without a note in the editor and with the folder message
+- [ ] Back `⌘[` and Forward `⌘]` sit in their own group after Markdown Mode, with the shortcuts shown; each is enabled only when the note history has a note in its direction, and disabled with the folder message; they stay enabled while the switcher or Note Info is open
 - [ ] Move to Trash from the switcher acts on the selected row like `⌃X` and keeps the switcher open; it is disabled with no row selected and while the tag field is open
 - [ ] Show in Finder is disabled with no notes folder
 - [ ] Show in Finder selects the editor's note in a Finder window and does not change the note or the panel's state
@@ -243,7 +246,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] "…" clicked while the search field is focused opens the menu below the button and returns the keyboard to the field when the menu is dismissed
 - [ ] the clear button in the search field clears the list's query and keeps the switcher open
 - [ ] with the tag field open, a click into the search field changes nothing; `Esc` closing the tag field returns the keyboard to the search field
-- [ ] `⌘I` with the tag field open closes the switcher, collapses the field and opens Note Info, with the keyboard not in the editor
+- [ ] `⇧⌘I` with the tag field open closes the switcher, collapses the field and opens Note Info, with the keyboard not in the editor
 - [ ] typing quickly and pressing `↵` opens the note that matches the full query; `⌘↵` creates from the full query
 - [ ] `Esc` while an input method composes in the search field belongs to the input method
 - [ ] the conflicts-only switcher opened from the menu warning writes the empty query into an already open search field
@@ -295,10 +298,10 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 Note info:
 
-- [ ] `⌘I` and the action menu's Note Info open the overlay over the editor; `⌘I` again closes it; the menu item is checked while it is open and disabled without a note
+- [ ] `⇧⌘I` and the action menu's Note Info open the overlay over the editor; `⇧⌘I` again closes it; the menu item is checked while it is open and disabled without a note
 - [ ] the overlay shows the title, then Folder ("Notes folder" for the root), File with "Show in Finder", Created, Updated with the relative time, Tags with a leading `#` or "None", and ID or "None"; values are selectable
 - [ ] `Esc` closes the overlay without hiding the panel; the next `Esc` hides it
-- [ ] `⌘P` from the overlay opens the switcher and closes the overlay; `⌘I` from the switcher closes it and opens the overlay; with the tag field open, the uncommitted tags are discarded
+- [ ] `⌘P` from the overlay opens the switcher and closes the overlay; `⇧⌘I` from the switcher closes it and opens the overlay; with the tag field open, the uncommitted tags are discarded
 - [ ] typing, `⌘T` and `⌘↵` change nothing while the overlay is open; the editor never takes the keyboard
 - [ ] `⌘Z` and `⇧⌘Z` change nothing while the overlay is open; after closing it they undo the editor as before
 - [ ] `⌃X` and Move to Trash from the menu close the overlay; `⌘N` and `eminor note open` close it
@@ -407,7 +410,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 ## Visual
 
 - [ ] opening a note in Visual shows the sample note without markers (`**`, `#`, backticks, list markers as bullets, checkboxes and images as symbols); a table shows its source for now
-- [ ] `⌘E` from Markdown to Visual and back shows no flash and keeps the cursor, the selection, the undo history and the keyboard focus
+- [ ] `⇧⌘E` from Markdown to Visual and back shows no flash and keeps the cursor, the selection, the undo history and the keyboard focus
 - [ ] a 1 MiB note opens in Visual without a flash of source
 - [ ] an external reload of the shown note keeps the mode and shows Visual at once
 - [ ] opening a note that starts with a heading, a task or a table in Visual and typing at once puts the text where the cursor shows

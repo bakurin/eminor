@@ -5,6 +5,8 @@
         case command(Character)
         /// ⇧⌘ plus the typed character, matched layout-aware
         case commandShift(Character)
+        /// ⌥⌘ plus the typed character, matched layout-aware
+        case commandOption(Character)
         /// ⌃ plus the typed character, matched layout-aware
         case control(Character)
     }

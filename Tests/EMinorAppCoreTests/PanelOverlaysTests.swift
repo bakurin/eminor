@@ -185,7 +185,7 @@
             }
         }
 
-        @Test func togglingPreviewClosesOverlaysAndSwitchesTheMode() async throws {
+        @Test func togglingMarkdownModeClosesOverlaysAndSwitchesTheMode() async throws {
             try await withTemporaryRoot { root in
                 let (overlays, session) = try await makeOverlays(in: root)
                 await overlays.toggleNoteInfo()
@@ -193,11 +193,26 @@
 
                 let initial = session.mode
 
-                overlays.togglePreview()
+                overlays.toggleMarkdownMode()
 
                 #expect(!overlays.isAnyPresented)
                 #expect(session.mode != initial)
-                overlays.togglePreview()
+                overlays.toggleMarkdownMode()
+                #expect(session.mode == initial)
+            }
+        }
+
+        @Test func togglingMarkdownModeWithoutANoteKeepsTheOverlays() async throws {
+            try await withTemporaryRoot { root in
+                let fixture = await SessionFixture(root: root)
+                let session = EditorSession(clock: fixture.clock, uiState: fixture.uiState)
+                let overlays = makeOverlays(for: session, store: fixture.store)
+                await overlays.toggleSwitcher()
+                let initial = session.mode
+
+                overlays.toggleMarkdownMode()
+
+                #expect(overlays.switcher.isPresented)
                 #expect(session.mode == initial)
             }
         }

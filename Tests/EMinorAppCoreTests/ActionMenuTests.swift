@@ -59,7 +59,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(
@@ -68,12 +68,13 @@
                     item(.openNote),
                     item(.noteInfo),
                     item(.showInFinder),
-                    item(.togglePreview),
+                    item(.toggleMarkdownMode),
                     .separator,
                     item(.back),
                     item(.forward),
                     .separator,
                     exportSubmenu(),
+                    item(.copyAsMarkdown),
                     .separator,
                     item(.togglePin),
                     item(.moveToTrash),
@@ -101,7 +102,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.togglePin, in: entries) == item(.togglePin, isEnabled: enabled, isPinned: isPinned))
@@ -119,7 +120,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             let pinIndex = entries.firstIndex(of: item(.togglePin))
@@ -151,7 +152,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.newNote, in: entries) == item(.newNote, isEnabled: newNote))
@@ -185,7 +186,7 @@
                     canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,
                     isNoteInfoPresented: isNoteInfoPresented,
-                    isPreviewing: false,
+                    isMarkdownMode: false,
                     history: HistoryAvailability(canGoBack: canGoBack, canGoForward: canGoForward)
                 )
                 #expect(entry(.back, in: entries) == item(.back, isEnabled: back))
@@ -205,7 +206,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.openNote, in: entries) == item(.openNote, isChecked: isSwitcherPresented))
@@ -228,7 +229,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isEnabled: enabled))
@@ -246,7 +247,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: isNoteInfoPresented,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.noteInfo, in: entries) == item(.noteInfo, isChecked: isNoteInfoPresented))
@@ -258,7 +259,7 @@
             (hasFolder: false, hasNote: true, enabled: false),
             (hasFolder: false, hasNote: false, enabled: false),
         ])
-        func previewNeedsAFolderAndANote(hasFolder: Bool, hasNote: Bool, enabled: Bool) {
+        func markdownModeNeedsAFolderAndANote(hasFolder: Bool, hasNote: Bool, enabled: Bool) {
             let entries = ActionMenu.entries(
                 hasFolder: hasFolder,
                 hasNote: hasNote,
@@ -269,10 +270,10 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
-            #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isEnabled: enabled))
+            #expect(entry(.toggleMarkdownMode, in: entries) == item(.toggleMarkdownMode, isEnabled: enabled))
         }
 
         @Test(arguments: [
@@ -292,7 +293,7 @@
                 canShowInFinder: canShowInFinder,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.showInFinder, in: entries) == item(.showInFinder, isEnabled: enabled))
@@ -302,7 +303,7 @@
             (true, true, true), (true, true, false), (true, false, true), (true, false, false),
             (false, true, true), (false, true, false), (false, false, true), (false, false, false),
         ])
-        func showInFinderIsNeverChecked(isSwitcherPresented: Bool, isNoteInfoPresented: Bool, isPreviewing: Bool) {
+        func showInFinderIsNeverChecked(isSwitcherPresented: Bool, isNoteInfoPresented: Bool, isMarkdownMode: Bool) {
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
@@ -313,14 +314,14 @@
                 canShowInFinder: true,
                 isSwitcherPresented: isSwitcherPresented,
                 isNoteInfoPresented: isNoteInfoPresented,
-                isPreviewing: isPreviewing,
+                isMarkdownMode: isMarkdownMode,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.showInFinder, in: entries) == item(.showInFinder))
         }
 
         @Test(arguments: [true, false])
-        func previewIsCheckedWhileTheNoteIsPreviewed(isPreviewing: Bool) {
+        func markdownModeIsCheckedWhileTheNoteIsShownInMarkdown(isMarkdownMode: Bool) {
             let entries = ActionMenu.entries(
                 hasFolder: true,
                 hasNote: true,
@@ -331,10 +332,10 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: isPreviewing,
+                isMarkdownMode: isMarkdownMode,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
-            #expect(entry(.togglePreview, in: entries) == item(.togglePreview, isChecked: isPreviewing))
+            #expect(entry(.toggleMarkdownMode, in: entries) == item(.toggleMarkdownMode, isChecked: isMarkdownMode))
         }
 
         @Test(arguments: [
@@ -360,7 +361,7 @@
                 canShowInFinder: true,
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
-                isPreviewing: false,
+                isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entries.contains(exportSubmenu(isEnabled: enabled)))
@@ -380,8 +381,8 @@
         }
 
         @Test(arguments: [true, false], [true, false])
-        func exportIgnoresTheOverlayAndPreviewState(isSwitcherPresented: Bool, isNoteInfoPresented: Bool) {
-            for isPreviewing in [true, false] {
+        func exportIgnoresTheOverlayAndModeState(isSwitcherPresented: Bool, isNoteInfoPresented: Bool) {
+            for isMarkdownMode in [true, false] {
                 let entries = ActionMenu.entries(
                     hasFolder: true,
                     hasNote: true,
@@ -392,11 +393,34 @@
                     canShowInFinder: true,
                     isSwitcherPresented: isSwitcherPresented,
                     isNoteInfoPresented: isNoteInfoPresented,
-                    isPreviewing: isPreviewing,
+                    isMarkdownMode: isMarkdownMode,
                     history: HistoryAvailability(canGoBack: true, canGoForward: true)
                 )
                 #expect(entries.contains(exportSubmenu()))
             }
+        }
+
+        @Test(arguments: [
+            (hasFolder: true, hasNote: true, canExport: true, enabled: true),
+            (hasFolder: false, hasNote: true, canExport: true, enabled: false),
+            (hasFolder: true, hasNote: false, canExport: true, enabled: false),
+            (hasFolder: true, hasNote: true, canExport: false, enabled: false),
+        ])
+        func copyAsMarkdownNeedsAFolderANoteAndText(hasFolder: Bool, hasNote: Bool, canExport: Bool, enabled: Bool) {
+            let entries = ActionMenu.entries(
+                hasFolder: hasFolder,
+                hasNote: hasNote,
+                canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
+                canExport: canExport,
+                canShowInFinder: true,
+                isSwitcherPresented: false,
+                isNoteInfoPresented: false,
+                isMarkdownMode: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true)
+            )
+            #expect(entry(.copyAsMarkdown, in: entries) == item(.copyAsMarkdown, isEnabled: enabled))
         }
     }
 #endif

@@ -335,6 +335,8 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 ## D54. Note info is a read-only overlay in the panel
 
+_Superseded in part by D77: the shortcut is `⇧⌘I`._
+
 - **Decision:** `⌘I` and the action menu's Note Info show the open note's metadata (folder, file, effective created and updated, tags, short ID, status) in an overlay over the editor, built like the switcher. Only one overlay is open at a time. It does not edit the note; tags are still edited in the switcher
 - **Why:** the editor hides the frontmatter, so dates, tags and the ID the CLI takes were visible nowhere in the app. An overlay reuses the switcher's key handling in the non-activating panel and closes with `Esc` like it
 - **Rejected:** an `NSPopover` from the title bar (keyboard focus in a non-activating panel is unreliable, and it would need its own `Esc` handling); a permanent status strip under the editor (takes space from every note to show data needed rarely); editing tags in the info (a second tag editor; can be added later)
@@ -349,7 +351,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 
 ## D56. Preview is a read-only mode in the panel, drawn natively; `openNotesIn` picks the opening mode
 
-_Superseded in part by D76: new and empty notes no longer always open in Edit._
+_Superseded in part by D76: new and empty notes no longer always open in Edit. Superseded in part by D77: the mode switch is `⇧⌘E`._
 
 - **Decision:** the panel shows the open note in Edit or Preview; `⌘E` and the action menu's Preview switch between them. Preview renders the body without markers and draws lists, quotes, code blocks, rules and tables in the editor's font, size and colours, keeping line breaks as typed. It is read-only except for links (a plain click opens them) and task checkboxes (a click toggles them as an undoable edit). The setting `openNotesIn` (`"preview"` or `"edit"`, default `"preview"`) chooses the mode an existing note with text opens in; new notes, notes with an empty body and `eminor note new --open` always open in Edit. `note.open` gains an optional `mode` and the CLI `note open --edit | --preview`, both additive. The mode lasts while the note stays shown and is never stored. Rendering is split like styling (D10): `PreviewRenderer` in `EMinorCore` turns the `swift-markdown` tree into a platform-neutral document of display text, runs, block decorations and source ranges for links, checkboxes and blocks; the app draws it in a non-editable TextKit 2 `NSTextView`, with code backgrounds, quote bars and rules drawn by layout fragments and tables by a text attachment's view provider
 - **Why:** long notes, tables and checklists read better without markers, and an existing note is opened to read at least as often as to write; new notes are for capture, so they open ready for typing. A setting lets someone who mostly appends keep Edit. A mode in the same pane keeps the panel small and keeps "no preview split" (vision). Native drawing reuses the editor's fonts, colours, code highlighting and accessibility, works with the panel's existing focus handling, adds no process and cannot make a network request. The renderer sits next to the styler in the core because both turn markdown into neutral structure without knowing how it is drawn, and a future iOS frontend can reuse both; its source ranges make checkbox toggling and keeping the reading position exact. Line breaks are kept as typed because notes are written line by line; hard-wrapped files from other editors look ragged, but no text changes meaning
@@ -507,3 +509,11 @@ _Superseded in part by D76: an emptied body no longer opens in Edit on return._
 - **Trade-off:** someone who wants a blank note ready for plain typing in Markdown has to set `openNotesIn` to Markdown
 - **Superseded in part:** D56's "new notes, notes with an empty body and `eminor note new --open` always open in Edit" and D72's "an emptied body opens in Edit"
 - **Rejected:** keeping Markdown for new notes (an exception users would have to learn); storing the mode per note (invisible state that goes stale, D56)
+
+## D77. The mode switch is `⇧⌘E` and Note Info is `⇧⌘I`
+
+- **Decision:** the panel's mode switch moves from `⌘E` to `⇧⌘E`, and Note Info from `⌘I` to `⇧⌘I`. Copy as Markdown is `⇧⌘C`. `⌘E` and `⌘I` are no longer panel shortcuts, so the editor can bind them to Inline Code and Italic
+- **Why:** Visual is an editor (D74) and formatting shortcuts follow what Mac text editors use: `⌘I` is Italic, and `⌘E` is the code shortcut of the formatting set the spec lists. Rarely used panel actions can take `⇧`
+- **Trade-off:** muscle memory for `⌘E` and `⌘I` breaks, and the panel's key handling had to learn `⌥⌘` shortcuts and digits matched by key position, so shortcuts of later phases work on layouts that need Shift for digits
+- **Superseded in part:** D54's and D56's `⌘I` and `⌘E`
+- **Rejected:** keeping `⌘E` and `⌘I` and giving formatting other keys (formatting then differs from every other Mac editor)

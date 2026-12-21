@@ -55,12 +55,20 @@ final class NotesPanel: NSPanel {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        guard modifiers == .command || modifiers == [.command, .shift],
-            let key = event.charactersIgnoringModifiers?.lowercased()
-        else {
+        guard let key = event.charactersIgnoringModifiers?.lowercased() else {
             return super.performKeyEquivalent(with: event)
         }
-        let hasShift = modifiers.contains(.shift)
+        let hasShift: Bool
+        switch modifiers {
+        case .command:
+            hasShift = false
+        case [.command, .shift]:
+            hasShift = true
+        case [.command, .option]:
+            return performCommandOptionKey(key, event: event) || super.performKeyEquivalent(with: event)
+        default:
+            return super.performKeyEquivalent(with: event)
+        }
         if key == "t", !hasShift, let onEditTags, onEditTags() {
             return true
         }
@@ -103,6 +111,17 @@ final class NotesPanel: NSPanel {
             }
             return super.performKeyEquivalent(with: event)
         }
+        return true
+    }
+
+    private func performCommandOptionKey(_ key: String, event: NSEvent) -> Bool {
+        let positional = PanelAction.digit(atKeyCode: UInt32(event.keyCode), layout: LiveKeyboardLayout())
+        guard let character = positional ?? (key.count == 1 ? key.first : nil),
+            let action = PanelAction(commandOptionKey: character)
+        else {
+            return false
+        }
+        onAction?(action)
         return true
     }
 

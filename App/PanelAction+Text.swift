@@ -7,7 +7,7 @@ extension PanelAction {
         case .openNote: String(localized: "Open Note…")
         case .noteInfo: String(localized: "Note Info")
         case .showInFinder: String(localized: "Show in Finder")
-        case .togglePreview: String(localized: "Preview")
+        case .toggleMarkdownMode: String(localized: "Markdown Mode")
         case .back: String(localized: "Back")
         case .forward: String(localized: "Forward")
         case .togglePin: isPinned ? String(localized: "Unpin Note") : String(localized: "Pin Note")
@@ -16,6 +16,7 @@ extension PanelAction {
         case .hidePanel: String(localized: "Hide Panel")
         case .exportMarkdown: String(localized: "Markdown…")
         case .exportPDF: String(localized: "PDF…")
+        case .copyAsMarkdown: String(localized: "Copy as Markdown")
         }
     }
 }
