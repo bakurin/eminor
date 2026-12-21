@@ -254,4 +254,27 @@ struct BareLinkScannerTests {
         let repeated = Array(String(repeating: "www.example.com ", count: 50_000).utf8)
         #expect(BareLinkScanner.links(in: repeated[...]).count == 50_000)
     }
+
+    @Test(arguments: ["see www.x.y", "a@b.cd", "x https://a.b", "HTTP://A.B", "mailto:a@b.cd", "wwww.x.y"])
+    func linkCandidatesAreDetected(_ text: String) {
+        #expect(BareLinkScanner.mayContainLink(text.utf8))
+    }
+
+    @Test(arguments: ["", "plain words", "www", "ww.x", "w w w.", "1.5 and 2.5", "é ü"])
+    func textWithoutLinkCandidatesIsRejected(_ text: String) {
+        #expect(!BareLinkScanner.mayContainLink(text.utf8))
+    }
+
+    @Test func everyLinkTheScannerFindsIsACandidate() {
+        let pieces = ["www.", "w", ".", "@", ":", "http", "https://", "a", "b.c", " ", "-", "x@y.zz", "mailto"]
+        var generator = SeededGenerator(seed: 11)
+        for _ in 0..<2_000 {
+            let text = (0..<Int.random(in: 1...8, using: &generator))
+                .map { _ in pieces.randomElement(using: &generator) ?? "" }
+                .joined()
+            if !BareLinkScanner.links(in: Array(text.utf8)[...]).isEmpty {
+                #expect(BareLinkScanner.mayContainLink(text.utf8), "\(text.debugDescription)")
+            }
+        }
+    }
 }

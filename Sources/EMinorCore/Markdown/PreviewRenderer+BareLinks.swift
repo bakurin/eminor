@@ -7,6 +7,9 @@ extension PreviewRenderer.Collector {
         guard linkDepth == 0 else {
             return
         }
+        guard BareLinkScanner.mayContainLink(appended.utf8) else {
+            return
+        }
         let found = BareLinkScanner.links(in: Array(appended.utf8)[...])
         guard !found.isEmpty else {
             return

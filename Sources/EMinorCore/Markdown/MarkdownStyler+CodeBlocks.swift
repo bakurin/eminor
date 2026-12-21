@@ -6,6 +6,7 @@ extension MarkdownStyler.SpanCollector {
     private static let minFenceLength = 3
 
     mutating func visitCodeBlock(_ codeBlock: CodeBlock) {
+        markCovered(codeBlock.range)
         if let range = codeBlock.range {
             addCodeBlockSpans(codeBlock, range: range)
         }
@@ -18,6 +19,7 @@ extension MarkdownStyler.SpanCollector {
         let codeLines = Array(LineIterator(codeBlock.code[...]))
         guard let fence = fence(of: codeBlock, codeLines, at: start, line: first) else {
             addLineSpans(.codeBlock, range: range, startingAtRange: false)
+            addSourceOnly(range: start..<min(lineEnd(lastContentLine(of: range)), bytes.count))
             return
         }
         spans.append(ByteSpan(range: start..<lineEnd(first), kinds: .syntax))
@@ -32,8 +34,34 @@ extension MarkdownStyler.SpanCollector {
         }
         addHighlightSpans(codeBlock, codeLines, firstContentLine: first + 1, lastContentLine: lastContentLine)
         let closingLine = first + contentLineCount + 1
+        let isClosed = addClosingFence(
+            fence,
+            line: closingLine,
+            lastLine: last,
+            openingLine: first,
+            rangeStart: start,
+            rangeEnd: rangeEnd
+        )
+        let blockLastLine = isClosed ? closingLine : lastContentLine
+        blocks.append(
+            ByteBlock(
+                kind: .code(isClosed: isClosed),
+                lines: (first...blockLastLine).map { lineStart($0)..<lineStart($0 + 1) },
+                showsSource: contentLineCount == 0
+            )
+        )
+    }
+
+    private mutating func addClosingFence(
+        _ fence: (character: UInt8, length: Int),
+        line closingLine: Int,
+        lastLine last: Int,
+        openingLine first: Int,
+        rangeStart start: Int,
+        rangeEnd: Int
+    ) -> Bool {
         guard closingLine <= last else {
-            return
+            return false
         }
         let closing = trailingRun(
             of: fence.character,
@@ -41,16 +69,18 @@ extension MarkdownStyler.SpanCollector {
             notBefore: lineStart(closingLine)
         )
         guard closing.count >= fence.length else {
-            return
+            return false
         }
         let prefix = bytes[lineStart(closingLine)..<closing.lowerBound]
         // Fenced code has no lazy continuation, so a closing fence repeats every quote marker of the opening one;
         // a line with fewer is past the quote that closed the block
         let isInsideOpeningQuote = quoteDepth(prefix) == quoteDepth(bytes[lineStart(first)..<start])
-        if isInsideOpeningQuote, prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) {
-            addCodeBlockLine(closingLine, firstLine: first, rangeStart: start, rangeEnd: rangeEnd)
-            spans.append(ByteSpan(range: closing, kinds: .syntax))
+        guard isInsideOpeningQuote, prefix.allSatisfy({ Line.isSpaceOrTab($0) || $0 == UInt8(ascii: ">") }) else {
+            return false
         }
+        addCodeBlockLine(closingLine, firstLine: first, rangeStart: start, rangeEnd: rangeEnd)
+        spans.append(ByteSpan(range: closing, kinds: .syntax))
+        return true
     }
 
     // The parser's code lines tell where each line's code starts, so container prefixes and the fence's

@@ -11,38 +11,78 @@ extension MarkdownStyler.SpanCollector {
         if let range = heading.range {
             addHeadingSpans(level: heading.level, range: range)
         }
+        markCovered(heading.range)
         descendInto(heading)
     }
 
+    mutating func visitParagraph(_ paragraph: Paragraph) {
+        markCovered(paragraph.range)
+        descendInto(paragraph)
+    }
+
     mutating func visitBlockQuote(_ blockQuote: BlockQuote) {
-        if let range = blockQuote.range {
+        let range = blockQuote.range
+        if let range {
             addBlockQuoteSpans(range: range)
         }
+        let isOutermost = quoteDepth == 0
+        if isOutermost {
+            deepestQuote = 0
+            addBlock(.quote, range: range)
+        }
         quoteDepth += 1
+        deepestQuote = max(deepestQuote, quoteDepth)
         descendInto(blockQuote)
         quoteDepth -= 1
+        if isOutermost, let range {
+            addQuoteLineElements(range: range, maxLevel: deepestQuote)
+        }
+    }
+
+    mutating func visitUnorderedList(_ list: UnorderedList) {
+        descendIntoList(list)
+    }
+
+    mutating func visitOrderedList(_ list: OrderedList) {
+        descendIntoList(list)
+    }
+
+    private mutating func descendIntoList(_ list: Markup) {
+        if listDepth == 0 {
+            addBlock(.list, range: list.range)
+        }
+        listDepth += 1
+        descendInto(list)
+        listDepth -= 1
     }
 
     mutating func visitListItem(_ listItem: ListItem) {
         if let range = listItem.range {
-            addListItemSpans(range: range)
+            addListItemSpans(range: range, level: listItemDepth + 1)
         }
+        listItemDepth += 1
         descendInto(listItem)
+        listItemDepth -= 1
     }
 
     mutating func visitThematicBreak(_ thematicBreak: ThematicBreak) {
         if let range = thematicBreak.range {
             addLineSpans(.thematicBreak, range: range, startingAtRange: true)
+            addThematicBreakElement(range: range)
         }
+        markCovered(thematicBreak.range)
     }
 
-    // Tables and HTML stay unstyled; overriding with nothing keeps the default visit from descending into them
+    // HTML stays unstyled; overriding with nothing keeps the default visit from descending into it
 
-    mutating func visitTable(_ table: Table) {}
+    mutating func visitHTMLBlock(_ html: HTMLBlock) {
+        markCovered(html.range)
+        addSourceOnly(of: html)
+    }
 
-    mutating func visitHTMLBlock(_ html: HTMLBlock) {}
-
-    mutating func visitInlineHTML(_ html: InlineHTML) {}
+    mutating func visitInlineHTML(_ html: InlineHTML) {
+        addSourceOnly(of: html)
+    }
 
     // MARK: Positions
 
@@ -108,7 +148,7 @@ extension MarkdownStyler.SpanCollector {
         let isATX =
             Self.headingLevels.contains(hashEnd - start) && (byte(at: hashEnd).map { Self.isBlankOrBreak($0) } ?? true)
         if isATX {
-            addATXHeadingSpans(kinds, line: line, start: start, hashEnd: hashEnd)
+            addATXHeadingSpans(kinds, level: level, line: line, start: start, hashEnd: hashEnd)
         } else {
             addSetextHeadingSpans(kinds, range: range)
         }
@@ -118,15 +158,23 @@ extension MarkdownStyler.SpanCollector {
         Line.isSpaceOrTab(byte) || byte == UInt8(ascii: "\n") || byte == UInt8(ascii: "\r")
     }
 
-    private mutating func addATXHeadingSpans(_ kinds: SpanKinds, line: Int, start: Int, hashEnd: Int) {
+    private mutating func addATXHeadingSpans(_ kinds: SpanKinds, level: Int, line: Int, start: Int, hashEnd: Int) {
         let end = lineEnd(line)
         spans.append(ByteSpan(range: start..<end, kinds: kinds))
         spans.append(ByteSpan(range: start..<skipBlanks(from: hashEnd, before: end), kinds: .syntax))
 
         let closing = trailingRun(of: UInt8(ascii: "#"), endingAt: end, notBefore: hashEnd)
-        if !closing.isEmpty, closing.lowerBound > hashEnd, isBlank(at: closing.lowerBound - 1) {
+        let hasClosing = !closing.isEmpty && closing.lowerBound > hashEnd && isBlank(at: closing.lowerBound - 1)
+        if hasClosing {
             spans.append(ByteSpan(range: closing, kinds: .syntax))
         }
+        addATXHeadingElement(
+            level: level,
+            start: start,
+            hashEnd: hashEnd,
+            end: end,
+            closing: hasClosing ? closing : nil
+        )
     }
 
     // The run of `marker` bytes that ends at `end` once trailing blanks are skipped, without reaching before `floor`
@@ -159,6 +207,7 @@ extension MarkdownStyler.SpanCollector {
                 }
             }
             spans.append(ByteSpan(range: underlineStart..<lineEnd(line), kinds: .syntax))
+            addSetextHeadingElement(range: range, underlineStart: underlineStart, underlineLine: line)
             return
         }
     }
@@ -218,13 +267,14 @@ extension MarkdownStyler.SpanCollector {
     // MARK: List items
 
     // The checkbox is read from the source: swift-markdown reports no checkbox for items inside a block quote
-    private mutating func addListItemSpans(range: SourceRange) {
+    private mutating func addListItemSpans(range: SourceRange, level: Int) {
         let start = offset(of: range.lowerBound)
         let end = lineEnd(range.lowerBound.line)
         guard let markerEnd = listMarkerEnd(at: start, before: end) else {
             return
         }
         spans.append(ByteSpan(range: start..<markerEnd, kinds: .listMarker))
+        let item = ItemGeometry(start: start, markerEnd: markerEnd, lineEnd: end, end: offset(of: range.upperBound))
         let open = skipBlanks(from: markerEnd, before: end)
         // Five or more blanks after the marker make the content an indented code block, and a task item needs
         // text after its checkbox
@@ -232,14 +282,17 @@ extension MarkdownStyler.SpanCollector {
             byte(at: open + 2) == UInt8(ascii: "]"), isBlank(at: open + 3), let state = byte(at: open + 1),
             skipBlanks(from: open + 3, before: end) < end
         else {
+            addItemElement(item, level: level, checkbox: nil)
             return
         }
         let isChecked = state == UInt8(ascii: "x") || state == UInt8(ascii: "X")
         guard isChecked || state == UInt8(ascii: " ") else {
+            addItemElement(item, level: level, checkbox: nil)
             return
         }
         spans.append(ByteSpan(range: open..<(open + 3), kinds: .taskMarker))
         checkboxes.append(ByteCheckbox(range: open..<(open + 3), isChecked: isChecked))
+        addItemElement(item, level: level, checkbox: ByteCheckbox(range: open..<(open + 3), isChecked: isChecked))
     }
 
     // The end of `-`, `+`, `*`, `1.` or `1)` when a blank or the line's end follows

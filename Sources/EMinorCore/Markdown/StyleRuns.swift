@@ -58,9 +58,26 @@ public enum StyleRuns {
             events.append((start, span.kinds, true))
             events.append((end, span.kinds, false))
         }
+        guard !events.isEmpty else {
+            return [StyleRun(range: NSRange(location: 0, length: length), kinds: [])]
+        }
+        if events.count == 2 {
+            let (start, end, kinds) = (events[0].position, events[1].position, events[0].kinds)
+            var runs: [StyleRun] = []
+            runs.reserveCapacity(3)
+            if start > 0 {
+                runs.append(StyleRun(range: NSRange(location: 0, length: start), kinds: []))
+            }
+            runs.append(StyleRun(range: NSRange(location: start, length: end - start), kinds: kinds))
+            if end < length {
+                runs.append(StyleRun(range: NSRange(location: end, length: length - end), kinds: []))
+            }
+            return runs
+        }
         events.sort { $0.position < $1.position }
 
         var counts = [Int](repeating: 0, count: UInt32.bitWidth)
+        var activeBits: UInt32 = 0
         var active: SpanKinds = []
         var runs: [StyleRun] = []
         var position = 0
@@ -79,16 +96,20 @@ public enum StyleRuns {
             close(at: eventPosition)
             while eventIndex < events.count, events[eventIndex].position == eventPosition {
                 let event = events[eventIndex]
-                for bit in 0..<UInt32.bitWidth where event.kinds.rawValue & (1 << UInt32(bit)) != 0 {
+                var pending = event.kinds.rawValue
+                while pending != 0 {
+                    let bit = pending.trailingZeroBitCount
+                    pending &= pending - 1
                     counts[bit] += event.isStart ? 1 : -1
+                    if counts[bit] > 0 {
+                        activeBits |= 1 << UInt32(bit)
+                    } else {
+                        activeBits &= ~(1 << UInt32(bit))
+                    }
                 }
                 eventIndex += 1
             }
-            var rawValue: UInt32 = 0
-            for bit in 0..<UInt32.bitWidth where counts[bit] > 0 {
-                rawValue |= 1 << UInt32(bit)
-            }
-            active = SpanKinds(rawValue: rawValue)
+            active = SpanKinds(rawValue: activeBits)
         }
         close(at: length)
         return runs

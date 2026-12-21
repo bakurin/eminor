@@ -8,11 +8,24 @@ public struct MarkdownStyling: Equatable, Sendable {
     public let checkboxes: [TaskCheckbox]
     /// Sorted, non-overlapping links.
     public let links: [LinkSpan]
+    /// The elements, blocks and source-only ranges that Visual draws from.
+    public let visual: VisualMarkup
+    /// What Visual does with each character of the body, with nothing revealed; built from `visual`.
+    public let display: VisualDisplay
 
-    public init(runs: [StyleRun], checkboxes: [TaskCheckbox], links: [LinkSpan]) {
+    /// A styling of a body; `visual` and `display` are empty for a body Visual does not draw.
+    public init(
+        runs: [StyleRun],
+        checkboxes: [TaskCheckbox],
+        links: [LinkSpan],
+        visual: VisualMarkup = VisualMarkup(),
+        display: VisualDisplay = VisualDisplay()
+    ) {
         self.runs = runs
         self.checkboxes = checkboxes
         self.links = links
+        self.visual = visual
+        self.display = display
     }
 
     /// The checkbox whose range contains the UTF-16 offset; the end of a range is exclusive.

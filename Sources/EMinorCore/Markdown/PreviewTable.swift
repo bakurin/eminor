@@ -11,12 +11,14 @@ public enum PreviewColumnAlignment: Equatable, Sendable {
 public struct PreviewTable: Equatable, Sendable {
     /// One cell of a table.
     public struct Cell: Equatable, Sendable {
+        /// The displayed text; a line break inside the cell is `PreviewDocument.lineBreak`.
         public let text: String
         /// Runs over `text`, covering all of it.
         public let runs: [StyleRun]
         /// Links over `text`.
         public let links: [LinkSpan]
 
+        /// A cell whose `runs` cover all of `text`.
         public init(text: String, runs: [StyleRun], links: [LinkSpan]) {
             self.text = text
             self.runs = runs
@@ -36,8 +38,11 @@ public struct PreviewTable: Equatable, Sendable {
 
     /// The rows with tab-separated cells, one row per line; line breaks inside a cell become spaces.
     var plainText: String {
-        rows.map { row in
-            row.map { $0.text.replacingOccurrences(of: PreviewDocument.lineBreak, with: " ") }.joined(separator: "\t")
-        }.joined(separator: "\n")
+        rows.indices.map(plainText(ofRow:)).joined(separator: "\n")
+    }
+
+    func plainText(ofRow index: Int) -> String {
+        rows[index].map { $0.text.replacingOccurrences(of: PreviewDocument.lineBreak, with: " ") }
+            .joined(separator: "\t")
     }
 }

@@ -3,6 +3,13 @@ import Markdown
 
 extension MarkdownStyler.SpanCollector {
     mutating func visitText(_ text: Text) {
+        if let sourceRange = text.range {
+            let lower = offset(of: sourceRange.lowerBound)
+            let upper = min(offset(of: sourceRange.upperBound), bytes.count)
+            if lower < upper {
+                addSourceOnlyConstructs(in: lower..<upper)
+            }
+        }
         guard linkDepth == 0, let range = trustedRange(of: text) else {
             return
         }

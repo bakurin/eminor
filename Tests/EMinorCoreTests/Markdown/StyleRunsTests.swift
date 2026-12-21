@@ -20,6 +20,25 @@ struct StyleRunsTests {
         #expect(StyleRuns.flatten(spans: [run(0, 3, .strong)], length: 0).isEmpty)
     }
 
+    @Test(arguments: [(0, 10), (0, 4), (3, 4), (6, 4), (3, 40), (-5, 8), (4, 0), (12, 3)])
+    func flattenOfOneSpanSplitsTheTextAroundIt(location: Int, length: Int) {
+        let start = min(max(location, 0), 10)
+        let end = min(max(location + length, 0), 10)
+        var expected: [StyleRun] = []
+        if start >= end {
+            expected = [run(0, 10, [])]
+        } else {
+            if start > 0 { expected.append(run(0, start, [])) }
+            expected.append(run(start, end - start, .strong))
+            if end < 10 { expected.append(run(end, 10 - end, [])) }
+        }
+        #expect(StyleRuns.flatten(spans: [run(location, length, .strong)], length: 10) == expected)
+    }
+
+    @Test func flattenOfASpanWithoutKindsIsOnePlainRun() {
+        #expect(StyleRuns.flatten(spans: [run(2, 3, [])], length: 6) == [run(0, 6, [])])
+    }
+
     @Test func flattenNestedSpansCombineKinds() {
         let runs = StyleRuns.flatten(spans: [run(0, 10, .heading1), run(2, 4, .strong)], length: 10)
         #expect(runs == [run(0, 2, .heading1), run(2, 4, [.heading1, .strong]), run(6, 4, .heading1)])

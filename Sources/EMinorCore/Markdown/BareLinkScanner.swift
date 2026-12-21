@@ -11,6 +11,24 @@ enum BareLinkScanner {
     private static let httpsPrefix = Array("https://".utf8)
     private static let mailtoPrefix = Array("mailto".utf8)
 
+    /// A cheap test that is false only for text without a bare link: every link holds an `@`, a `:` or `www.`.
+    static func mayContainLink(_ text: String.UTF8View) -> Bool {
+        var wRun = 0
+        for byte in text {
+            if byte == UInt8(ascii: "@") || byte == UInt8(ascii: ":") {
+                return true
+            }
+            if byte == UInt8(ascii: "w") {
+                wRun += 1
+            } else if byte == UInt8(ascii: "."), wRun >= 3 {
+                return true
+            } else {
+                wRun = 0
+            }
+        }
+        return false
+    }
+
     /// The bare links in `bytes`, ordered and non-overlapping. Ranges use the indices of the slice.
     static func links(in bytes: ArraySlice<UInt8>) -> [BareLink] {
         var links: [BareLink] = []
