@@ -16,6 +16,7 @@ struct ConfigFixture {
           "inactiveOpacity": 60,
           "hideScrollBars": false,
           "openNotesIn": "edit",
+          "formatBar": true,
           "custom": "kept"
         }
         """

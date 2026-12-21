@@ -66,6 +66,21 @@ struct ConfigUnsetCommandTests {
         }
     }
 
+    @Test func unsetFormatBarReportsTheDefault() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+            try fixture.writeConfig(#"{"formatBar": true}"#)
+
+            let result = await fixture.run("unset", "formatBar", "--json")
+
+            #expect(result.exitCode == 0)
+            let object = try #require(try result.decodedStandardOutput() as? [String: Any])
+            #expect(object["value"] as? Bool == false)
+            #expect(object["source"] as? String == "default")
+            #expect(try fixture.storedValues()["formatBar"] == nil)
+        }
+    }
+
     @Test func unsetReportsTheDefaultIgnoringOverrides() async throws {
         try await withTemporaryRoot { root in
             var fixture = try ConfigFixture(root: root)

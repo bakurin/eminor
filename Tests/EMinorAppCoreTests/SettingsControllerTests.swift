@@ -58,7 +58,8 @@
             isAlwaysOnTop: Bool = true,
             hidesScrollBars: Bool = true,
             inactiveOpacity: Int = 100,
-            openNotesIn: NoteOpenMode = .visual
+            openNotesIn: NoteOpenMode = .visual,
+            showsFormatBar: Bool = false
         ) -> FakeSettingsApplier.Call {
             .panel(
                 PanelSettings(
@@ -69,7 +70,8 @@
                     isAlwaysOnTop: isAlwaysOnTop,
                     hidesScrollBars: hidesScrollBars,
                     inactiveOpacity: inactiveOpacity,
-                    openNotesIn: openNotesIn
+                    openNotesIn: openNotesIn,
+                    showsFormatBar: showsFormatBar
                 )
             )
         }
@@ -93,7 +95,8 @@
                             editorFont: .proportional,
                             fontSize: 20,
                             hidesOnDeactivate: true,
-                            openNotesIn: .markdown
+                            openNotesIn: .markdown,
+                            showsFormatBar: false
                         ),
                         .hotkey(Shortcut(parsing: "cmd+opt+k")),
                         .folder(home.appending(path: "Notes", directoryHint: .isDirectory)),
@@ -300,7 +303,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -315,7 +319,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -330,7 +335,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -345,7 +351,8 @@
                         isAlwaysOnTop: false,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -360,7 +367,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: false,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -375,7 +383,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 60,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),
@@ -390,7 +399,24 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .markdown
+                        openNotesIn: .markdown,
+                        showsFormatBar: false
+                    )
+                )
+            ),
+            (
+                "\"formatBar\": true",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        editorFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        hidesScrollBars: true,
+                        inactiveOpacity: 100,
+                        openNotesIn: .visual,
+                        showsFormatBar: true
                     )
                 )
             ),
@@ -405,7 +431,8 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .visual
+                        openNotesIn: .visual,
+                        showsFormatBar: false
                     )
                 )
             ),

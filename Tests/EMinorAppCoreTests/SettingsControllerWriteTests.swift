@@ -54,7 +54,7 @@
 
         private enum Setter: CaseIterable, CustomTestStringConvertible {
             case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars, inactiveOpacity,
-                openNotesIn
+                openNotesIn, showsFormatBar
 
             var testDescription: String { String(describing: self) }
 
@@ -76,6 +76,8 @@
                     try await controller.setInactiveOpacity(60)
                 case .openNotesIn:
                     try await controller.setOpenNotesIn(.markdown)
+                case .showsFormatBar:
+                    try await controller.setShowsFormatBar(true)
                 }
             }
 
@@ -89,6 +91,7 @@
                 case .hidesScrollBars: "hideScrollBars"
                 case .inactiveOpacity: "inactiveOpacity"
                 case .openNotesIn: "openNotesIn"
+                case .showsFormatBar: "formatBar"
                 }
             }
 
@@ -102,6 +105,7 @@
                 case .hidesScrollBars: "false"
                 case .inactiveOpacity: "60"
                 case .openNotesIn: "\"markdown\""
+                case .showsFormatBar: "true"
                 }
             }
 
@@ -114,7 +118,8 @@
                     isAlwaysOnTop: self != .alwaysOnTop,
                     hidesScrollBars: self != .hidesScrollBars,
                     inactiveOpacity: self == .inactiveOpacity ? 60 : 100,
-                    openNotesIn: self == .openNotesIn ? .markdown : .visual
+                    openNotesIn: self == .openNotesIn ? .markdown : .visual,
+                    showsFormatBar: self == .showsFormatBar
                 )
             }
         }
@@ -141,7 +146,8 @@
                                 isAlwaysOnTop: true,
                                 hidesScrollBars: true,
                                 inactiveOpacity: 100,
-                                openNotesIn: .visual
+                                openNotesIn: .visual,
+                                showsFormatBar: false
                             )
                         )
                     ]

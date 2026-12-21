@@ -67,6 +67,8 @@ struct SettingReport: Equatable {
             value = .bool(settings.hidesScrollBars)
         case .openNotesIn:
             value = .string(settings.openNotesIn.rawValue)
+        case .formatBar:
+            value = .bool(settings.showsFormatBar)
         }
         let source: Source =
             switch settings.source(of: key) {

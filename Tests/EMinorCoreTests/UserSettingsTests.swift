@@ -19,7 +19,8 @@ struct UserSettingsTests {
           "alwaysOnTop": true,
           "inactiveOpacity": 100,
           "hideScrollBars": true,
-          "openNotesIn": "preview"
+          "openNotesIn": "preview",
+          "formatBar": false
         }
         """
 
@@ -35,6 +36,7 @@ struct UserSettingsTests {
         "inactiveOpacity": .integer(55),
         "hideScrollBars": .bool(false),
         "openNotesIn": .string("edit"),
+        "formatBar": .bool(true),
     ]
 
     // MARK: - Defaults
@@ -52,6 +54,7 @@ struct UserSettingsTests {
         #expect(settings.inactiveOpacity == 100)
         #expect(settings.hidesScrollBars)
         #expect(settings.openNotesIn == .visual)
+        #expect(!settings.showsFormatBar)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -160,6 +163,16 @@ struct UserSettingsTests {
     }
 
     @Test(arguments: [
+        ("{\"formatBar\": true}", true), ("{\"formatBar\": false}", false), ("{\"formatBar\": null}", false),
+        ("{}", false),
+    ])
+    func formatBarIsReadFromFile(text: String, expected: Bool) throws {
+        let settings = try settings(text)
+        #expect(settings.showsFormatBar == expected)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test(arguments: [
         ("{\"openNotesIn\": \"markdown\"}", NoteOpenMode.markdown),
         ("{\"openNotesIn\": \"visual\"}", .visual),
         ("{\"openNotesIn\": \"edit\"}", .markdown),
@@ -235,6 +248,9 @@ struct UserSettingsTests {
         (.alwaysOnTop, .integer(1)),
         (.hideScrollBars, .string("false")),
         (.hideScrollBars, .integer(0)),
+        (.formatBar, .string("true")),
+        (.formatBar, .integer(1)),
+        (.formatBar, .double(0.5)),
         (.openNotesIn, .string("Preview")),
         (.openNotesIn, .string("")),
         (.openNotesIn, .bool(true)),
@@ -424,6 +440,7 @@ struct UserSettingsTests {
         #expect(actual.isAlwaysOnTop == expected.isAlwaysOnTop, sourceLocation: sourceLocation)
         #expect(actual.inactiveOpacity == expected.inactiveOpacity, sourceLocation: sourceLocation)
         #expect(actual.hidesScrollBars == expected.hidesScrollBars, sourceLocation: sourceLocation)
+        #expect(actual.showsFormatBar == expected.showsFormatBar, sourceLocation: sourceLocation)
         for key in SettingKey.allCases {
             #expect(actual.source(of: key) == expected.source(of: key), sourceLocation: sourceLocation)
         }

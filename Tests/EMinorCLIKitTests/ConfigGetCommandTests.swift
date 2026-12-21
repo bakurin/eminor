@@ -38,6 +38,7 @@ struct ConfigGetCommandTests {
         ("inactiveOpacity", "60"),
         ("hideScrollBars", "false"),
         ("openNotesIn", "markdown"),
+        ("formatBar", "true"),
     ])
     func getPrintsEachKeysTextForm(key: String, expected: String) async throws {
         try await withTemporaryRoot { root in

@@ -55,6 +55,8 @@ public struct UserSettings: Equatable, Sendable {
     public let hidesScrollBars: Bool
     /// The mode an existing note with text opens in.
     public let openNotesIn: NoteOpenMode
+    /// Whether the editor shows the format bar below the text.
+    public let showsFormatBar: Bool
     /// Problems found in the file: a version warning first, then invalid values in `SettingKey.allCases` order.
     public let warnings: [SettingsWarning]
 
@@ -112,6 +114,11 @@ public struct UserSettings: Equatable, Sendable {
             Self.hidesScrollBars(from: file[.hideScrollBars])
         )
         openNotesIn = resolve(.openNotesIn, default: .visual, Self.openNotesIn(from: file[.openNotesIn]))
+        showsFormatBar = resolve(
+            .formatBar,
+            default: Self.defaultShowsFormatBar,
+            Self.showsFormatBar(from: file[.formatBar])
+        )
 
         var warnings: [SettingsWarning] = []
         switch file.version {
@@ -144,6 +151,8 @@ public struct UserSettings: Equatable, Sendable {
     public static let defaultInactiveOpacity = 100
     /// Whether scroll bars are hidden when the config sets no value.
     public static let defaultHidesScrollBars = true
+    /// Whether the format bar is shown when the config sets no value.
+    public static let defaultShowsFormatBar = false
 }
 
 // The per-key rules, shared with editing a document so reading and writing cannot disagree
@@ -208,6 +217,8 @@ extension UserSettings {
             hidesScrollBars(from: value).isValid
         case .openNotesIn:
             openNotesIn(from: value).isValid
+        case .formatBar:
+            showsFormatBar(from: value).isValid
         }
     }
 
@@ -266,6 +277,10 @@ extension UserSettings {
     }
 
     static func hidesScrollBars(from value: JSONValue?) -> Resolution<Bool> {
+        boolean(from: value)
+    }
+
+    static func showsFormatBar(from value: JSONValue?) -> Resolution<Bool> {
         boolean(from: value)
     }
 

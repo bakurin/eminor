@@ -11,6 +11,7 @@
         public let hidesScrollBars: Bool
         public let inactiveOpacity: Int
         public let openNotesIn: NoteOpenMode
+        public let showsFormatBar: Bool
 
         public init(
             appearance: Appearance,
@@ -20,7 +21,8 @@
             isAlwaysOnTop: Bool,
             hidesScrollBars: Bool,
             inactiveOpacity: Int,
-            openNotesIn: NoteOpenMode
+            openNotesIn: NoteOpenMode,
+            showsFormatBar: Bool
         ) {
             self.appearance = appearance
             self.editorFont = editorFont
@@ -30,6 +32,7 @@
             self.hidesScrollBars = hidesScrollBars
             self.inactiveOpacity = inactiveOpacity
             self.openNotesIn = openNotesIn
+            self.showsFormatBar = showsFormatBar
         }
 
         init(_ settings: UserSettings) {
@@ -41,7 +44,8 @@
                 isAlwaysOnTop: settings.isAlwaysOnTop,
                 hidesScrollBars: settings.hidesScrollBars,
                 inactiveOpacity: settings.inactiveOpacity,
-                openNotesIn: settings.openNotesIn
+                openNotesIn: settings.openNotesIn,
+                showsFormatBar: settings.showsFormatBar
             )
         }
     }

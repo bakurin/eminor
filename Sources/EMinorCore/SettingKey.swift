@@ -10,4 +10,5 @@ public enum SettingKey: String, CaseIterable, Sendable {
     case inactiveOpacity
     case hideScrollBars
     case openNotesIn
+    case formatBar
 }

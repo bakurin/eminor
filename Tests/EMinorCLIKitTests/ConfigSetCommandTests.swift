@@ -27,6 +27,8 @@ struct ConfigSetCommandTests {
         ("openNotesIn", "visual", .string("visual")),
         ("openNotesIn", "edit", .string("markdown")),
         ("openNotesIn", "preview", .string("visual")),
+        ("formatBar", "true", .bool(true)),
+        ("formatBar", "false", .bool(false)),
         ("inactiveOpacity", "20", .integer(20)),
         ("inactiveOpacity", "100", .integer(100)),
     ])
@@ -119,6 +121,9 @@ struct ConfigSetCommandTests {
         ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
         ("openNotesIn", "Preview", "openNotesIn must be visual or markdown"),
         ("openNotesIn", "", "openNotesIn must be visual or markdown"),
+        ("formatBar", "yes", "formatBar must be true or false"),
+        ("formatBar", "1", "formatBar must be true or false"),
+        ("formatBar", "", "formatBar must be true or false"),
         ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "abc", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "80.5", "inactiveOpacity must be a whole number from 20 to 100"),

@@ -52,6 +52,11 @@
             try await write(.openNotesIn, openNotesIn.rawValue)
         }
 
+        /// Stores whether the editor shows the format bar and applies it.
+        public func setShowsFormatBar(_ showsFormatBar: Bool) async throws(SettingsChangeError) {
+            try await write(.formatBar, showsFormatBar ? "true" : "false")
+        }
+
         private func write(
             _ key: SettingKey,
             _ text: String,

@@ -26,6 +26,7 @@ struct ConfigListCommandTests {
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
                 openNotesIn  visual  (default)
+                formatBar  false  (default)
 
                 """
             )
@@ -55,6 +56,7 @@ struct ConfigListCommandTests {
                 inactiveOpacity  60  (file)
                 hideScrollBars  false  (file)
                 openNotesIn  markdown  (file)
+                formatBar  true  (file)
 
                 """
             )
@@ -83,6 +85,7 @@ struct ConfigListCommandTests {
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
                 openNotesIn  visual  (default)
+                formatBar  false  (default)
 
                 """
             )
@@ -112,6 +115,7 @@ struct ConfigListCommandTests {
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
                 openNotesIn  visual  (default)
+                formatBar  false  (default)
 
                 """
             )
@@ -146,6 +150,7 @@ struct ConfigListCommandTests {
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
                 openNotesIn  visual  (default)
+                formatBar  false  (default)
 
                 """
             )
@@ -191,6 +196,8 @@ struct ConfigListCommandTests {
             #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
             #expect(object["hideScrollBars"]?["value"] as? Bool == true)
             #expect(object["openNotesIn"]?["value"] as? String == "visual")
+            #expect(object["formatBar"]?["value"] as? Bool == false)
+            #expect(object["formatBar"]?["source"] as? String == "default")
             #expect(object.values.allSatisfy { $0.count == 2 })
         }
     }
@@ -239,6 +246,10 @@ struct ConfigListCommandTests {
                   "fontSize" : {
                     "source" : "default",
                     "value" : 14
+                  },
+                  "formatBar" : {
+                    "source" : "default",
+                    "value" : false
                   },
                   "hideOnDeactivate" : {
                     "source" : "default",

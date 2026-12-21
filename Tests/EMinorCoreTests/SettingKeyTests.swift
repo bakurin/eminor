@@ -8,7 +8,7 @@ struct SettingKeyTests {
             SettingKey.allCases.map(\.rawValue) == [
                 "notesDir", "hotkey", "appearance", "fontSize", "hideOnDeactivate", "editorFont",
                 "alwaysOnTop", "inactiveOpacity", "hideScrollBars",
-                "openNotesIn",
+                "openNotesIn", "formatBar",
             ]
         )
     }
