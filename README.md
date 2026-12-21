@@ -4,18 +4,19 @@ Quick markdown notes in a floating macOS panel, one hotkey away and scriptable f
 
 E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are working on, full-screen apps included, with the note styled as you type. Every note is a plain `.md` file in a folder you choose (iCloud Drive by default), so any editor, sync tool or script can work with it, and the `eminor` CLI creates, searches, edits and opens notes from a terminal or a coding agent.
 
-![The same E Minor note in Edit, with its markdown styled in place, and in Preview](docs/images/panel.png)
+![An E Minor note with its markdown styled in place](docs/images/panel.png)
 
 ## Features
 
 - Floating panel with a global hotkey, always on top if you want it, and fading when inactive
 - The panel's title bar shows the title of the open note
-- Markdown styled in place (markers dimmed, not hidden), syntax highlighting in fenced code blocks, clickable task checkboxes and `⌘`-click links
-- Read-only Preview of the rendered note (`⌘E`)
+- Two modes for the open note: Visual, which hides the markdown markers, and Markdown, which styles the source in place (markers dimmed). `⇧⌘E` switches; `openNotesIn` chooses the mode notes open in
+- Syntax highlighting in fenced code blocks, clickable task checkboxes and `⌘`-click links
+- Copy as Markdown (`⇧⌘C`) and Note Info (`⇧⌘I`)
 - Back and Forward through the notes you opened in the session (`⌘[` and `⌘]`)
 - Switcher (`⌘P`) with fuzzy search, tag editing and note creation; action menu (`⌘K`)
 - Pin notes (`⇧⌘P`) to list them first in the switcher and the menu bar menu; `eminor note pin`, `eminor note unpin` and `eminor note list --pinned` do the same from the CLI
-- Share the open note from the panel's toolbar, or export it as Markdown or as a PDF of its Preview from the action menu
+- Share the open note from the panel's toolbar, or export it as Markdown or as a PDF from the action menu
 - Autosave; notes changed by the CLI, other editors or iCloud show up live
 - iCloud conflicts are kept as sibling conflict notes, never lost
 - Notes that iCloud keeps online only ("Optimize Mac Storage") are listed by filename without downloading the folder; a note you open shows "Downloading…" and opens by itself when it arrives
@@ -75,7 +76,7 @@ eminor note cat 3f9a --json
 eminor doctor
 ```
 
-The data commands work on the folder without the app; on macOS every access to a note file is coordinated with iCloud and other apps. The UI commands need the app: `eminor panel show`, `eminor panel hide`, `eminor panel toggle`, `eminor note open <ref> [--edit | --preview]` and `eminor note new --open`. They talk to the running app over a Unix socket (`--socket PATH` or `EMINOR_SOCKET` overrides the default) and launch the app when it is not running, except `panel hide`, which succeeds without it. Without the app they exit with code 3.
+The data commands work on the folder without the app; on macOS every access to a note file is coordinated with iCloud and other apps. The UI commands need the app: `eminor panel show`, `eminor panel hide`, `eminor panel toggle`, `eminor note open <ref> [--visual | --markdown]` and `eminor note new --open`. They talk to the running app over a Unix socket (`--socket PATH` or `EMINOR_SOCKET` overrides the default) and launch the app when it is not running, except `panel hide`, which succeeds without it. Without the app they exit with code 3.
 
 A note is named by its full ID, the last 4 or more characters of its ID, or its path relative to the notes folder (`work/plan`). The full command reference, output formats and exit codes are in [`docs/spec/cli.md`](docs/spec/cli.md).
 

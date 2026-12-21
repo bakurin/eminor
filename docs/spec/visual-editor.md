@@ -1,6 +1,6 @@
 # Visual editor
 
-Status: **Draft, not implemented**. An editable mode that shows the note formatted and replaces the read-only Preview, plus formatting commands that work in both modes. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). Until the feature is implemented, [app.md](app.md) describes the app as it is; [Document changes](#document-changes) lists what moves there.
+Status: **Phase 2 implemented** (Visual mode and the mode switch; the read-only Preview is gone). Formatting commands, the slash menu and the format bar (phases 3 and 4) are not implemented. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). [app.md](app.md) describes the app as it is; [Document changes](#document-changes) lists what phases 3 and 4 still move there.
 
 ## Summary
 
@@ -254,7 +254,7 @@ PDF… keeps the Preview rendering, which stays in the code for this purpose onl
 
 ### Cost
 
-- Parsing and styling the whole note takes 0.6 s at 1 MiB, and applying the attributes 40 ms. None of it happens per key on the main actor: the whole note is parsed off the main actor, one parse at a time with keystrokes coalesced (D40), every finished parse is delivered even when newer text waits, hidden ranges and style runs shift with an edit until a parse of the newer text arrives (D40), and the editing rules read the shifted ranges, not a fresh parse. In a 1 MiB note the display can lag typing by up to the time of one parse. A parse of only the changed blocks is added if the manual check of a 1 MiB note shows the lag
+- Parsing and styling the whole note takes 0.6 s at 1 MiB, and applying the attributes 40 ms. None of it happens per key on the main actor: the whole note is parsed off the main actor, one parse at a time with keystrokes coalesced (D40), every finished parse is delivered even when newer text waits, hidden ranges and style runs shift with an edit until a parse of the newer text arrives (D40), and the editing rules read the shifted ranges, not a fresh parse. In a 1 MiB note the display can lag typing by up to the time of one parse. A parse of only the changed blocks is added if the manual check of a 1 MiB note shows the lag. The maintainer's measurement of that lag is pending, so no such parse is added yet
 - Lookups of elements, blocks and revealed sets are by position and do not grow with the note. The text for assistive apps and a refresh of the model after an edit are where work would grow with the note
 
 ### What the core delivers
@@ -317,13 +317,12 @@ Manual checks for phase 2, which no scripted check could make. Each becomes a ro
 
 ## Document changes
 
-Made together with the implementation, not before:
+Made together with the implementation of phases 3 and 4, not before:
 
-- `docs/decisions.md`: a new decision that supersedes "markers are dimmed, not hidden" and the rejection of hidden markers in D10, the read-only mode of D56, and the parts of D56 and D72 that open new, empty and emptied notes in Edit; and one for the incompatible CLI changes
-- `docs/vision.md`: goal 2 and the non-goal "hiding markdown syntax while editing". Rich text that hides the source completely stays a non-goal
-- `docs/spec/app.md` (shortcuts, action menu, editor, Preview, note history), `settings.md`, `cli.md` with its version, `control-protocol.md`, `docs/architecture.md`, `docs/app-checklist.md`
-- `Skills/eminor/` for the new `note open` options and `note new --open`, and the repository `README.md`
-- Every remaining Edit and Preview as a mode name in `App/` strings, CLI help (`NoteOpenCommand`), `docs/` and `Skills/` becomes Markdown and Visual, except the old names listed in [Modes](#modes)
+- `docs/spec/app.md`: the Format submenu and the format bar in the action menu, shortcuts and editor sections, and the slash menu
+- `docs/app-checklist.md`: the manual checks of formatting commands, the slash menu and the format bar
+- `docs/decisions.md`: the decisions those phases take
+- `Skills/eminor/` and `README.md`: only if a phase changes the CLI or a user-visible feature listed there
 
 ## Open questions
 
@@ -333,7 +332,7 @@ The prototype answered the three questions it was set:
 2. **Is revealing fast enough in a 1 MiB note?** Close to immediate and borderline in the worst case: see [Phase 1 result](#phase-1-result). The cost follows the text already laid out, so phase 2 measures it again with the real parse off the main actor
 3. **Can the first visible line stay still when a table above the cursor collapses?** Yes, in every case but the note's ends. A block above the visible area: the first visible line and the cursor's line both stay. A block inside it: the cursor's line stays and the rest of the view moves by the change of height. The same holds in the middle and at the end of a 1 MiB note, whose heights above the view are only estimated, because the correction reads the height the block gained or lost. At the top or bottom of the note the line jumps by up to that height unless the view adds room at the edge
 
-Still open, each settled by a manual check in phase 2:
+Still open, each settled by a manual check in phase 2; the results of the maintainer's manual session are pending and are not recorded here until they exist:
 
 1. What does VoiceOver speak across hidden markers, symbols and the grid, and does it follow `valueChanged`?
 2. Is a reveal in a 1 MiB note, and closing a table, immediate enough to feel right on an idle processor?
