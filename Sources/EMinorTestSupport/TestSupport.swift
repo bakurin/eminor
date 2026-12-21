@@ -17,6 +17,15 @@ public func expectSameBytes(
     #expect(Array(actual.utf8) == Array(expected.utf8), sourceLocation: sourceLocation)
 }
 
+/// Compares optional results byte for byte; two `nil` values are the same
+public func expectSameBytes(
+    _ actual: String?,
+    _ expected: String?,
+    sourceLocation: SourceLocation = #_sourceLocation
+) {
+    #expect(actual.map { Array($0.utf8) } == expected.map { Array($0.utf8) }, sourceLocation: sourceLocation)
+}
+
 public struct SeededGenerator: RandomNumberGenerator, Sendable {
     private var state: UInt64
 
