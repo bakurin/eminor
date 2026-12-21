@@ -12,7 +12,6 @@ final class VisualContentStorageDelegate: NSObject, @MainActor NSTextContentStor
         let range: NSRange
         let text: String
         var attachment: NSTextAttachment?
-        var padding: CGFloat = 0
     }
 
     private static let zeroWidthSpace = "\u{200B}"
@@ -105,19 +104,18 @@ final class VisualContentStorageDelegate: NSObject, @MainActor NSTextContentStor
                 result.append(Replacement(range: NSRange(location: offset, length: 1), text: String(character)))
             case .replaced(let symbol):
                 closeHiddenRun(at: offset)
-                let attachment: (NSTextAttachment, CGFloat)?
+                let attachment: NSTextAttachment?
                 if case .grid(let identity) = symbol {
-                    attachment = coordinator.gridAttachment(for: identity).map { ($0, 0) }
+                    attachment = coordinator.gridAttachment(for: identity)
                 } else {
-                    attachment = coordinator.symbol(for: symbol).map { ($0.attachment, $0.padding) }
+                    attachment = coordinator.symbol(for: symbol)?.attachment
                 }
                 if let attachment {
                     result.append(
                         Replacement(
                             range: NSRange(location: offset, length: 1),
                             text: Self.objectReplacement,
-                            attachment: attachment.0,
-                            padding: attachment.1
+                            attachment: attachment
                         )
                     )
                 }
@@ -144,11 +142,6 @@ final class VisualContentStorageDelegate: NSObject, @MainActor NSTextContentStor
             }
             paragraph.addAttribute(.attachment, value: attachment, range: local)
             paragraph.removeAttribute(.backgroundColor, range: local)
-            // The rest of the marker the symbol replaces is hidden, so its first character takes the leftover width
-            let next = NSRange(location: NSMaxRange(local), length: 1)
-            if replacement.padding > 0, NSMaxRange(next) <= paragraph.length {
-                paragraph.addAttribute(.kern, value: replacement.padding, range: next)
-            }
         }
     }
 

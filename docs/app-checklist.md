@@ -424,10 +424,10 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] a block quote is indented with one bar per level; a quote line holding only `>` markers shows its source with a gap in the bar while the other lines keep theirs; a lazy continuation line keeps the bar; the bars run unbroken across the lines of one quote, in light and dark
 - [ ] a thematic break draws a thin rule across the full width and hides `---`
 - [ ] bullets show as `•`, `◦`, `▪` by nesting level and repeat from the fourth; numbered items show the number as typed in the secondary colour
-- [ ] a task shows a checkbox symbol (square, checked square) in place of the bullet and `[ ]`; the text of a task starts where the text of a bullet does in the same font and size, in the monospaced and the proportional font
+- [ ] a task shows a checkbox symbol (square, checked square) in place of the bullet and `[ ]`; the checkbox is as large as the text's capital letters or larger, at the smallest and the largest font size, in the monospaced and the proportional font
 - [ ] a wrapped list line, in a bullet, a numbered, a task and a nested item and in an item inside a quote, aligns under the item's text, also after typing in the item and after a font or size change
 - [ ] escapes, HTML, footnotes, wiki links and a deeply nested body show their source and nothing is hidden in them
-- [ ] a font, size or theme change re-measures indents and checkbox widths without reopening the note
+- [ ] a font, size or theme change re-measures indents and checkbox sizes without reopening the note
 - [ ] Markdown mode looks and types as before: markers dimmed, nothing hidden, no lag in a 1 MiB note
 - [ ] typing in a 1 MiB note in Markdown, in a Release build, feels as it did on `main` before phase 2b (compare the two builds side by side); the content and layout delegates are not installed in Markdown, so only the model's range shift runs per key
 - [ ] a fenced code block in the middle of a note is tinted as one area across the text width, highlighted, with its fence lines gone, in light and dark; an indented code block is tinted behind its text only

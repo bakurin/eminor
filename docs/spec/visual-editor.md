@@ -46,7 +46,7 @@ Not in scope: editing table cells in the grid, images, underline, highlight, col
 - With nested elements, each one containing or touching the cursor shows its markers: inside bold text in a heading, both `#` and `**` appear
 - Fonts, colours, spacing and code highlighting are those of [app.md](app.md#editor). Wrapped lines of a list item align with its text
 - An element without visible content (an empty code block, `[](…)`, a quote line with nothing after its markers) always shows its source, so nothing in the note is invisible. The bar of a quote has a gap at such a line, and the other lines of a quote keep their bars while one line shows its source
-- The checkbox of a task takes the width of the bullet marker it stands in for (at least 0.6 of the font size), so the text of a task starts where the text of a bullet does
+- The checkbox of a task is drawn at the size of the editor's font, centred on the capital height, so it reads as a control rather than a bullet. The text of a task starts after the checkbox and the space that follows `]`, a little further in than the text of a bullet
 - GFM decides what is a table. A line directly under a table row is a row of it, tables without leading pipes and indented tables are tables, and the grid replaces the lines from the header row to the last row, never a paragraph line above them
 - A text line directly followed by `---` is a level-2 setext heading, as in CommonMark. The Horizontal Rule command puts a blank line before the rule for this reason
 - Always shown as source: backslash escapes, entity references, HTML, link reference definitions, footnotes, wiki links, indented code (tinted), and a table inside a quote or list
