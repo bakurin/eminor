@@ -12,7 +12,7 @@ extension HiddenMarkerEdit {
     ///
     /// Reads the current line and the fences before it, so it is right for text newer than any styling. Returns `nil`
     /// when the cursor is not at the start of an item's text or the line is inside a fenced code block.
-    public static func itemMarkerBackspace(at offset: Int, body: String) -> Result? {
+    public static func itemMarkerBackspace(at offset: Int, body: String) -> EditResult? {
         let units = body.utf16
         guard offset >= 0, offset <= units.count else {
             return nil
@@ -51,7 +51,7 @@ extension HiddenMarkerEdit {
             location: offset - column + marker.start,
             length: marker.textStart - marker.start
         )
-        return Result(
+        return EditResult(
             edits: [TextEdit(range: range, replacement: "")],
             selection: NSRange(location: range.location, length: 0)
         )

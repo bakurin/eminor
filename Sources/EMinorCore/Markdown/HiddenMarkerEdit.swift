@@ -2,27 +2,13 @@ import Foundation
 
 /// The rules for editing text next to markers that Visual hides.
 public enum HiddenMarkerEdit {
-    /// The edits that replace one ordinary edit, as one undo step, and the selection after them.
-    public struct Result: Equatable, Sendable {
-        /// Ascending, non-overlapping ranges in the coordinates of the text before the edit; apply from the end.
-        public let edits: [TextEdit]
-        /// The collapsed selection after the edits, in the coordinates of the text after them.
-        public let selection: NSRange
-
-        /// A result of ascending, non-overlapping `edits`.
-        public init(edits: [TextEdit], selection: NSRange) {
-            self.edits = edits
-            self.selection = selection
-        }
-    }
-
     /// The edits that keep a pair around the text an edit leaves, or remove a pair the edit leaves empty. `pairs`
     /// are the inline marker pairs the edit overlaps, in the coordinates of the text before the edit.
     ///
     /// Typing and deleting over a selection that holds a hidden marker keep that marker, so deleting `bo` of a bold
     /// `bold` leaves a bold `ld`. A pair with no text left between its markers loses both, hidden or not. A paste is
     /// always ordinary. Returns `nil` when the ordinary edit applies.
-    public static func edits(for edit: TextEdit, kind: EditKind, pairs: [MarkerPair]) -> Result? {
+    public static func edits(for edit: TextEdit, kind: EditKind, pairs: [MarkerPair]) -> EditResult? {
         let range = edit.range
         guard kind != .paste, range.length > 0 else {
             return nil
@@ -110,7 +96,7 @@ public enum HiddenMarkerEdit {
         return removedIndices
     }
 
-    private static func result(range: NSRange, replacement: String, kept: [NSRange], removed: [NSRange]) -> Result {
+    private static func result(range: NSRange, replacement: String, kept: [NSRange], removed: [NSRange]) -> EditResult {
         var segments = [range]
         for marker in kept.sorted(by: { $0.location < $1.location }) {
             segments = segments.flatMap { subtract(marker, from: $0) }
@@ -143,7 +129,7 @@ public enum HiddenMarkerEdit {
             }
             deletedBefore += piece.length
         }
-        return Result(edits: edits, selection: NSRange(location: selectionLocation, length: 0))
+        return EditResult(edits: edits, selection: NSRange(location: selectionLocation, length: 0))
     }
 
     private static func subtract(_ marker: NSRange, from segment: NSRange) -> [NSRange] {

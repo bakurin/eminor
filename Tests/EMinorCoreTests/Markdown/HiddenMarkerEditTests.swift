@@ -10,7 +10,7 @@ struct HiddenMarkerEditTests {
         let selection: NSRange
     }
 
-    private func apply(_ result: HiddenMarkerEdit.Result, to body: String) -> Outcome {
+    private func apply(_ result: EditResult, to body: String) -> Outcome {
         let text = NSMutableString(string: body)
         for edit in result.edits.reversed() {
             text.replaceCharacters(in: edit.range, with: edit.replacement)

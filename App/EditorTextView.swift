@@ -349,7 +349,7 @@ final class EditorTextView: NSTextView {
     // MARK: Rules over an edit
 
     // The rules for hidden markers and for an item's marker replace the ordinary edit with their own, as one undo step
-    private func ruleResult(replacing range: NSRange, with replacement: String) -> HiddenMarkerEdit.Result? {
+    private func ruleResult(replacing range: NSRange, with replacement: String) -> EditResult? {
         guard !isApplyingRule, let visual else {
             return nil
         }
@@ -376,7 +376,7 @@ final class EditorTextView: NSTextView {
         )
     }
 
-    private func itemMarkerBackspace(deleting range: NSRange) -> HiddenMarkerEdit.Result? {
+    private func itemMarkerBackspace(deleting range: NSRange) -> EditResult? {
         let caret = selectedRange()
         guard caret.length == 0, caret.location == NSMaxRange(range), mayBeItemText(at: caret.location) else {
             return nil
@@ -399,7 +399,7 @@ final class EditorTextView: NSTextView {
         return "-*+0123456789".unicodeScalars.contains(first)
     }
 
-    private func perform(_ result: HiddenMarkerEdit.Result) {
+    private func perform(_ result: EditResult) {
         guard let storage = textContentStorage?.textStorage else {
             return
         }
