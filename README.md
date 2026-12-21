@@ -12,6 +12,8 @@ E Minor lives in the menu bar. `⌃⌥N` shows a panel over whatever you are wor
 - The panel's title bar shows the title of the open note
 - Two modes for the open note: Visual, which hides the markdown markers, and Markdown, which styles the source in place (markers dimmed). `⇧⌘E` switches; `openNotesIn` chooses the mode notes open in
 - Formatting shortcuts (`⌘B`, `⌘I`, `⌘E`, headings, lists, quote, code block) and list keys: `Return` continues a list, quote or table, `Tab` and `⇧Tab` change the level, numbers are renumbered; the Format submenu in the action menu lists them
+- Slash menu: type `/` at the start of a line or after a space to insert a heading, list, task, quote, code block, table, rule or link by name; works in both modes
+- Optional format bar below the editor (buttons for bold, italic, headings, lists and more, shown pressed or disabled from the cursor's position); Show Format Bar in the Format submenu or Settings, or `eminor config set formatBar true`
 - Syntax highlighting in fenced code blocks, clickable task checkboxes and `⌘`-click links
 - Copy as Markdown (`⇧⌘C`) and Note Info (`⇧⌘I`)
 - Back and Forward through the notes you opened in the session (`⌘[` and `⌘]`)

@@ -11,7 +11,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/cli.md](spec/cli.md) | `eminor` command reference, refs, output, exit codes, config | Draft v2 |
 | [spec/control-protocol.md](spec/control-protocol.md) | Unix socket protocol between the CLI (or any client) and the app | Draft v1 |
 | [spec/app.md](spec/app.md) | Mac app behaviour: panel, hotkey, menu bar, switcher, editor, Visual and Markdown modes, saving | Draft v1; skeleton, editor styling, Visual and Markdown modes, switcher, Settings, CLI installation and notes not downloaded implemented (iCloud verification pending) |
-| [spec/visual-editor.md](spec/visual-editor.md) | Editable Visual mode that replaced Preview, formatting commands, slash menu, format bar | Phases 2 and 3 (Visual mode, formatting commands, list keys, Format submenu) implemented; slash menu and format bar (phase 4) not implemented |
+| [spec/visual-editor.md](spec/visual-editor.md) | Editable Visual mode that replaced Preview, formatting commands, slash menu, format bar | Phases 2 to 4 (Visual mode, formatting commands, list keys, Format submenu, slash menu, format bar) implemented |
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |
 | [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1; folder watching implemented; iCloud conflict versions implemented (two-device verification pending); notes not downloaded implemented (iCloud verification pending) |
 | [app-checklist.md](app-checklist.md) | Manual checklist that verifies the app's UI | Draft |
