@@ -36,7 +36,7 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
   "alwaysOnTop": true,
   "inactiveOpacity": 100,
   "hideScrollBars": true,
-  "openNotesIn": "preview"
+  "openNotesIn": "visual"
 }
 ```
 
@@ -73,14 +73,14 @@ Recorded rather than worked around:
 | `alwaysOnTop` | boolean | `true` | Panel → Keep the panel above other windows | immediately |
 | `inactiveOpacity` | integer percent 20–100 | `100` | Panel → Opacity when inactive (slider, 5% steps) | immediately |
 | `hideScrollBars` | boolean | `true` | Panel → Hide scroll bars | immediately |
-| `openNotesIn` | `"preview"` \| `"edit"` | `"preview"` | General → Open notes in (pop-up) | when the next note is opened; the shown note keeps its mode |
+| `openNotesIn` | `"visual"` \| `"markdown"` | `"visual"` | General → Open notes in (pop-up) | when the next note is opened; the shown note keeps its mode |
 
 ### Values
 
 - `notesDir`: `~`, a path starting with `~/`, or an absolute path. It is stored as written; `~` is expanded to the home directory when the file is read. `~user/…`, relative paths and `""` are invalid: the app has no meaningful working directory
 - `hotkey`: `""` or a valid shortcut (see [Shortcut format](#shortcut-format)). `config set hotkey` stores the canonical form
 - `appearance`: exactly the listed spellings, case-sensitive (`"Dark"` is invalid)
-- `openNotesIn`: exactly the listed spellings, case-sensitive. It chooses the mode an existing note with text opens in; new notes and notes with an empty body always open in Edit (see [app.md](app.md#preview), D56)
+- `openNotesIn`: exactly the listed spellings, case-sensitive, and the older names `"preview"` (means `"visual"`) and `"edit"` (means `"markdown"`), which are valid and never warn. The file is not rewritten because of an old name, and writing another key leaves it byte for byte. `config set openNotesIn` accepts all four spellings and always stores the new name, as the Settings window does. It chooses the mode an existing note with text opens in; new notes and notes with an empty body always open in Edit (see [app.md](app.md#preview), D56)
 - `editorFont`: `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid. A family name matches installed families exactly and case-sensitively: `"menlo"` is not installed under that name even though Menlo is, so the app falls back for it. Neither the app nor the CLI rejects a family that is not installed; the app falls back as described in [app.md](app.md#editor) (D51)
 - `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
 - `hotkey`: macOS 15 and later refuse shortcuts whose only modifiers are Option or Option+Shift; the app shows a warning item for such a shortcut instead of registering it
@@ -121,7 +121,7 @@ Recorded rather than worked around:
 │                                                      │
 │   [✓] Launch at login                                │
 │                                                      │
-│   Open notes in:  [ Preview ▾ ]                      │
+│   Open notes in:  [ Visual ▾ ]                       │
 │                                                      │
 │   ──────────────────────────────────────────────     │
 │   [Open config file]                                 │
@@ -137,7 +137,7 @@ Recorded rather than worked around:
                                       20% ───●─── 100%  80%
 ```
 
-- The "Open notes in" pop-up offers "Preview" and "Edit"
+- The "Open notes in" pop-up offers "Visual" and "Markdown"
 - The Font pop-up lists "System Monospaced" and "System Proportional", then the installed fixed-pitch font families sorted by name, ignoring case. Proportional families other than the system font are not offered (D51). The list is read again each time the window opens, so a newly installed font appears without restarting the app
 - A family in `editorFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
 - An installed family that is not fixed-pitch (set through the CLI, `"Helvetica"`) is listed under its own name and selected when it is the configured value; it is not offered otherwise
@@ -204,7 +204,7 @@ eminor config unset <key>          back to the default
 | `config set`, `config unset` | nothing | `{"key", "value", "source"}` |
 
 - `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `editorFont`, `alwaysOnTop`, `inactiveOpacity`, `hideScrollBars`, `openNotesIn`
-- `get` and `list` show the effective value in the form `config set` accepts: `notesDir` as an absolute path with `~` expanded and no trailing `/`, `hotkey` in canonical form, the other settings as stored. An unset `notesDir` and a disabled `hotkey` show as an empty value (an empty line for `get`)
+- `get` and `list` show the effective value in the form `config set` accepts (`openNotesIn` always as `visual` or `markdown`, whichever spelling the file holds): `notesDir` as an absolute path with `~` expanded and no trailing `/`, `hotkey` in canonical form, the other settings as stored. An unset `notesDir` and a disabled `hotkey` show as an empty value (an empty line for `get`)
 - JSON values keep their JSON types: `fontSize` and `inactiveOpacity` are numbers, `hideOnDeactivate`, `alwaysOnTop` and `hideScrollBars` booleans, `notesDir` a string or `null`, `hotkey` a string (`""` when disabled)
 - Sources: `default`, `file`, `env` (`EMINOR_DIR`), `flag` (`--dir`). Only `notesDir` can come from `env` or `flag`. The `config` commands accept `--dir`, so `eminor config get notesDir --dir ~/Work` reports `flag`. Only `list` and `get notesDir` look at `--dir` and `EMINOR_DIR`, so only they reject an invalid one. A key whose value in the file is invalid shows its default, with source `default`
 - `set` and `unset` report the value the file holds after the change, with source `file`, or the default with source `default` after an unset; `notesDir` is reported as written (`~/Notes`). `--dir` and `EMINOR_DIR` do not affect what they report

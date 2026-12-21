@@ -7,7 +7,7 @@ public enum ControlCommand: Equatable, Sendable {
     case panelHide
     case panelToggle
     /// Shows the panel with the note that `ref` resolves to; the app resolves the ref.
-    /// `mode` forces Edit or Preview; without it the app's opening rules decide.
+    /// `mode` forces Markdown or Visual; without it the app's opening rules decide.
     case noteOpen(ref: String, mode: NoteOpenMode? = nil)
 
     /// The request line a client sends: one JSON object with sorted keys, followed by `\n`.
@@ -16,7 +16,7 @@ public enum ControlCommand: Equatable, Sendable {
         if case .noteOpen(let ref, let mode) = self {
             args["ref"] = .string(ref)
             if let mode {
-                args["mode"] = .string(mode.rawValue)
+                args["mode"] = .string(mode.wireName)
             }
         }
         let request = JSONValue.object([
@@ -45,7 +45,7 @@ public enum ControlCommand: Equatable, Sendable {
     ///   integer `v` of at least 1 or a string `cmd`; `unsupported_version` when `v` is above
     ///   ``ControlProtocol/version``; `unknown_command` for an unknown `cmd`; `invalid_argument` when `args` is
     ///   not an object, a required argument is missing, empty or of the wrong type, or the optional
-    ///   `mode` of `note.open` is not `"edit"` or `"preview"`.
+    ///   `mode` of `note.open` is not `"visual"`, `"markdown"`, `"preview"` or `"edit"`.
     public static func parse(_ request: Data) throws(ControlError) -> ControlCommand {
         guard String(validating: request, as: UTF8.self) != nil,
             let value = try? JSONDecoder().decode(JSONValue.self, from: request),
@@ -83,8 +83,11 @@ public enum ControlCommand: Equatable, Sendable {
         }
         var mode: NoteOpenMode?
         if let modeValue = args["mode"] {
-            guard case .string(let spelling) = modeValue, let parsed = NoteOpenMode(rawValue: spelling) else {
-                throw ControlError(code: .invalidArgument, message: "mode must be \"edit\" or \"preview\"")
+            guard case .string(let spelling) = modeValue, let parsed = NoteOpenMode(spelling: spelling) else {
+                throw ControlError(
+                    code: .invalidArgument,
+                    message: "mode must be \"visual\", \"markdown\", \"preview\" or \"edit\""
+                )
             }
             mode = parsed
         }

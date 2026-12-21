@@ -71,10 +71,10 @@ NOTE
 ## Show a note to the user
 
 ```sh
-eminor note open <id> --preview
+eminor note open <id> --visual
 ```
 
-This shows the note in the E Minor panel and starts the app when it is not running. Leave out `--preview` to open it for editing.
+This shows the note in the E Minor panel and starts the app when it is not running. Use `--markdown` to show the raw markdown instead; without a flag the app opens the note in the mode the user chose in its settings.
 
 ## Problems
 

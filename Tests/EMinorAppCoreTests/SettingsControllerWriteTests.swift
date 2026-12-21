@@ -75,7 +75,7 @@
                 case .inactiveOpacity:
                     try await controller.setInactiveOpacity(60)
                 case .openNotesIn:
-                    try await controller.setOpenNotesIn(.edit)
+                    try await controller.setOpenNotesIn(.markdown)
                 }
             }
 
@@ -101,7 +101,7 @@
                 case .alwaysOnTop: "false"
                 case .hidesScrollBars: "false"
                 case .inactiveOpacity: "60"
-                case .openNotesIn: "\"edit\""
+                case .openNotesIn: "\"markdown\""
                 }
             }
 
@@ -114,7 +114,7 @@
                     isAlwaysOnTop: self != .alwaysOnTop,
                     hidesScrollBars: self != .hidesScrollBars,
                     inactiveOpacity: self == .inactiveOpacity ? 60 : 100,
-                    openNotesIn: self == .openNotesIn ? .edit : .preview
+                    openNotesIn: self == .openNotesIn ? .markdown : .visual
                 )
             }
         }
@@ -141,7 +141,7 @@
                                 isAlwaysOnTop: true,
                                 hidesScrollBars: true,
                                 inactiveOpacity: 100,
-                                openNotesIn: .preview
+                                openNotesIn: .visual
                             )
                         )
                     ]
@@ -189,6 +189,18 @@
 
                 await fixture.controller.reload()
                 #expect(fixture.applier.calls == [.panel(setter.expectedPanel)])
+            }
+        }
+
+        @Test func anOldOpenNotesInNameSurvivesAWriteOfAnotherKey() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1, \"openNotesIn\": \"preview\"}")
+                try await fixture.controller.setFontSize(20)
+                let text = String(decoding: try fixture.contents(), as: UTF8.self)
+                #expect(text.contains("\"openNotesIn\" : \"preview\""))
+                #expect(fixture.controller.settings.openNotesIn == .visual)
+                #expect(fixture.controller.settings.warnings.isEmpty)
             }
         }
 

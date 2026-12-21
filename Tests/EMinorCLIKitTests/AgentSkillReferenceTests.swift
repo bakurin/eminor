@@ -120,7 +120,7 @@ struct AgentSkillReferenceTests {
         }
         #expect(tree.options["note list"]?.isSuperset(of: ["--folder", "--tag", "--limit", "--dir", "--json"]) == true)
         #expect(tree.options["doctor"]?.contains("--fix") == true)
-        #expect(tree.options["note open"]?.isSuperset(of: ["--edit", "--preview", "--socket"]) == true)
+        #expect(tree.options["note open"]?.isSuperset(of: ["--visual", "--markdown", "--socket"]) == true)
     }
 
     @Test func everyCommandHasASectionWithItsOptions() async throws {

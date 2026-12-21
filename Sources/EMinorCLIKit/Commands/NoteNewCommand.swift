@@ -83,7 +83,7 @@ struct NoteNewCommand: NotesCommand {
         context: CLIContext
     ) async throws(CLIError) {
         do {
-            let command = ControlCommand.noteOpen(ref: id.description, mode: .edit)
+            let command = ControlCommand.noteOpen(ref: id.description, mode: .markdown)
             _ = try await AppConnection.send(command, socket: socket, context: context)
         } catch {
             var failure = CLIError(

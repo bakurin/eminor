@@ -30,8 +30,10 @@ struct ControlCommandTests {
     }
 
     @Test(arguments: [
-        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"edit"}}"#, NoteOpenMode?.some(.edit)),
-        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"preview"}}"#, .some(.preview)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"markdown"}}"#, NoteOpenMode?.some(.markdown)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"visual"}}"#, .some(.visual)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"edit"}}"#, .some(.markdown)),
+        (#"{"v":1,"cmd":"note.open","args":{"ref":"a","mode":"preview"}}"#, .some(.visual)),
         (#"{"v":1,"cmd":"note.open","args":{"ref":"a"}}"#, nil),
     ])
     func parsesNoteOpenMode(request: String, mode: NoteOpenMode?) throws {
@@ -47,15 +49,22 @@ struct ControlCommandTests {
     func rejectsInvalidNoteOpenMode(request: String) {
         let error = #expect(throws: ControlError.self) { try ControlCommand.parse(Data(request.utf8)) }
         #expect(error?.code == .invalidArgument)
+        #expect(error?.message == #"mode must be "visual", "markdown", "preview" or "edit""#)
     }
 
     @Test func requestLineCarriesModeOnlyWhenSet() throws {
-        let with = ControlCommand.noteOpen(ref: "a", mode: .preview).requestLine
+        let with = ControlCommand.noteOpen(ref: "a", mode: .visual).requestLine
         expectSameBytes(
             try #require(String(validating: with, as: UTF8.self)),
             #"{"args":{"mode":"preview","ref":"a"},"cmd":"note.open","v":1}"# + "\n"
         )
-        #expect(try ControlCommand.parse(with) == .noteOpen(ref: "a", mode: .preview))
+        #expect(try ControlCommand.parse(with) == .noteOpen(ref: "a", mode: .visual))
+        let markdown = ControlCommand.noteOpen(ref: "a", mode: .markdown).requestLine
+        expectSameBytes(
+            try #require(String(validating: markdown, as: UTF8.self)),
+            #"{"args":{"mode":"edit","ref":"a"},"cmd":"note.open","v":1}"# + "\n"
+        )
+        #expect(try ControlCommand.parse(markdown) == .noteOpen(ref: "a", mode: .markdown))
         let without = try #require(String(validating: ControlCommand.noteOpen(ref: "a").requestLine, as: UTF8.self))
         #expect(!without.contains("mode"))
     }

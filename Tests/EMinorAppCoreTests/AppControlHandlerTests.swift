@@ -33,12 +33,12 @@
             }
         }
 
-        @Test(arguments: [NoteOpenMode.edit, .preview])
+        @Test(arguments: [NoteOpenMode.markdown, .visual])
         func noteOpenPassesTheModeToTheSession(_ mode: NoteOpenMode) async throws {
             try await withTemporaryRoot { root in
                 try writeNoteFile("acme.md", Self.acme, in: root, modified: Self.past)
                 let fixture = await SessionFixture(root: root)
-                fixture.session.openNotesIn = mode == .edit ? .preview : .edit
+                fixture.session.openNotesIn = mode == .markdown ? .visual : .markdown
                 let (handler, _) = makeHandler(fixture)
 
                 _ = try await handler.handle(.noteOpen(ref: "acme", mode: mode))

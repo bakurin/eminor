@@ -125,8 +125,10 @@ public struct ConfigFile: Equatable, Sendable {
     /// The JSON value text stands for, before the key's rules are applied, or `nil` when it stands for none.
     private static func value(for key: SettingKey, from text: String) -> JSONValue? {
         switch key {
-        case .notesDirectory, .appearance, .editorFont, .openNotesIn:
+        case .notesDirectory, .appearance, .editorFont:
             return .string(text)
+        case .openNotesIn:
+            return NoteOpenMode(spelling: text).map { .string($0.rawValue) }
         case .hotkey:
             if text.isEmpty {
                 return .string(text)

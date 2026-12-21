@@ -343,7 +343,7 @@ Note info:
 - [ ] each control writes `config.json` at once and applies
 - [ ] the font size field accepts typing "20" and saves on Return; an out-of-range value reverts
 - [ ] `eminor config set` while the window is open updates it
-- [ ] General has an "Open notes in" pop-up (Preview, Edit) that writes `openNotesIn`; VoiceOver reads its label
+- [ ] General has an "Open notes in" pop-up (Visual, Markdown) that writes `openNotesIn`; VoiceOver reads its label
 - [ ] invalid JSON shows the banner with "Open config file" and disables the controls
 - [ ] a newer `version` shows the read-only banner and "Choose…" is disabled
 - [ ] "Open config file" with no file creates `{"version": 1}` and opens it
@@ -436,7 +436,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] a click on a checkbox of a preview that is older than the text beeps and changes nothing
 - [ ] banners and the folder notice show above the preview as above the editor; focus returns to the preview after the switcher or note info closes
 - [ ] changing font, size or theme in Settings redraws the preview in place; hiding scroll bars applies to the preview
-- [ ] Settings → General "Open notes in" pop-up shows Preview and Edit, writes `openNotesIn` and follows `eminor config set openNotesIn`; VoiceOver reads its label
+- [ ] Settings → General "Open notes in" pop-up shows Visual and Markdown, writes `openNotesIn` and follows `eminor config set openNotesIn`; VoiceOver reads its label
 
 ## Note history
 

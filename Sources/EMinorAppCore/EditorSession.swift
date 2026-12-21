@@ -96,9 +96,9 @@
         /// Whether going back or forward has a note to go to.
         public private(set) var historyAvailability = HistoryAvailability(canGoBack: false, canGoForward: false)
         /// The mode the shown note is in. Edit while no note is shown.
-        public private(set) var mode = NoteOpenMode.edit
+        public private(set) var mode = NoteOpenMode.markdown
         /// The mode an existing note with text opens in; a change leaves the shown note's mode alone.
-        @ObservationIgnored public var openNotesIn = NoteOpenMode.preview
+        @ObservationIgnored public var openNotesIn = NoteOpenMode.visual
         /// Whether index changes of the current folder arrive through a watcher. While `false`, the index only
         /// changes when something rescans it.
         public private(set) var isWatching = false
@@ -259,7 +259,7 @@
             guard note != nil else {
                 return
             }
-            setMode(mode == .edit ? .preview : .edit)
+            setMode(mode == .markdown ? .visual : .markdown)
         }
 
         /// Shows the note before the current one in the history, in the mode and at the position it was left.
@@ -1191,7 +1191,7 @@
             }
             switch content {
             case .tooLarge(let path), .unreadable(let path), .downloading(let path):
-                return NoteHistory.Entry(key: .path(path), mode: .edit, position: nil)
+                return NoteHistory.Entry(key: .path(path), mode: .markdown, position: nil)
             case .loading, .noFolder, .note:
                 return nil
             }
@@ -1663,7 +1663,7 @@
                 note = nil
                 text = ""
                 content = placeholder
-                resolvedMode = .edit
+                resolvedMode = .markdown
             }
             mode = resolvedMode
             cancelDownloadTick()

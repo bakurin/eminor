@@ -186,9 +186,9 @@ Same as the global hotkey. JSON: `{"visible": bool}`.
 
 ### eminor note open
 
-`eminor note open <ref> [--edit | --preview]`
+`eminor note open <ref> [--visual | --markdown]`
 
-- Shows the panel with the note, in the mode the flag names. `--edit` and `--preview` together are a usage error
+- Shows the panel with the note, in the mode the flag names, or in the mode of the app's `openNotesIn` setting without one. `--visual` and `--markdown` together are a usage error
 - JSON: `{"id": string or null, "path": string}`
 
 ## Output shapes

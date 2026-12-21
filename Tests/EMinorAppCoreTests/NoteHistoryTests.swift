@@ -5,7 +5,7 @@
     @testable import EMinorAppCore
 
     struct NoteHistoryTests {
-        private func entry(_ name: String, mode: NoteOpenMode = .edit) throws -> NoteHistory.Entry {
+        private func entry(_ name: String, mode: NoteOpenMode = .markdown) throws -> NoteHistory.Entry {
             NoteHistory.Entry(
                 key: .path(try NotePath("\(name).md")),
                 mode: mode,
@@ -58,7 +58,7 @@
         func entryForTheNoteOnTopIsNotPushedTwice(direction: NoteHistory.Direction) throws {
             var history = NoteHistory()
             history.record(try entry("a"), onto: direction)
-            history.record(try entry("a", mode: .preview), onto: direction)
+            history.record(try entry("a", mode: .visual), onto: direction)
             history.record(try entry("b"), onto: direction)
             history.record(try entry("a"), onto: direction)
             var taken: [NoteHistory.Entry] = []
@@ -72,9 +72,9 @@
         func entryForTheNoteOnTopReplacesIt(direction: NoteHistory.Direction) throws {
             var history = NoteHistory()
             history.record(try entry("a"), onto: direction)
-            history.record(try entry("a", mode: .preview), onto: direction)
+            history.record(try entry("a", mode: .visual), onto: direction)
 
-            #expect(history.take(direction) == (try entry("a", mode: .preview)))
+            #expect(history.take(direction) == (try entry("a", mode: .visual)))
             #expect(history.take(direction) == nil)
         }
 

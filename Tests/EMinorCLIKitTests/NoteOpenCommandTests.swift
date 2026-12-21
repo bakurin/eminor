@@ -84,8 +84,10 @@
         }
 
         @Test(arguments: [
-            (["--edit"], NoteOpenMode?.some(.edit)),
-            (["--preview"], .some(.preview)),
+            (["--markdown"], NoteOpenMode?.some(.markdown)),
+            (["--visual"], .some(.visual)),
+            (["--edit"], .some(.markdown)),
+            (["--preview"], .some(.visual)),
             ([], nil),
         ])
         func sendsTheModeTheFlagNames(flags: [String], mode: NoteOpenMode?) async throws {
@@ -98,16 +100,19 @@
             }
         }
 
-        @Test func editWithPreviewIsAUsageErrorInTextAndJSON() async throws {
+        @Test(arguments: [
+            ["--visual", "--markdown"], ["--preview", "--edit"], ["--visual", "--edit"], ["--markdown", "--preview"],
+        ])
+        func twoModeFlagsAreAUsageErrorInTextAndJSON(flags: [String]) async throws {
             try await withServer(respond: { _ in .failure(ControlError(code: .internal, message: "unexpected")) }) {
                 harness,
                 fixture in
-                let text = await harness.run("note", "open", "a1b2", "--edit", "--preview")
-                let json = await harness.run("note", "open", "a1b2", "--edit", "--preview", "--json")
+                let text = await harness.run(arguments: ["note", "open", "a1b2"] + flags)
+                let json = await harness.run(arguments: ["note", "open", "a1b2"] + flags + ["--json"])
 
                 #expect(text.exitCode == 1)
                 #expect(text.standardOutput == "")
-                #expect(text.standardError.contains("--edit and --preview"))
+                #expect(text.standardError.contains("--visual and --markdown"))
                 #expect(json.exitCode == 1)
                 let jsonCode = try json.errorCode()
                 #expect(jsonCode == "invalid_argument")
@@ -119,8 +124,10 @@
             try await withShortTemporaryDirectory { root in
                 let result = await CLITestHarness(root: root).run("note", "open", "--help")
 
-                #expect(result.standardOutput.contains("--edit"))
-                #expect(result.standardOutput.contains("--preview"))
+                #expect(result.standardOutput.contains("--visual"))
+                #expect(result.standardOutput.contains("--markdown"))
+                #expect(!result.standardOutput.contains("--edit"))
+                #expect(!result.standardOutput.contains("--preview"))
             }
         }
 

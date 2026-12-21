@@ -41,7 +41,7 @@ enum Settings {
         case .hideScrollBars:
             "hideScrollBars must be true or false"
         case .openNotesIn:
-            "openNotesIn must be preview or edit"
+            "openNotesIn must be visual or markdown"
         }
     }
 

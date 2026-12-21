@@ -309,7 +309,7 @@ final class PanelController: PanelControlling {
             canShowInFinder: overlays.revealablePath != nil,
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
-            isPreviewing: session.mode == .preview,
+            isPreviewing: session.mode == .visual,
             history: session.historyAvailability
         )
     }

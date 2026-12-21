@@ -8,7 +8,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [architecture.md](architecture.md) | Modules, responsibilities, data flow, concurrency, platform support | Draft |
 | [decisions.md](decisions.md) | Decision log with rationale and rejected alternatives | Draft |
 | [spec/file-format.md](spec/file-format.md) | On-disk format v1: folders, filenames, frontmatter, identity | Draft v1 |
-| [spec/cli.md](spec/cli.md) | `eminor` command reference, refs, output, exit codes, config | Draft v1 |
+| [spec/cli.md](spec/cli.md) | `eminor` command reference, refs, output, exit codes, config | Draft v2 |
 | [spec/control-protocol.md](spec/control-protocol.md) | Unix socket protocol between the CLI (or any client) and the app | Draft v1 |
 | [spec/app.md](spec/app.md) | Mac app behaviour: panel, hotkey, menu bar, switcher, editor, preview, saving | Draft v1; skeleton, editor styling, Preview, switcher, Settings, CLI installation and notes not downloaded implemented (iCloud verification pending) |
 | [spec/settings.md](spec/settings.md) | Settings: config file, Settings window, live reload, CLI `config` commands | Draft v1 |

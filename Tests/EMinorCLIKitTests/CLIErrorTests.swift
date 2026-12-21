@@ -74,7 +74,7 @@ struct CLIErrorTests {
         (.alwaysOnTop, "alwaysOnTop must be true or false"),
         (.inactiveOpacity, "inactiveOpacity must be a whole number from 20 to 100"),
         (.hideScrollBars, "hideScrollBars must be true or false"),
-        (.openNotesIn, "openNotesIn must be preview or edit"),
+        (.openNotesIn, "openNotesIn must be visual or markdown"),
     ])
     func settingValueErrorStatesTheKeysRules(key: SettingKey, message: String) {
         let error = SettingValueError.invalidValue(key)

@@ -60,7 +60,7 @@ struct ConfigUnsetCommandTests {
 
             #expect(result.exitCode == 0)
             let object = try #require(try result.decodedStandardOutput() as? [String: Any])
-            #expect(object["value"] as? String == "preview")
+            #expect(object["value"] as? String == "visual")
             #expect(object["source"] as? String == "default")
             #expect(try fixture.storedValues()["openNotesIn"] == nil)
         }

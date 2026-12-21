@@ -25,7 +25,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
-                openNotesIn  preview  (default)
+                openNotesIn  visual  (default)
 
                 """
             )
@@ -54,7 +54,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  false  (file)
                 inactiveOpacity  60  (file)
                 hideScrollBars  false  (file)
-                openNotesIn  edit  (file)
+                openNotesIn  markdown  (file)
 
                 """
             )
@@ -82,7 +82,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
-                openNotesIn  preview  (default)
+                openNotesIn  visual  (default)
 
                 """
             )
@@ -111,7 +111,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
-                openNotesIn  preview  (default)
+                openNotesIn  visual  (default)
 
                 """
             )
@@ -145,7 +145,7 @@ struct ConfigListCommandTests {
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
-                openNotesIn  preview  (default)
+                openNotesIn  visual  (default)
 
                 """
             )
@@ -190,7 +190,7 @@ struct ConfigListCommandTests {
             #expect(object["alwaysOnTop"]?["value"] as? Bool == true)
             #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
             #expect(object["hideScrollBars"]?["value"] as? Bool == true)
-            #expect(object["openNotesIn"]?["value"] as? String == "preview")
+            #expect(object["openNotesIn"]?["value"] as? String == "visual")
             #expect(object.values.allSatisfy { $0.count == 2 })
         }
     }
@@ -262,7 +262,7 @@ struct ConfigListCommandTests {
                   },
                   "openNotesIn" : {
                     "source" : "default",
-                    "value" : "preview"
+                    "value" : "visual"
                   }
                 }
 

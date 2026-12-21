@@ -121,7 +121,7 @@
 
                 #expect(
                     entries(of: session).back
-                        == .init(key: .path(try NotePath("big.md")), mode: .edit, position: nil)
+                        == .init(key: .path(try NotePath("big.md")), mode: .markdown, position: nil)
                 )
             }
         }
@@ -252,7 +252,7 @@
         @Test func goingBackShowsThePreviousNoteAtItsPositionInItsMode() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
-                fixture.session.openNotesIn = .edit
+                fixture.session.openNotesIn = .markdown
                 try await fixture.session.open(try NotePath("a.md"))
                 fixture.session.toggleMode()
                 try await fixture.session.open(try NotePath("b.md"))
@@ -262,7 +262,7 @@
 
                 let reload = try #require(log.reloads.last)
                 #expect(reload.selection == .restore(Self.position))
-                #expect(reload.mode == .preview)
+                #expect(reload.mode == .visual)
                 #expect(reload.text.contains("# A"))
                 #expect(
                     fixture.session.historyAvailability == HistoryAvailability(canGoBack: false, canGoForward: true)
@@ -303,16 +303,16 @@
         @Test func anEntryRecordedInPreviewOpensInEditWhenItsBodyWasEmptiedElsewhere() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
-                fixture.session.openNotesIn = .preview
+                fixture.session.openNotesIn = .visual
                 try await fixture.session.open(try NotePath("a.md"))
-                #expect(fixture.session.mode == .preview)
+                #expect(fixture.session.mode == .visual)
                 try await fixture.session.open(try NotePath("b.md"))
                 try writeNoteFile("a.md", frontmatter(Self.firstID), in: root, modified: Date())
                 try await fixture.store.scan()
 
                 #expect(await fixture.session.goBack() == .opened)
 
-                #expect(fixture.session.mode == .edit)
+                #expect(fixture.session.mode == .markdown)
             }
         }
 
@@ -496,7 +496,7 @@
         @Test func goingForwardRestoresThePositionAndModeOfTheNoteLeft() async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root)
-                fixture.session.openNotesIn = .edit
+                fixture.session.openNotesIn = .markdown
                 try await fixture.session.open(try NotePath("a.md"))
                 try await fixture.session.open(try NotePath("b.md"))
                 fixture.session.toggleMode()
@@ -507,7 +507,7 @@
 
                 let reload = try #require(log.reloads.last)
                 #expect(reload.selection == .restore(Self.position))
-                #expect(reload.mode == .preview)
+                #expect(reload.mode == .visual)
             }
         }
 
@@ -569,7 +569,7 @@
                 try await fixture.session.open(try NotePath("b.md"))
                 #expect(
                     entries(of: fixture.session).back
-                        == .init(key: .path(try NotePath("plain.md")), mode: .edit, position: nil)
+                        == .init(key: .path(try NotePath("plain.md")), mode: .markdown, position: nil)
                 )
             }
         }

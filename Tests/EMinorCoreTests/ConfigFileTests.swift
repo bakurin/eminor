@@ -340,8 +340,10 @@ struct ConfigFileTests {
         (.alwaysOnTop, "false", .bool(false)),
         (.hideScrollBars, "true", .bool(true)),
         (.hideScrollBars, "false", .bool(false)),
-        (.openNotesIn, "preview", .string("preview")),
-        (.openNotesIn, "edit", .string("edit")),
+        (.openNotesIn, "visual", .string("visual")),
+        (.openNotesIn, "markdown", .string("markdown")),
+        (.openNotesIn, "preview", .string("visual")),
+        (.openNotesIn, "edit", .string("markdown")),
         (.inactiveOpacity, "20", .integer(20)),
         (.inactiveOpacity, "080", .integer(80)),
         (.inactiveOpacity, "100", .integer(100)),
@@ -366,7 +368,7 @@ struct ConfigFileTests {
         try file.set(.alwaysOnTop, to: "false")
         try file.set(.inactiveOpacity, to: "080")
         try file.set(.hideScrollBars, to: "false")
-        try file.set(.openNotesIn, to: "edit")
+        try file.set(.openNotesIn, to: "markdown")
         let settings = UserSettings(file: file, homeDirectory: Self.home)
         #expect(settings.notesDirectory == Self.home.appending(path: "Notes", directoryHint: .isDirectory))
         #expect(settings.hotkey?.description == "shift+cmd+space")
@@ -439,7 +441,7 @@ struct ConfigFileTests {
         (.hideScrollBars, "no"),
         (.hideScrollBars, "FALSE"),
         (.hideScrollBars, ""),
-        (.openNotesIn, "Preview"),
+        (.openNotesIn, "Visual"),
         (.openNotesIn, "true"),
         (.openNotesIn, ""),
         (.inactiveOpacity, "+80"),

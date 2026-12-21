@@ -23,8 +23,10 @@ struct ConfigSetCommandTests {
         ("editorFont", "Proportional", .string("Proportional")),
         ("alwaysOnTop", "false", .bool(false)),
         ("hideScrollBars", "false", .bool(false)),
-        ("openNotesIn", "edit", .string("edit")),
-        ("openNotesIn", "preview", .string("preview")),
+        ("openNotesIn", "markdown", .string("markdown")),
+        ("openNotesIn", "visual", .string("visual")),
+        ("openNotesIn", "edit", .string("markdown")),
+        ("openNotesIn", "preview", .string("visual")),
         ("inactiveOpacity", "20", .integer(20)),
         ("inactiveOpacity", "100", .integer(100)),
     ])
@@ -70,6 +72,21 @@ struct ConfigSetCommandTests {
         }
     }
 
+    @Test func setLeavesAnOldOpenNotesInNameAndGetPrintsTheNewOne() async throws {
+        try await withTemporaryRoot { root in
+            let fixture = try ConfigFixture(root: root)
+            try fixture.writeConfig(#"{"openNotesIn": "preview", "version": 1}"#)
+
+            let result = await fixture.run("set", "fontSize", "16")
+            let report = await fixture.run("get", "openNotesIn")
+
+            #expect(result.exitCode == 0)
+            #expect(try fixture.storedValues()["openNotesIn"] == .string("preview"))
+            expectSameBytes(report.standardOutput, "visual\n")
+            expectSameBytes(report.standardError, "")
+        }
+    }
+
     @Test func setCreatesAMissingFile() async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
@@ -100,8 +117,8 @@ struct ConfigSetCommandTests {
         ("editorFont", "", "editorFont must be monospaced, proportional or a font family name"),
         ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
         ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
-        ("openNotesIn", "Preview", "openNotesIn must be preview or edit"),
-        ("openNotesIn", "", "openNotesIn must be preview or edit"),
+        ("openNotesIn", "Preview", "openNotesIn must be visual or markdown"),
+        ("openNotesIn", "", "openNotesIn must be visual or markdown"),
         ("inactiveOpacity", "10", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "abc", "inactiveOpacity must be a whole number from 20 to 100"),
         ("inactiveOpacity", "80.5", "inactiveOpacity must be a whole number from 20 to 100"),

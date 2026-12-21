@@ -23,7 +23,7 @@
                 return current
             }
             if isNew || body.allSatisfy(\.isWhitespace) {
-                return .edit
+                return .markdown
             }
             return setting
         }

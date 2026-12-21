@@ -89,7 +89,8 @@ struct SettingReport: Equatable {
     // What the file holds for the key: a valid value as written, so `notesDir` keeps its `~`, otherwise the default
     init(stored key: SettingKey, in file: ConfigFile, homeDirectory: URL) {
         let settings = UserSettings(file: file, homeDirectory: homeDirectory)
-        if settings.source(of: key) == .file, let value = file.values[key.rawValue] {
+        // A retired spelling of openNotesIn shows as its canonical name, so only the effective value is reported
+        if key != .openNotesIn, settings.source(of: key) == .file, let value = file.values[key.rawValue] {
             self.init(key: key, value: value, source: .file)
         } else {
             self.init(effective: key, in: settings)

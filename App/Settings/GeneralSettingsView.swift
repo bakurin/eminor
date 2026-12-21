@@ -89,8 +89,8 @@ struct GeneralSettingsView: View {
                     }
                 )
             ) {
-                Text(String(localized: "Preview")).tag(NoteOpenMode.preview)
-                Text(String(localized: "Edit")).tag(NoteOpenMode.edit)
+                Text(String(localized: "Visual")).tag(NoteOpenMode.visual)
+                Text(String(localized: "Markdown")).tag(NoteOpenMode.markdown)
             }
             .disabled(controller.access != .editable)
             LabeledContent(String(localized: "Config file")) {

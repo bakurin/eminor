@@ -1,4 +1,4 @@
-# CLI — v1
+# CLI — v2
 
 Status: **Draft**. The `eminor` command-line tool.
 
@@ -238,9 +238,9 @@ JSON output:
 | `eminor panel show` | Show the panel and focus it |
 | `eminor panel hide` | Hide the panel |
 | `eminor panel toggle` | Same behaviour as the global hotkey |
-| `eminor note open <ref> [--edit \| --preview]` | Show the panel with that note, in the mode the flag names; without one the app's rules choose (see [app.md](app.md#preview)) |
+| `eminor note open <ref> [--visual \| --markdown]` | Show the panel with that note, in the mode the flag names; without one the app's rules choose (see [app.md](app.md#preview)) |
 
-`panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`. `--edit` and `--preview` together are a usage error.
+`panel *` and `note open` do not accept `--dir`; they accept `--socket` and `--json`. `--visual` and `--markdown` together are a usage error. `--preview` and `--edit` are hidden aliases of the same two modes.
 
 - The CLI connects first and launches second. When the socket is not reachable on the default path, it launches the app, sends a `ping` every 100 ms, up to 30 tries, until the app answers, and then sends the request once. Any reply to the `ping`, including an error reply, counts as an answer; a `ping` that is not reachable yet, times out or loses its connection is tried again. If the app never answers, the CLI fails with exit code 3 without sending the request
 - The launch opens the app bundle the CLI runs from when its real path (symbolic links resolved) ends in `<name>.app/Contents/Helpers/eminor`, so a linked CLI and the app it starts are the same build (D48). Any other CLI (`swift run`, `make cli`) runs `open -b app.eminor.EMinor`

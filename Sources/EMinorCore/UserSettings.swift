@@ -111,7 +111,7 @@ public struct UserSettings: Equatable, Sendable {
             default: Self.defaultHidesScrollBars,
             Self.hidesScrollBars(from: file[.hideScrollBars])
         )
-        openNotesIn = resolve(.openNotesIn, default: .preview, Self.openNotesIn(from: file[.openNotesIn]))
+        openNotesIn = resolve(.openNotesIn, default: .visual, Self.openNotesIn(from: file[.openNotesIn]))
 
         var warnings: [SettingsWarning] = []
         switch file.version {
@@ -242,7 +242,14 @@ extension UserSettings {
     }
 
     static func openNotesIn(from value: JSONValue?) -> Resolution<NoteOpenMode> {
-        enumeration(from: value)
+        switch value {
+        case nil, .null:
+            return .unset
+        case .string(let spelling):
+            return NoteOpenMode(spelling: spelling).map { .valid($0) } ?? .invalid
+        case .bool, .integer, .double, .array, .object:
+            return .invalid
+        }
     }
 
     /// A number with an integral value within ``fontSizeRange``.

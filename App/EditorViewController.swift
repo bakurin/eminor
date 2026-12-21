@@ -23,7 +23,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private var textGeneration = 0
     private var latestStyling: (styling: MarkdownStyling, generation: Int)?
     private var appliedRevision = 0
-    private var mode = NoteOpenMode.edit
+    private var mode = NoteOpenMode.markdown
     private var hidesScrollBars = UserSettings.defaultHidesScrollBars
     private var isEditorStylingStale = false
     // A note that opened in Preview has no cursor of the user's yet, so leaving Preview places it at the top block
@@ -50,7 +50,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         guard showsNote else {
             return nil
         }
-        return mode == .preview ? previewController?.textView : textView
+        return mode == .visual ? previewController?.textView : textView
     }
 
     private var hasFocus: Bool {
@@ -164,7 +164,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         guard let storage = textView.textContentStorage?.textStorage, storage.length > 0 else {
             return
         }
-        guard mode == .edit else {
+        guard mode == .markdown else {
             isEditorStylingStale = true
             return
         }
@@ -184,7 +184,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         session.edit(text, revision: appliedRevision)
         // In Preview the text changes only through a checkbox toggle, undo or redo; edits in Edit queue no preview
         // render
-        if mode == .preview {
+        if mode == .visual {
             isEditorStylingStale = true
             previewPipeline.request(text, generation: textGeneration)
         } else {
@@ -282,7 +282,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         textView.undoManager?.removeAllActions()
         appliedRevision = reload.revision
         mode = reload.mode
-        if reload.mode == .preview {
+        if reload.mode == .visual {
             if !reload.selection.hasUserCursor {
                 placesCursorAtTopBlock = true
             }
@@ -298,7 +298,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             applyStyling(pipeline.styleNow(text), generation: textGeneration)
         }
         updateVisibility()
-        if case .restore(let position) = reload.selection, reload.mode == .edit, case .note = session.content {
+        if case .restore(let position) = reload.selection, reload.mode == .markdown, case .note = session.content {
             restoreScrollPosition(position, textLength: length)
         }
         if hadFocus {
@@ -334,7 +334,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     private func applyRendered(_ document: PreviewDocument, generation: Int) {
-        guard mode == .preview, generation == textGeneration, let previewController else {
+        guard mode == .visual, generation == textGeneration, let previewController else {
             return
         }
         previewController.show(document, generation: generation)
@@ -342,7 +342,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     private func currentTopSourceOffset() -> Int {
-        if mode == .preview {
+        if mode == .visual {
             return previewController?.textView.topSourceOffset ?? 0
         }
         return textView.topCharacterOffset() ?? 0
@@ -355,7 +355,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         let hadFocus = hasFocus
         let top = currentTopSourceOffset()
         mode = newMode
-        if newMode == .preview {
+        if newMode == .visual {
             let preview = ensurePreview()
             if preview.textView.documentGeneration != textGeneration || preview.textView.document == nil {
                 preview.show(
@@ -433,7 +433,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     private func updateVisibility() {
-        let isPreview = mode == .preview
+        let isPreview = mode == .visual
         scrollView.isHidden = !showsNote || isPreview
         previewController?.view.isHidden = !showsNote || !isPreview
     }

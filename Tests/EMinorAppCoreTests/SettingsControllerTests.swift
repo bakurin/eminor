@@ -58,7 +58,7 @@
             isAlwaysOnTop: Bool = true,
             hidesScrollBars: Bool = true,
             inactiveOpacity: Int = 100,
-            openNotesIn: NoteOpenMode = .preview
+            openNotesIn: NoteOpenMode = .visual
         ) -> FakeSettingsApplier.Call {
             .panel(
                 PanelSettings(
@@ -93,7 +93,7 @@
                             editorFont: .proportional,
                             fontSize: 20,
                             hidesOnDeactivate: true,
-                            openNotesIn: .edit
+                            openNotesIn: .markdown
                         ),
                         .hotkey(Shortcut(parsing: "cmd+opt+k")),
                         .folder(home.appending(path: "Notes", directoryHint: .isDirectory)),
@@ -300,7 +300,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -315,7 +315,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -330,7 +330,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -345,7 +345,7 @@
                         isAlwaysOnTop: false,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -360,7 +360,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: false,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -375,7 +375,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 60,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),
@@ -390,7 +390,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .edit
+                        openNotesIn: .markdown
                     )
                 )
             ),
@@ -405,7 +405,7 @@
                         isAlwaysOnTop: true,
                         hidesScrollBars: true,
                         inactiveOpacity: 100,
-                        openNotesIn: .preview
+                        openNotesIn: .visual
                     )
                 )
             ),

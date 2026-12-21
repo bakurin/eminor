@@ -51,7 +51,7 @@ struct UserSettingsTests {
         #expect(settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 100)
         #expect(settings.hidesScrollBars)
-        #expect(settings.openNotesIn == .preview)
+        #expect(settings.openNotesIn == .visual)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -160,9 +160,11 @@ struct UserSettingsTests {
     }
 
     @Test(arguments: [
-        ("{\"openNotesIn\": \"edit\"}", NoteOpenMode.edit),
-        ("{\"openNotesIn\": \"preview\"}", .preview),
-        ("{}", .preview),
+        ("{\"openNotesIn\": \"markdown\"}", NoteOpenMode.markdown),
+        ("{\"openNotesIn\": \"visual\"}", .visual),
+        ("{\"openNotesIn\": \"edit\"}", .markdown),
+        ("{\"openNotesIn\": \"preview\"}", .visual),
+        ("{}", .visual),
     ])
     func openNotesInIsReadFromFile(text: String, expected: NoteOpenMode) throws {
         let settings = try settings(text)
@@ -171,13 +173,13 @@ struct UserSettingsTests {
     }
 
     @Test(arguments: [
-        "{\"openNotesIn\": \"Preview\"}",
+        "{\"openNotesIn\": \"Visual\"}",
         "{\"openNotesIn\": true}",
         "{\"openNotesIn\": \"\"}",
     ])
-    func invalidOpenNotesInFallsBackToPreviewWithAWarning(text: String) throws {
+    func invalidOpenNotesInFallsBackToVisualWithAWarning(text: String) throws {
         let settings = try settings(text)
-        #expect(settings.openNotesIn == .preview)
+        #expect(settings.openNotesIn == .visual)
         #expect(settings.source(of: .openNotesIn) == .default)
         #expect(settings.warnings == [.invalidValue(.openNotesIn)])
     }

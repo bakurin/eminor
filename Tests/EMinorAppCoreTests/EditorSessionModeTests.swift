@@ -11,7 +11,7 @@
         private static let past = Date(timeIntervalSince1970: 1_000)
         private static let linkText = "# A\n[b](b.md)\n"
 
-        private func fixture(in root: URL, openNotesIn: NoteOpenMode = .preview) async throws -> SessionFixture {
+        private func fixture(in root: URL, openNotesIn: NoteOpenMode = .visual) async throws -> SessionFixture {
             try writeNoteFile("a.md", "# A\nbody\n", in: root, modified: Self.past)
             try writeNoteFile("b.md", "# B\nbody\n", in: root, modified: Self.past)
             try writeNoteFile("empty.md", "", in: root, modified: Self.past)
@@ -34,7 +34,7 @@
             var changes: [NoteOpenMode] = []
         }
 
-        @Test(arguments: [NoteOpenMode.preview, .edit])
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
         func anExistingNoteWithTextOpensInTheSetting(_ setting: NoteOpenMode) async throws {
             try await withTemporaryRoot { root in
                 let fixture = try await fixture(in: root, openNotesIn: setting)
@@ -55,7 +55,7 @@
 
                 try await fixture.session.open(try NotePath(name))
 
-                #expect(log.reloads == [.edit])
+                #expect(log.reloads == [.markdown])
             }
         }
 
@@ -69,7 +69,7 @@
                 _ = try await fixture.session.open(ref: "a")
                 #expect(await fixture.session.openLink("b.md") == .opened)
 
-                #expect(log.reloads == [.preview, .preview])
+                #expect(log.reloads == [.visual, .visual])
             }
         }
 
@@ -78,10 +78,10 @@
                 let fixture = try await fixture(in: root)
                 let log = modes(of: fixture.session)
 
-                _ = try await fixture.session.open(ref: "a", mode: .edit)
-                _ = try await fixture.session.open(ref: "empty", mode: .preview)
+                _ = try await fixture.session.open(ref: "a", mode: .markdown)
+                _ = try await fixture.session.open(ref: "empty", mode: .visual)
 
-                #expect(log.reloads == [.edit, .preview])
+                #expect(log.reloads == [.markdown, .visual])
             }
         }
 
@@ -95,7 +95,7 @@
                 try await fixture.session.open(try NotePath("a.md"))
                 try await fixture.session.createNote(title: "Plan", tags: [])
 
-                #expect(log.reloads == [.edit, .preview, .edit])
+                #expect(log.reloads == [.markdown, .visual, .markdown])
             }
         }
 
@@ -107,7 +107,7 @@
 
                 #expect(await fixture.session.trashCurrent())
 
-                #expect(log.reloads == [.edit])
+                #expect(log.reloads == [.markdown])
             }
         }
 
@@ -121,12 +121,12 @@
                 _ = await fixture.session.saveNow()
                 await fixture.session.panelDidShow()
 
-                #expect(fixture.session.mode == .edit)
+                #expect(fixture.session.mode == .markdown)
                 #expect(log.changes.isEmpty)
             }
         }
 
-        @Test(arguments: [NoteOpenMode.preview, .edit])
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
         func launchShowsTheRememberedNoteInTheConfiguredMode(_ setting: NoteOpenMode) async throws {
             try await withTemporaryRoot { root in
                 try writeNoteFile("a.md", "# A\nbody\n", in: root, modified: Self.past)
@@ -154,11 +154,11 @@
                     let session = EditorSession(clock: ManualClock(), uiState: uiState)
                     await session.setNotesFolder(makeStore(root: first), folderKey: "first")
                     session.toggleMode()
-                    #expect(session.mode == .edit)
+                    #expect(session.mode == .markdown)
 
                     await session.setNotesFolder(makeStore(root: second), folderKey: "second")
 
-                    #expect(session.mode == .preview)
+                    #expect(session.mode == .visual)
                 }
             }
         }
@@ -175,9 +175,9 @@
                 try writeNoteFile("a.md", "# A\nchanged\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
                 await fixture.session.panelDidShow()
 
-                #expect(fixture.session.mode == .edit)
+                #expect(fixture.session.mode == .markdown)
                 #expect(log.changes.isEmpty)
-                #expect(log.reloads == [.edit])
+                #expect(log.reloads == [.markdown])
             }
         }
 
@@ -187,11 +187,11 @@
                 try await fixture.session.open(try NotePath("a.md"))
                 let log = modes(of: fixture.session)
 
-                _ = try await fixture.session.open(ref: "a", mode: .edit)
-                _ = try await fixture.session.open(ref: "a", mode: .edit)
-                _ = try await fixture.session.open(ref: "a", mode: .preview)
+                _ = try await fixture.session.open(ref: "a", mode: .markdown)
+                _ = try await fixture.session.open(ref: "a", mode: .markdown)
+                _ = try await fixture.session.open(ref: "a", mode: .visual)
 
-                #expect(log.changes == [.edit, .preview])
+                #expect(log.changes == [.markdown, .visual])
                 #expect(log.reloads.isEmpty)
             }
         }
@@ -207,7 +207,7 @@
                 fixture.session.toggleMode()
                 fixture.session.toggleMode()
 
-                #expect(log.changes == [.edit, .preview])
+                #expect(log.changes == [.markdown, .visual])
                 #expect(log.reloads.isEmpty)
                 #expect(fixture.session.reloadRevision == revision)
                 #expect(fixture.session.content == .note(text: "# A\nunsaved\n", isDirty: true))
@@ -216,7 +216,7 @@
 
         @Test func savingUnsavedTextInPreviewKeepsTheTextAndTheMode() async throws {
             try await withTemporaryRoot { root in
-                let fixture = try await fixture(in: root, openNotesIn: .edit)
+                let fixture = try await fixture(in: root, openNotesIn: .markdown)
                 try await fixture.session.open(try NotePath("a.md"))
                 fixture.session.edit("# A\nunsaved\n", revision: fixture.session.reloadRevision)
                 fixture.session.toggleMode()
@@ -224,7 +224,7 @@
 
                 #expect(await fixture.session.saveNow())
 
-                #expect(fixture.session.mode == .preview)
+                #expect(fixture.session.mode == .visual)
                 #expect(log.reloads.isEmpty)
                 #expect(fixture.session.content == .note(text: "# A\nunsaved\n", isDirty: false))
                 #expect(try readNoteFile("a.md", in: root).contains("unsaved"))
@@ -240,14 +240,14 @@
                 try FileManager.default.removeItem(at: root.appendingPathComponent("a.md"))
                 await fixture.session.panelDidShow()
 
-                #expect(fixture.session.mode == .preview)
+                #expect(fixture.session.mode == .visual)
                 #expect(log.changes.isEmpty)
             }
         }
 
         @Test func anExternalChangeToAnEditedNoteInPreviewKeepsTheMode() async throws {
             try await withTemporaryRoot { root in
-                let fixture = try await fixture(in: root, openNotesIn: .edit)
+                let fixture = try await fixture(in: root, openNotesIn: .markdown)
                 try await fixture.session.open(try NotePath("a.md"))
                 fixture.session.edit("# A\nmine\n", revision: fixture.session.reloadRevision)
                 fixture.session.toggleMode()
@@ -256,8 +256,8 @@
                 try writeNoteFile("a.md", "# A\ntheirs\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
                 await fixture.session.panelDidShow()
 
-                #expect(fixture.session.mode == .preview)
-                #expect(log.reloads.allSatisfy { $0 == .preview })
+                #expect(fixture.session.mode == .visual)
+                #expect(log.reloads.allSatisfy { $0 == .visual })
             }
         }
 
@@ -268,9 +268,9 @@
 
                 try FileManager.default.removeItem(at: root.appendingPathComponent("a.md"))
                 try writeNoteFile("a.md", "# A\nagain\n", in: root, modified: Date(timeIntervalSince1970: 2_000))
-                _ = try await fixture.session.open(ref: "a", mode: .edit)
+                _ = try await fixture.session.open(ref: "a", mode: .markdown)
 
-                #expect(fixture.session.mode == .edit)
+                #expect(fixture.session.mode == .markdown)
             }
         }
 
@@ -279,7 +279,7 @@
             let loadingLog = modes(of: loading)
             loading.toggleMode()
             #expect(loadingLog.changes.isEmpty)
-            #expect(loading.mode == .edit)
+            #expect(loading.mode == .markdown)
 
             await loading.setNotesFolder(nil, folderKey: "none")
             loading.toggleMode()
@@ -298,7 +298,7 @@
                 session.toggleMode()
 
                 #expect(log.changes.isEmpty)
-                #expect(session.mode == .edit)
+                #expect(session.mode == .markdown)
             }
         }
 
@@ -308,12 +308,12 @@
                 try await fixture.session.open(try NotePath("a.md"))
                 let log = modes(of: fixture.session)
 
-                fixture.session.openNotesIn = .edit
+                fixture.session.openNotesIn = .markdown
 
-                #expect(fixture.session.mode == .preview)
+                #expect(fixture.session.mode == .visual)
                 #expect(log.changes.isEmpty)
                 try await fixture.session.open(try NotePath("b.md"))
-                #expect(fixture.session.mode == .edit)
+                #expect(fixture.session.mode == .markdown)
             }
         }
 
@@ -328,10 +328,10 @@
                 let log = modes(of: fixture.session)
 
                 await #expect(throws: OpenError.leave(.couldNotSave)) {
-                    _ = try await fixture.session.open(ref: "b", mode: .edit)
+                    _ = try await fixture.session.open(ref: "b", mode: .markdown)
                 }
 
-                #expect(fixture.session.mode == .preview)
+                #expect(fixture.session.mode == .visual)
                 #expect(log.reloads.isEmpty)
                 #expect(log.changes.isEmpty)
             }
