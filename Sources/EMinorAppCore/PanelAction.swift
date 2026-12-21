@@ -18,12 +18,14 @@
         case exportMarkdown
         case exportPDF
         case copyAsMarkdown
+        case toggleFormatBar
         case format(FormatCommand)
 
         public static let allCases: [PanelAction] =
             [
                 .newNote, .openNote, .noteInfo, .showInFinder, .toggleMarkdownMode, .back, .forward, .togglePin,
                 .moveToTrash, .openSettings, .hidePanel, .exportMarkdown, .exportPDF, .copyAsMarkdown,
+                .toggleFormatBar,
             ] + FormatCommand.allCases.map { .format($0) }
 
         public var shortcut: PanelShortcut? {
@@ -40,7 +42,7 @@
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
             case .format(let command): command.shortcut
-            case .showInFinder, .exportMarkdown, .exportPDF: nil
+            case .showInFinder, .exportMarkdown, .exportPDF, .toggleFormatBar: nil
             }
         }
 

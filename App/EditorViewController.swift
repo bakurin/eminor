@@ -7,7 +7,12 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let session: EditorSession
     private let textView: EditorTextView
     private let coordinator: VisualEditorCoordinator
+    private let slashMenu: SlashMenuController
     private let scrollView = NSScrollView()
+    private let formatBarView = FormatBarView()
+    private var formatBarHeight: NSLayoutConstraint?
+    private var formatBarState: FormatBar.State?
+    private var showsFormatBar = UserSettings.defaultShowsFormatBar
     private let bannerView = BannerView()
     private let folderNoticeView = BannerView()
     private let bannerStack = NSStackView()
@@ -29,6 +34,10 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     var revealNote: (@MainActor (NotePath) -> Void)?
     var chooseNotesFolder: (@MainActor () -> Void)?
     var requestHide: (@MainActor () -> Void)?
+    var formatBarMenuClosed: (@MainActor () -> Void)? {
+        get { formatBarView.onMenuClosed }
+        set { formatBarView.onMenuClosed = newValue }
+    }
     var canChooseNotesFolder = false {
         didSet { render() }
     }
@@ -41,6 +50,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         }
         self.textView = textView
         self.coordinator = coordinator
+        slashMenu = SlashMenuController(textView: textView)
         coordinator.theme = theme
         super.init(nibName: nil, bundle: nil)
     }
@@ -84,6 +94,12 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         view.addSubview(scrollView)
         view.addSubview(bannerStack)
         view.addSubview(placeholderStack)
+        formatBarView.translatesAutoresizingMaskIntoConstraints = false
+        formatBarView.onCommand = { [weak self] command in self?.formatBarPerformed(command) }
+        formatBarView.isHidden = true
+        view.addSubview(formatBarView)
+        let formatBarHeight = formatBarView.heightAnchor.constraint(equalToConstant: 0)
+        self.formatBarHeight = formatBarHeight
         let guide = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
             bannerStack.topAnchor.constraint(equalTo: guide.topAnchor),
@@ -92,7 +108,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             scrollView.topAnchor.constraint(equalTo: bannerStack.bottomAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: formatBarView.topAnchor),
+            formatBarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            formatBarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            formatBarView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            formatBarHeight,
             placeholderStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             placeholderStack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             placeholderStack.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
@@ -104,11 +124,17 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         coordinator.isComposing = { [weak self] in self?.textView.hasMarkedText() ?? false }
         coordinator.followUp = { [weak self] in self?.textDidEdit() }
         textView.revealEvent = { [weak self] event in
+            if case .focusChanged = event {
+                self?.slashMenu.close()
+            }
             self?.coordinator.handle(event)
         }
         textView.willChange = { [weak self] range, replacement in
             self?.coordinator.announceEdit(range: range, replacement: replacement)
+            self?.slashMenu.willChange(range: range, replacementLength: (replacement as NSString).length)
         }
+        textView.didTypeSlash = { [weak self] offset in self?.slashMenu.open(slashAt: offset) }
+        textView.undoStepStarting = { [weak self] in self?.slashMenu.close() }
         textView.visual = coordinator
         textView.observeUndoManager(editorUndoManager)
         textView.stylingForClick = { [weak self] in self?.stylingMatchingText() }
@@ -159,6 +185,24 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         scrollView.setHidesScrollBars(hidesScrollBars)
     }
 
+    func setShowsFormatBar(_ showsFormatBar: Bool) {
+        guard self.showsFormatBar != showsFormatBar else {
+            return
+        }
+        self.showsFormatBar = showsFormatBar
+        updateVisibility()
+    }
+
+    var isFormatBarMenuOpen: Bool {
+        formatBarView.isMenuOpen
+    }
+
+    /// Closes the slash menu and cancels the format bar's pull-downs
+    func dismissTransientUI() {
+        slashMenu.close()
+        formatBarView.cancelTracking()
+    }
+
     var previewTheme: PreviewTheme {
         PreviewTheme(editorTheme: theme)
     }
@@ -184,7 +228,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         guard !coordinator.hasPendingEdit, !isApplyingReload else {
             return
         }
+        if !textView.hasMarkedText() {
+            slashMenu.update()
+        }
         coordinator.handle(.selectionChanged(textView.selectedRange(), selectionMovement()))
+        updateFormatBar()
     }
 
     func undoManager(for view: NSTextView) -> UndoManager? {
@@ -192,8 +240,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if slashMenu.isOpen, let key = slashMenuKey(for: commandSelector), slashMenu.handle(key) {
+            return true
+        }
         switch commandSelector {
-        case #selector(NSResponder.cancelOperation(_:)):
+        case #selector(NSResponder.cancelOperation(_:)) where !slashMenu.isOpen:
             requestHide?()
             return true
         default:
@@ -202,6 +253,19 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     }
 
     // MARK: Private helpers
+
+    private func slashMenuKey(for commandSelector: Selector) -> SlashMenu.Key? {
+        switch commandSelector {
+        case #selector(NSResponder.moveUp(_:)): .up
+        case #selector(NSResponder.moveDown(_:)): .down
+        // ⇧Return arrives as `insertNewline:` with the modifier only on the event
+        case #selector(NSResponder.insertNewline(_:)): textView.isShiftReturnEvent ? .otherCommand : .returnKey
+        case #selector(NSResponder.insertTab(_:)): .tab
+        case #selector(NSResponder.cancelOperation(_:)): .escape
+        case #selector(NSResponder.insertLineBreak(_:)), #selector(NSResponder.insertBacktab(_:)): .otherCommand
+        default: nil
+        }
+    }
 
     private func configureTextView() {
         textView.delegate = self
@@ -244,6 +308,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     // The text is replaced in the same main-actor turn as the session's swap, so no keystroke lands in between
     private func apply(_ reload: NoteReload) {
+        slashMenu.close()
         isApplyingReload = true
         defer { isApplyingReload = false }
         let text = reload.text
@@ -380,6 +445,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         guard newMode != mode else {
             return
         }
+        slashMenu.close()
         let hadFocus = hasFocus
         let top = currentTopSourceOffset()
         mode = newMode
@@ -397,11 +463,39 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
 
     private func updateVisibility() {
         scrollView.isHidden = !showsNote
+        updateFormatBar()
+    }
+
+    // The bar's states come from the model's index lookups, so a refresh is cheap enough for every edit and move
+    private func updateFormatBar() {
+        let isVisible = showsFormatBar && showsNote
+        formatBarView.isHidden = !isVisible
+        formatBarHeight?.constant = isVisible ? FormatBarView.height : 0
+        guard isVisible else {
+            formatBarState = nil
+            return
+        }
+        let state = FormatBar.State(
+            formatState: FormatState(selection: textView.selectedRange(), model: coordinator.model),
+            previous: formatBarState
+        )
+        formatBarState = state
+        formatBarView.apply(state)
+    }
+
+    // The bar never takes the focus; this keeps the editor first responder when a click or a menu moved it
+    private func formatBarPerformed(_ command: FormatCommand) {
+        perform(command)
+        if !hasFocus, let target = focusTarget, view.window?.isKeyWindow == true {
+            view.window?.makeFirstResponder(target)
+        }
     }
 
     // Runs once per edit, after the storage finished processing it; undo and redo arrive here too
     private func textDidEdit() {
         coordinator.handle(.edited(selection: textView.selectedRange()))
+        slashMenu.update()
+        updateFormatBar()
         let text = textView.string
         session.edit(text, revision: appliedRevision)
         pipeline.request(text, generation: textGeneration)
@@ -423,6 +517,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
             write(runs, to: storage, treatsStoredRunsAsUnknown: false)
         }
         textView.updatePointer()
+        updateFormatBar()
     }
 
     private func restyleEverything() {

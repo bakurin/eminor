@@ -531,6 +531,42 @@ Rows marked phase 2 are the manual checks of the [Delivery](spec/visual-editor.m
 - [ ] (phase 3) Backspace that removes a numbered item's marker renumbers the items after it, in Markdown and in Visual, and is one undo step
 - [ ] (phase 3) the Format submenu checks the formats at the cursor in Markdown mode as well as in Visual
 
+### Manual checks of phase 4 (slash menu)
+
+- [ ] (phase 4) typing `/` at the start of a line, after a space, after a tab and after a quote's `>` opens the menu at the cursor in Markdown and in Visual; `12/17`, `and/or`, a `/` in a fenced block, in indented code, in an HTML block, in inline code, in a link or an image destination, on a link reference definition and in a table row does not open it
+- [ ] (phase 4) pasting a `/`, or committing one with an input method, does not open the menu
+- [ ] (phase 4) typing a filter narrows the list and selects the best match; a word that matches nothing (`/usr`) closes the menu; a space right after the `/` closes it; `→` past the filter and a click before the `/` close it; deleting the filter back to empty lists all items with none selected
+- [ ] (phase 4) `/` then `Return` leaves a slash and a new line; `↑` and `↓` move and wrap; `Return` and `Tab` choose the selected item; `Esc` closes the menu and the panel stays; `⇧Return` and `⇧Tab` close it and act as usual; keypad Enter chooses and with `⇧` acts as `⇧Return`
+- [ ] (phase 4) choosing an item removes the `/` and the filter and applies it; one undo restores the trigger text, and undo or redo with the menu open closes it
+- [ ] (phase 4) a click on an item with another app in front chooses it, keeps that app active and keeps the focus and the caret in the editor
+- [ ] (phase 4) the menu opens above the cursor at the bottom of the screen, stays inside the screen near its left, right and top edges, follows a scroll and a resize of the panel, and closes when the `/` scrolls out of view
+- [ ] (phase 4) the menu closes on switching the mode, opening the switcher or Note Info, showing another note, hiding the panel and clicking another app or the toolbar
+- [ ] (phase 4) an input method's marked text in the filter is not stolen by the menu's keys, and its commit changes the filter
+- [ ] (phase 4) an unavailable item (Code Block on a bare task item) beeps, closes the menu and leaves `/` and the filter as typed
+- [ ] (phase 4) VoiceOver says the selected item's title when `↑`, `↓` or the filter changes the selection, and reads the rows with their shortcuts
+- [ ] (phase 4) the menu is light and dark in step with the appearance and shows shortcuts (`⌥⌘1`, `⇧⌘8`, `⌘L`) for the items that have one
+
+### Manual checks of phase 4 (format bar)
+
+- [ ] (phase 4) with `formatBar` on, the bar shows below the text in Markdown and in Visual; each button (Bold, Italic, Strikethrough, Inline Code, Link, the three lists, Quote, Code Block) acts as its shortcut does, and the heading menu applies Heading 1 to 3
+- [ ] (phase 4) the pressed states follow the cursor and the selection: B in bold text, H on a heading with its level checked in the menu, the list and quote buttons in their blocks
+- [ ] (phase 4) in a 1 MiB note, typing in bold text or a heading does not flicker B or H
+- [ ] (phase 4) the buttons are disabled in a fenced code block (all but Code Block), in inline code (the inline ones but Inline Code) and in a table (all but Quote); in indented code the buttons stay enabled and a click beeps
+- [ ] (phase 4) the heading menu and the overflow menu keep the panel key and undimmed while open, and the editor has the focus and the selection after they close or an item acts
+- [ ] (phase 4) in a narrow panel the trailing buttons move into the overflow menu, with their checked and disabled states, and come back when the panel widens
+- [ ] (phase 4) tooltips show the title and the shortcut (`Bold ⌘B`); VoiceOver reads each button's title and the bar's label
+- [ ] (phase 4) a click on a button with another app in front acts, keeps that app active and keeps the focus and the selection in the editor
+- [ ] (phase 4) the bar is hidden with a placeholder (loading, no folder), and the switcher and the note info cover it
+- [ ] (phase 4) the bar is right in light and dark appearance
+
+### Manual checks of phase 4 (Show Format Bar)
+
+- [ ] (phase 4) the Format submenu ends with a separator and Show Format Bar, checked while the bar is on; choosing it toggles the bar at once and the editor keeps the focus
+- [ ] (phase 4) Settings ▸ Panel ▸ Show format bar and the menu item stay in step in both directions, also while Settings is open
+- [ ] (phase 4) `eminor config set formatBar true` and `false` show and hide the bar and flip the menu check without a restart
+- [ ] (phase 4) with no note in the editor, or with the switcher or the note info open, Show Format Bar stays enabled and the submenu opens
+- [ ] (phase 4) with an invalid `config.json`, Show Format Bar is disabled, and Settings ▸ Panel shows its controls disabled
+
 ## Note history
 
 - [ ] follow a link from the middle of a long note, then Back: the note returns in the mode it was left in with the same top line and cursor, in Markdown and in Visual; Forward returns to the linked note

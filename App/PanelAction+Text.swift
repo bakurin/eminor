@@ -18,6 +18,7 @@ extension PanelAction {
         case .exportMarkdown: String(localized: "Markdown…")
         case .exportPDF: String(localized: "PDF…")
         case .copyAsMarkdown: String(localized: "Copy as Markdown")
+        case .toggleFormatBar: String(localized: "Show Format Bar")
         case .format(let command): command.title(isEveryTaskChecked: isEveryTaskChecked)
         }
     }

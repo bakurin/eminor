@@ -135,11 +135,13 @@ Recorded rather than worked around:
            ( ) Dark                   [ ] Hide the panel when another
    Font size:  [ 14 ] [−][+]              app becomes active
    Font:  [ System Monospaced ▾ ]     [✓] Hide scroll bars
+                                      [ ] Show format bar
                                       Opacity when inactive:
                                       20% ───●─── 100%  80%
 ```
 
 - The "Open notes in" pop-up offers "Visual" and "Markdown"
+- "Show format bar" is in step with Format ▸ Show Format Bar in the action menu; it is disabled while the config file cannot be edited
 - The Font pop-up lists "System Monospaced" and "System Proportional", then the installed fixed-pitch font families sorted by name, ignoring case. Proportional families other than the system font are not offered (D51). The list is read again each time the window opens, so a newly installed font appears without restarting the app
 - A family in `editorFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
 - An installed family that is not fixed-pitch (set through the CLI, `"Helvetica"`) is listed under its own name and selected when it is the configured value; it is not offered otherwise

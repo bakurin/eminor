@@ -63,6 +63,19 @@ struct PanelSettingsView: View {
                     }
                 )
             )
+            Toggle(
+                String(localized: "Show format bar"),
+                isOn: Binding(
+                    get: { controller.settings.showsFormatBar },
+                    set: { value in
+                        Task {
+                            errorMessage = await SettingsChange.perform { () async throws(SettingsChangeError) in
+                                try await controller.setShowsFormatBar(value)
+                            }
+                        }
+                    }
+                )
+            )
             opacitySlider
         }
         .onChange(of: controller.settings.inactiveOpacity, initial: true) {

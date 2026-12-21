@@ -20,6 +20,7 @@ final class PanelController: PanelControlling {
         notesRoot: { [weak self] in self?.notesDirectory }
     )
     private var hidesOnDeactivate = false
+    private var showsFormatBar = UserSettings.defaultShowsFormatBar
     private var inactiveOpacity = 100
     private var appliedEditorStyle: EditorStyle?
     private var observers: [any NSObjectProtocol] = []
@@ -71,6 +72,7 @@ final class PanelController: PanelControlling {
         panel.onClose = { [weak self] in self?.hide() }
         panel.onOverlayKey = { [weak self] key in self?.handleOverlayKey(key) ?? false }
         editor.requestHide = { [weak self] in self?.hide() }
+        editor.formatBarMenuClosed = { [weak self] in self?.formatBarMenuClosed() }
         let center = NotificationCenter.default
         // Both notifications are posted on the main queue, so the main actor isolation assumed below holds
         observers = [
@@ -121,6 +123,8 @@ final class PanelController: PanelControlling {
     }
 
     var onOpenSettings: (@MainActor () -> Void)?
+    var onToggleFormatBar: (@MainActor () -> Void)?
+    var canChangeSettings: (@MainActor () -> Bool)?
 
     func restoreKeyIfVisible() {
         if panel.isVisible {
@@ -161,6 +165,8 @@ final class PanelController: PanelControlling {
             appliedEditorStyle = style
         }
         editor.setHidesScrollBars(settings.hidesScrollBars)
+        showsFormatBar = settings.showsFormatBar
+        editor.setShowsFormatBar(settings.showsFormatBar)
         content.setHidesScrollBars(settings.hidesScrollBars)
         panel.isFloatingPanel = settings.isAlwaysOnTop
         hidesOnDeactivate = settings.hidesOnDeactivate
@@ -192,6 +198,7 @@ final class PanelController: PanelControlling {
     }
 
     func hide() {
+        editor.dismissTransientUI()
         actionMenu.cancelTracking()
         overlays.dismissAll()
         endAttachedSheets()
@@ -263,6 +270,8 @@ final class PanelController: PanelControlling {
             moveToTrash()
         case .openSettings:
             onOpenSettings?()
+        case .toggleFormatBar:
+            onToggleFormatBar?()
         case .hidePanel:
             hide()
         case .exportMarkdown:
@@ -323,23 +332,46 @@ final class PanelController: PanelControlling {
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isMarkdownMode: session.mode == .markdown,
             history: session.historyAvailability,
-            formatState: hasNote ? editor.formatState() : nil
+            formatState: hasNote ? editor.formatState() : nil,
+            showsFormatBar: showsFormatBar,
+            canChangeSettings: canChangeSettings?() ?? false
         )
     }
 
-    private func actionMenuClosed(_ chosen: PanelAction?) {
+    // Dismissing a menu without a choice must also return typing to where it was. Returns whether the panel is still
+    // visible, which is when the caller goes on to move the focus
+    private func restoreKeyAfterMenuClosed() -> Bool {
         updateOpacity()
         guard panel.isVisible else {
-            return
+            return false
         }
-        // Dismissing the menu without a choice must also return typing to where it was
         if !panel.isKeyWindow {
             restoreKeyIfVisible()
         }
+        return true
+    }
+
+    private func formatBarMenuClosed() {
+        if restoreKeyAfterMenuClosed() {
+            content.focus()
+        }
+    }
+
+    private var isAnyMenuOpen: Bool {
+        isActionMenuOpen || editor.isFormatBarMenuOpen
+    }
+
+    private func actionMenuClosed(_ chosen: PanelAction?) {
+        guard restoreKeyAfterMenuClosed() else {
+            return
+        }
         if let chosen {
             perform(chosen)
-            if case .format = chosen {
+            switch chosen {
+            case .format, .toggleFormatBar:
                 content.focus()
+            default:
+                break
             }
         } else {
             content.focus()
@@ -483,7 +515,7 @@ final class PanelController: PanelControlling {
 
     private func updateOpacity() {
         let alpha = PanelOpacity.alphaValue(
-            isKey: panel.isKeyWindow || isActionMenuOpen || panel.attachedSheet != nil,
+            isKey: panel.isKeyWindow || isAnyMenuOpen || panel.attachedSheet != nil,
             inactiveOpacity: inactiveOpacity,
             reducesTransparency: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
         )
@@ -505,13 +537,13 @@ final class PanelController: PanelControlling {
 
     private func panelResignedKey() {
         updateOpacity()
-        guard hidesOnDeactivate, !isActionMenuOpen else {
+        guard hidesOnDeactivate, !isAnyMenuOpen else {
             return
         }
         // The new key window is known only after the resignation finished; the app's own windows and sheets, such as
         // the folder picker, keep the panel open
         Task { @MainActor in
-            if panel.isVisible, !isActionMenuOpen, panel.attachedSheet == nil, NSApp.keyWindow == nil {
+            if panel.isVisible, !isAnyMenuOpen, panel.attachedSheet == nil, NSApp.keyWindow == nil {
                 hide()
             }
         }

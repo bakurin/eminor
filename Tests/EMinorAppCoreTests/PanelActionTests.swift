@@ -37,7 +37,9 @@
             #expect(action.shortcut == shortcut)
         }
 
-        private static let actionsWithoutShortcut: [PanelAction] = [.exportMarkdown, .exportPDF, .showInFinder]
+        private static let actionsWithoutShortcut: [PanelAction] = [
+            .exportMarkdown, .exportPDF, .showInFinder, .toggleFormatBar,
+        ]
 
         @Test(arguments: actionsWithoutShortcut)
         func actionsWithoutShortcutHaveNone(action: PanelAction) {

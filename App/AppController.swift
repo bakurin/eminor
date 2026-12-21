@@ -22,6 +22,7 @@ final class AppController {
     @ObservationIgnored private let homeDirectory: URL
     @ObservationIgnored private let version: String
     @ObservationIgnored private var isInstallingAgentSkill = false
+    @ObservationIgnored private var isTogglingFormatBar = false
     @ObservationIgnored private var notesDirectory: URL? {
         didSet { panel.notesDirectory = notesDirectory }
     }
@@ -35,6 +36,7 @@ final class AppController {
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
 
     private static let controlLogger = Logger(subsystem: "app.eminor.EMinor", category: "control")
+    private static let settingsLogger = Logger(subsystem: "app.eminor.EMinor", category: "settings")
     private static let storeLogger = Logger(subsystem: "app.eminor.EMinor", category: "store")
 
     init() {
@@ -62,6 +64,8 @@ final class AppController {
         handler = AppControlHandler(session: session, panel: panel, version: version)
         panel.onRevealNote = { [weak self] path in self?.revealNote(path) }
         panel.onOpenSettings = { [weak self] in self?.showSettings() }
+        panel.onToggleFormatBar = { [weak self] in self?.toggleFormatBar() }
+        panel.canChangeSettings = { [weak self] in self?.settingsController?.access == .editable }
         panel.onChooseNotesFolder = { [weak self] in
             Task { await self?.chooseNotesFolder(createSuggestion: false) }
         }
@@ -156,6 +160,29 @@ final class AppController {
             )
         }
         settingsWindow?.show()
+    }
+
+    func toggleFormatBar() {
+        guard let settingsController, settingsController.access == .editable else {
+            NSSound.beep()
+            return
+        }
+        // A second toggle before the first write lands would read the old value and write it again
+        guard !isTogglingFormatBar else {
+            return
+        }
+        isTogglingFormatBar = true
+        let showsFormatBar = !settingsController.settings.showsFormatBar
+        Task {
+            defer { isTogglingFormatBar = false }
+            do {
+                try await settingsController.setShowsFormatBar(showsFormatBar)
+            } catch {
+                NSSound.beep()
+                let reason = String(describing: error)
+                Self.settingsLogger.error("format bar setting was not saved: \(reason, privacy: .private)")
+            }
+        }
     }
 
     func showAbout() {

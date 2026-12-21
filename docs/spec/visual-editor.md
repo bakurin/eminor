@@ -1,6 +1,6 @@
 # Visual editor
 
-Status: **Phase 3 implemented** (Visual mode and the mode switch, formatting commands, list keys, Return rules for quotes and tables, the Format submenu; the read-only Preview is gone). The slash menu and the format bar (phase 4) are not implemented. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). [app.md](app.md) describes the app as it is; [Document changes](#document-changes) lists what phase 4 still moves there.
+Status: **Phases 2 to 4 implemented** (Visual mode and the mode switch, formatting commands, list keys, Return rules for quotes and tables, the Format submenu, the slash menu, the format bar and its `formatBar` setting; the read-only Preview is gone). The maintainer's manual session of `docs/app-checklist.md` is pending. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). [app.md](app.md) describes the app as it is.
 
 ## Summary
 
@@ -183,20 +183,29 @@ All commands work in both modes, change the text as one undo step each, and leav
 
 ## Slash menu
 
-- Typing `/` at the start of a line or item, or after whitespace, opens a menu at the cursor. It works in both modes. It never opens inside code, a link or a table, while composing text, or from a paste. `12/17` and `and/or` do not trigger it
+- Typing `/` at the start of a line or item, or after whitespace, opens a menu at the cursor. It works in both modes. It never opens inside code, a link or a table, while composing text, or from a paste. `12/17` and `and/or` do not trigger it. A `/` right after a line's quote markers opens it, as at the start of a line
 - Items, in order: Heading 1, Heading 2, Heading 3, Bulleted List, Numbered List, Task List, Quote, Code Block, Table, Horizontal Rule, Link. Those with a shortcut show it
 - The `/` and what follows are ordinary text while the menu is open, and filter it by the app's fuzzy match. The menu closes when nothing matches (`/usr`), on a space right after the `/`, when the cursor leaves that text, on a click elsewhere, or on `Esc`. Closing leaves the text alone, and `Esc` does not hide the panel
-- No item is selected when the menu opens. Typing a filter selects the best match, and `↑` / `↓` move the selection. `Return` and `Tab` choose the selected item; without one they close the menu and do what they normally do, so a lone `/` followed by `Return` stays a slash and a new line. A click chooses an item
+- The filter is what was typed after the `/`: text the caret moves into is not part of it, and the menu closes when the caret leaves the `/` and the filter (`foo /|bar` and a click before the `/` close it). Typing right after the `/` or at the filter's end extends it, a deletion or a replacement inside it (an input method's commit included) changes it, and an edit before the `/` moves the menu along. The menu also closes when a line break enters the filter, an edit inserts before or covers the `/`, undo or redo runs, another note is shown, the mode switches, an overlay opens, the note is reloaded, the panel hides or resigns key, or the `/` scrolls out of view. While the `/` is visible the menu moves with it
+- A filter of several words matches an item when every word matches its title, as in the switcher; ties keep the menu's order
+- No item is selected when the menu opens. Typing a filter selects the best match, and `↑` / `↓` move the selection. `Return` and `Tab` choose the selected item; without one they close the menu and do what they normally do, so a lone `/` followed by `Return` stays a slash and a new line. A click chooses an item. Deleting the filter back to empty lists every item with none selected. `↑` / `↓` wrap; with nothing selected `↓` selects the first item and `↑` the last
 - While the menu is open it receives `↑`, `↓`, `Return`, `Tab` and `Esc` before the editor and the panel do
+- `⇧Return` and `⇧Tab` close the menu and act as usual; keypad Enter acts as `Return`, and with `⇧` as `⇧Return`. A `/` committed by an input method does not open the menu
 - Choosing removes the `/` and the filter text and runs the command, as one undo step
-- Table inserts two columns with a header and one empty row, the first header cell selected. Table, Code Block and Horizontal Rule go on their own line after a line that has other text, with the blank lines markdown needs
-- The menu never takes the keyboard focus from the editor or makes the panel inactive. It opens above the cursor when there is no room below
+- Table inserts two columns with a header and one empty row, the caret in the first header cell. Horizontal Rule puts the caret on the line after the rule, which is added when the rule ends the note
+- A slash item never removes a format: on a line that already has it (`/h1` on a heading 1, `/bullet` on a bullet, `/numbered` on a numbered item, `/task` on a task, `/quote` on a quoted line) choosing only removes the `/` and the filter. A task is not a bullet, so `/bullet` on a task and `/task` on a bullet change the marker, as another heading level or list kind does
+- Code Block, Table and Horizontal Rule start at their container's content column: after a quote's markers, at an item's content column before any checkbox. When only container prefixes (quote markers, a bullet or number marker) precede the `/`, the block replaces the line and any text after the filter moves to the line after the block. After other text the block goes on its own lines after the line, or after the underline when the line is a setext heading's text, and the whitespace around the `/` goes. This differs from `⌥⌘C`, which wraps the line in a fence
+- Table and Horizontal Rule are separated by blank lines from paragraph text above and below, so a rule is no setext underline and a table takes no paragraph line as its header. On a bare task item all three beep, as `⌥⌘C` does. On a bare bullet item the rule uses another character than the bullet, so the item stays. A table in a quote or an item shows as source in Visual
+- An item that is unavailable where it is chosen (the text changed under the open menu into code, a link or a table, or a Code Block, Table or Horizontal Rule on a bare task item) beeps, closes the menu and leaves the `/` and the filter as typed
+- The menu never takes the keyboard focus from the editor or makes the panel inactive. It opens above the cursor when there is no room below. Because the focus stays in the editor, VoiceOver is told the selected item's title whenever the selection changes
 
 ## Format bar
 
 - One row at the bottom of the panel, below the text, in both modes: a heading menu, Bold, Italic, Strikethrough, Inline Code, Link, then Bulleted, Numbered and Task List, Quote, Code Block
 - Off by default because the panel is small. Turned on by the `formatBar` setting, in Settings ▸ Panel or with Show Format Bar in the action menu's Format submenu
-- A button appears pressed when its format applies at the cursor or to the whole selection, and is disabled where the command is unavailable
+- A button appears pressed when its format applies at the cursor or to the whole selection. The heading menu appears pressed on a heading of any level and checks that level among Heading 1 to 3
+- Buttons are disabled from the styling, as the pressed states are read: inside a fenced code block all but Code Block, inside inline code (away from its edges) the inline buttons but Inline Code, inside a table all but Quote. Where the styling cannot tell (indented code, HTML blocks, tables inside quotes and lists) the buttons stay enabled and a click that turns out unavailable beeps, as the shortcut does
+- Until the styling catches up with the text near the selection, the bar keeps its last pressed states and enables every button, so Bold and the heading menu do not flicker while typing
 - Buttons have tooltips with their shortcut and accessibility labels. A click on one keeps the focus and selection in the editor
 - In a narrow panel the trailing buttons move into an overflow menu
 - It is hidden while the panel shows a placeholder instead of a note, and covered by the switcher and the note info
@@ -205,7 +214,7 @@ All commands work in both modes, change the text as one undo step each, and leav
 
 - Preview becomes Markdown Mode (`⇧⌘E`), checked while the note is shown in Markdown
 - Note Info shows `⇧⌘I`
-- A Format submenu holds all formatting commands with their shortcuts, checked where they apply at the cursor, then a separator and Show Format Bar. The commands are disabled without a note in the editor and while an overlay is open. Without the format bar (phase 4) the submenu has no Show Format Bar item and no trailing separator. The commands are in groups separated by lines: inline formats; headings; lists with Check Task (Uncheck Task while every task in the selection is checked); Quote and Code Block
+- A Format submenu holds all formatting commands with their shortcuts, checked where they apply at the cursor, then a separator and Show Format Bar. The commands are disabled without a note in the editor and while an overlay is open. Show Format Bar is enabled whenever the settings can be written, also without a note and while an overlay is open, so the submenu stays enabled then; it is disabled when `config.json` is invalid or newer, as the Settings window's controls are. A write that fails anyway beeps. The commands are in groups separated by lines: inline formats; headings; lists with Check Task (Uncheck Task while every task in the selection is checked); Quote and Code Block
 - Copy as Markdown (`⇧⌘C`) sits next to Export, and is disabled without a note or with an empty one. It acts on the note in the editor and, like `⌘C` there, does nothing while an overlay is open
 
 ## Settings, CLI and control protocol
@@ -314,7 +323,7 @@ Each phase gets its own plan.
    - the cursor in table cells, `↑` / `↓` landing at the start of an item's text, the rules for hidden markers, rich text for other apps, the accessible text, composition
    - a task's checkbox as wide as the bullet marker it stands in for, and a note that starts with a table showing its first header cell as the start of the visible text
 3. **Formatting commands and lists**, with the Return rules for quotes, tables and code, and the Format submenu
-4. **Slash menu and format bar**
+4. **Slash menu and format bar**, done on 2026-12-21: the menu and the bar write through the phase 3 commands and two new insertions (Table, Horizontal Rule), the `formatBar` setting and Show Format Bar in the Format submenu. The cost budget was measured and met
 
 Manual checks for phase 2, which no scripted check could make. Each becomes a row in `docs/app-checklist.md` with the phase that builds it:
 
@@ -333,19 +342,10 @@ Manual checks for phase 2, which no scripted check could make. Each becomes a ro
 - Core: parameterized tests of hidden ranges per element, nesting and edge cases; rendered text and complete markdown of partial selections; each command's edit, its inverse and its selection; lists, including renumbering. Byte comparisons with `expectSameBytes`, with emoji, combining marks and CRLF text
 - Core invariants over every fixture: hidden and replaced ranges stay inside the text and never overlap, and an element never loses all its visible content
 - Commands and list keys on text newer than its styling
-- App core: reveal rules, the cursor of an opened note, range shifting before styling arrives, slash menu triggers and `Return` without a selected item, old names of the modes
+- Core: where a typed `/` opens the menu, read from the text. App core: reveal rules, the cursor of an opened note, range shifting before styling arrives, the slash menu's trigger prefilter and model, `Return` without a selected item, old names of the modes
 - A whole-text replacement never builds a paragraph from the model of the old text. The rules for hidden markers and the Return rules stand down during undo and redo and while text is marked. A composition ends when the marked text is gone without `unmarkText`. After undo of a character typed against a table, the display equals a fresh display of the same text
 - CLI: the mode names sent to the app, and `note new --open` without a mode
 - `docs/app-checklist.md`: the manual checks of [Delivery](#delivery), among them cursor movement, clicks, selection drawing, scroll position on reveal, composition with an input method, undo, VoiceOver, light and dark, the menu and the bar in the non-activating panel, the shortcuts on a Cyrillic, a French and a Swiss German layout
-
-## Document changes
-
-Made together with the implementation of phase 4, not before:
-
-- `docs/spec/app.md`: the format bar in the action menu, and the slash menu
-- `docs/app-checklist.md`: the manual checks of the slash menu and the format bar
-- `docs/decisions.md`: the decisions that phase takes
-- `Skills/eminor/` and `README.md`: only if the phase changes the CLI or a user-visible feature listed there
 
 ## Open questions
 

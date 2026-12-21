@@ -11,6 +11,10 @@ final class EditorTextView: NSTextView {
     var openLink: (@MainActor (LinkSpan) -> Void)?
     // Told of every edit that passes through `shouldChangeText`, before the storage changes
     var willChange: (@MainActor (NSRange, String) -> Void)?
+    // Told of a `/` typed with the keyboard, with its offset, once the text holds it
+    var didTypeSlash: (@MainActor (Int) -> Void)?
+    // Told when undo or redo is about to run
+    var undoStepStarting: (@MainActor () -> Void)?
     // Told of what the reveal rules depend on: the mouse, composition and focus
     var revealEvent: (@MainActor (RevealState.Event) -> Void)?
     // Set only for the editor that can show Visual; the key and mouse rules below act while it is shown
@@ -455,7 +459,7 @@ final class EditorTextView: NSTextView {
         insertNewlineWithRules(sender)
     }
 
-    private var isShiftReturnEvent: Bool {
+    var isShiftReturnEvent: Bool {
         guard let event = NSApp.currentEvent, event.type == .keyDown else {
             return false
         }
@@ -492,6 +496,19 @@ final class EditorTextView: NSTextView {
             return
         }
         switch Formatting.apply(command, selection: selectedRange(), body: nativeBody()) {
+        case .edit(let result):
+            perform(result)
+        case .unavailable:
+            NSSound.beep()
+        }
+    }
+
+    /// Runs a slash item on the `/` and its filter at `trigger`, as one undo step
+    func perform(_ command: SlashCommand, trigger: NSRange) {
+        guard EditRuleGate(mode: editorMode).allowsFormatCommands(circumstances: circumstances()) else {
+            return
+        }
+        switch command.apply(trigger: trigger, body: nativeBody()) {
         case .edit(let result):
             perform(result)
         case .unavailable:
@@ -612,6 +629,7 @@ final class EditorTextView: NSTextView {
     }
 
     @objc private func undoStepWillRun(_ notification: Notification) {
+        undoStepStarting?()
         lengthBeforeUndoStep = textContentStorage?.textStorage?.length ?? 0
     }
 
@@ -798,9 +816,31 @@ final class EditorTextView: NSTextView {
         return resigned
     }
 
+    // Only a keystroke arrives here with no marked text before it: a paste reads the pasteboard, and an input method's
+    // commit replaces the marked text
     override func insertText(_ string: Any, replacementRange: NSRange) {
+        let hadMarkedText = hasMarkedText()
         super.insertText(string, replacementRange: replacementRange)
         reportMarkedTextIfChanged()
+        if !hadMarkedText, replacementRange.location == NSNotFound, Self.text(of: string) == "/" {
+            let offset = selectedRange().location - 1
+            if mayOpenSlashMenu(at: offset) {
+                didTypeSlash?(offset)
+            }
+        }
+    }
+
+    private static func text(of inserted: Any) -> String? {
+        (inserted as? String) ?? (inserted as? NSAttributedString)?.string
+    }
+
+    private func mayOpenSlashMenu(at offset: Int) -> Bool {
+        guard EditRuleGate(mode: editorMode).allowsSlashMenu(circumstances: circumstances()),
+            SlashTriggerFilter.mayOpen(slashAt: offset, text: string as NSString)
+        else {
+            return false
+        }
+        return SlashTrigger.opens(slashAt: offset, body: nativeBody())
     }
 
     // The candidate window asks for this right after the marked text changes, before the display of the

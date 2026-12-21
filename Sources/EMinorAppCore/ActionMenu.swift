@@ -77,7 +77,9 @@
         /// does not affect them. Copy as Markdown follows the same rules.
         /// The Format submenu follows Markdown Mode. Its items are disabled without a note (`formatState` is `nil`)
         /// and while the switcher or the note info is open, and are checked from `formatState`; Check Task carries
-        /// `isEveryTaskChecked`.
+        /// `isEveryTaskChecked`. The submenu ends with Show Format Bar, checked while `showsFormatBar` is on and
+        /// enabled while `canChangeSettings` is on, whatever the note and the overlays, so the submenu is enabled
+        /// without a note when the settings can be written.
         public static func entries(
             hasFolder: Bool,
             hasNote: Bool,
@@ -90,7 +92,9 @@
             isNoteInfoPresented: Bool,
             isMarkdownMode: Bool,
             history: HistoryAvailability,
-            formatState: FormatState? = nil
+            formatState: FormatState? = nil,
+            showsFormatBar: Bool = false,
+            canChangeSettings: Bool = false
         ) -> [Entry] {
             func item(
                 _ action: PanelAction,
@@ -131,6 +135,8 @@
                             formatItem(.toggleTask),
                             .separator,
                             formatItem(.quote), formatItem(.codeBlock),
+                            .separator,
+                            item(.toggleFormatBar, isEnabled: canChangeSettings, isChecked: showsFormatBar),
                         ]
                     )
                 ),

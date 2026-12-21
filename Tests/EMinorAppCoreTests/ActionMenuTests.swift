@@ -38,7 +38,9 @@
         private func formatEntries(
             formatState: FormatState?,
             isSwitcherPresented: Bool = false,
-            isNoteInfoPresented: Bool = false
+            isNoteInfoPresented: Bool = false,
+            showsFormatBar: Bool = false,
+            canChangeSettings: Bool = false
         ) -> [ActionMenu.Entry] {
             ActionMenu.entries(
                 hasFolder: true,
@@ -52,12 +54,16 @@
                 isNoteInfoPresented: isNoteInfoPresented,
                 isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true),
-                formatState: formatState
+                formatState: formatState,
+                showsFormatBar: showsFormatBar,
+                canChangeSettings: canChangeSettings
             )
         }
 
         private func formatSubmenu(
             isEnabled: Bool = true,
+            showsFormatBar: Bool = false,
+            canChangeSettings: Bool = false,
             checked: Set<FormatCommand> = [],
             isEveryTaskChecked: Bool = false
         ) -> ActionMenu.Entry {
@@ -83,6 +89,8 @@
                         command(.bulletedList), command(.numberedList), command(.taskList), command(.toggleTask),
                         .separator,
                         command(.quote), command(.codeBlock),
+                        .separator,
+                        item(.toggleFormatBar, isEnabled: canChangeSettings, isChecked: showsFormatBar),
                     ]
                 )
             )
@@ -120,7 +128,8 @@
                 isNoteInfoPresented: false,
                 isMarkdownMode: false,
                 history: HistoryAvailability(canGoBack: true, canGoForward: true),
-                formatState: FormatState()
+                formatState: FormatState(),
+                canChangeSettings: true
             )
             #expect(
                 entries == [
@@ -129,7 +138,7 @@
                     item(.noteInfo),
                     item(.showInFinder),
                     item(.toggleMarkdownMode),
-                    formatSubmenu(),
+                    formatSubmenu(canChangeSettings: true),
                     .separator,
                     item(.back),
                     item(.forward),
@@ -508,6 +517,41 @@
         func checkTaskReadsTheStateOfEveryTask(isEveryTaskChecked: Bool) {
             let entries = formatEntries(formatState: FormatState(isEveryTaskChecked: isEveryTaskChecked))
             #expect(entries.contains(formatSubmenu(isEveryTaskChecked: isEveryTaskChecked)))
+        }
+
+        @Test(arguments: [false, true], [false, true])
+        func showFormatBarFollowsTheSettingsAndIgnoresTheNote(showsFormatBar: Bool, canChangeSettings: Bool) {
+            for hasNote in [false, true] {
+                let entries = formatEntries(
+                    formatState: hasNote ? FormatState() : nil,
+                    showsFormatBar: showsFormatBar,
+                    canChangeSettings: canChangeSettings
+                )
+                let last = submenu(.format, in: entries)?.entries.suffix(2)
+                #expect(
+                    last.map(Array.init) == [
+                        .separator,
+                        item(.toggleFormatBar, isEnabled: canChangeSettings, isChecked: showsFormatBar),
+                    ]
+                )
+            }
+        }
+
+        @Test
+        func showFormatBarStaysEnabledWhileAnOverlayIsOpen() {
+            let entries = formatEntries(
+                formatState: FormatState(),
+                isSwitcherPresented: true,
+                isNoteInfoPresented: true,
+                canChangeSettings: true
+            )
+            #expect(entry(.toggleFormatBar, in: submenu(.format, in: entries)?.entries ?? []) == item(.toggleFormatBar))
+        }
+
+        @Test
+        func formatSubmenuIsEnabledWithoutANoteWhenTheSettingsCanBeWritten() {
+            let entries = formatEntries(formatState: nil, canChangeSettings: true)
+            #expect(submenu(.format, in: entries)?.isEnabled == true)
         }
 
         @Test
