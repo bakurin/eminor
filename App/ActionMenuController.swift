@@ -91,12 +91,23 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
     }
 
     private func makeSubmenuItem(_ submenu: ActionMenu.Submenu) -> NSMenuItem {
-        let title = String(localized: "Export")
+        let title =
+            switch submenu.kind {
+            case .export: String(localized: "Export")
+            case .format: String(localized: "Format")
+            }
         let parent = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         let child = NSMenu(title: title)
         child.autoenablesItems = false
-        for item in submenu.items {
-            child.addItem(makeItem(item))
+        for entry in submenu.entries {
+            switch entry {
+            case .item(let item):
+                child.addItem(makeItem(item))
+            case .separator:
+                child.addItem(.separator())
+            case .submenu:
+                continue
+            }
         }
         parent.submenu = child
         parent.isEnabled = submenu.isEnabled
@@ -105,7 +116,7 @@ final class ActionMenuController: NSObject, NSMenuDelegate {
 
     private func makeItem(_ item: ActionMenu.Item) -> NSMenuItem {
         let menuItem = NSMenuItem(
-            title: item.action.title(isPinned: item.isPinned),
+            title: item.action.title(isPinned: item.isPinned, isEveryTaskChecked: item.isEveryTaskChecked),
             action: #selector(itemChosen),
             keyEquivalent: ""
         )

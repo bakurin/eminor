@@ -88,6 +88,11 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] an item's shortcut pressed while the menu is open chooses it once (no double firing)
 - [ ] the Export submenu shows Markdown… and PDF… without shortcuts, in light and dark, and follows a forced appearance
 - [ ] Export and both its items are disabled with no folder, with no note in the editor and in a new note with only whitespace; with a note having text they are enabled, also while the switcher is open
+- [ ] (phase 3) the Format submenu follows Markdown Mode and lists Bold, Italic, Strikethrough, Inline Code, Link, a line, Heading 1-3, a line, Bulleted, Numbered and Task List, Check Task, a line, Quote and Code Block, each with its shortcut shown
+- [ ] (phase 3) checked states follow the cursor: in bold text Bold is checked, in a heading its level, in a list item its list kind, in a quote Quote, in a code block Code Block; with a selection over unformatted and formatted text nothing is checked
+- [ ] (phase 3) Check Task reads Uncheck Task when every task in the selection is checked, and the menu is read again each time it opens
+- [ ] (phase 3) the Format submenu is disabled with no note in the editor, with no folder, and while the switcher or Note Info is open
+- [ ] (phase 3) choosing a Format item acts on the editor's selection, keeps the focus and the selection, and is one undo step; choosing it with the key equivalent while the menu is open does it once
 
 ## Export
 
@@ -503,6 +508,28 @@ Rows marked phase 2 are the manual checks of the [Delivery](spec/visual-editor.m
 - [ ] (phase 2) a reveal and the closing of a table in a 1 MiB note on an idle processor, while typing, on battery and with other apps busy feel immediate at the top, middle and end
 - [ ] (phase 2) a collapsed grid taller than its source: the cursor moving out of the view scrolls it back into view and the cursor stays visible for about 100 ms after `Return`
 - [ ] (phase 2) undo grouping from real events: typing a sentence, a pause and typing again undo as AppKit groups them; undo after a checkbox click with the caret next to it restores the caret
+
+### Manual checks of phase 3 (keys and commands in the editor)
+
+- [ ] (phase 3) every formatting shortcut of the spec's table works in Markdown and in Visual and is one undo step that restores the selection; with the switcher or Note Info open, or without a note, it does nothing
+- [ ] (phase 3) `⌘B`, `⌘I`, `⇧⌘S`, `⌘E`, `⌘L`, `⌥⌘1`–`⌥⌘3`, `⇧⌘7`–`⇧⌘9`, `⇧⌘B`, `⌥⌘C` and `⌘↵` work on a Cyrillic, a French (AZERTY) and a Swiss German layout
+- [ ] (phase 3) `⌘` with the keypad's Enter checks a task, and creates a note from the query in the switcher
+- [ ] (phase 3) Return, `⇧Return`, Tab and `⇧Tab` in a bulleted, a numbered and a task list, in nested items and in items inside a quote
+- [ ] (phase 3) Return in a quote, in a table row, on a table's header row, on an empty last row and in a code block; with the caret before an item's marker it is an ordinary Return
+- [ ] (phase 3) `↓` on the last line of a fenced code block moves below the closing fence, in Markdown and in Visual, onto a list item's text and onto a table in Visual
+- [ ] (phase 3) undo after each of the above restores the selection, including Tab on a first item (nothing to undo) and `⌘L` inside a link
+- [ ] (phase 3) `⇧Return` in a list item and in a quote line adds a line in the item (two `⇧Return` in a row too), never a new item; `⌃Return` does the same
+- [ ] (phase 3) `↓` on the last line of a code block whose line wraps over several rows moves through the rows first and leaves the block only from the last row
+- [ ] (phase 3) a Format submenu command chosen with the mouse returns typing to the editor
+- [ ] (phase 3) in an HTML block (`<div>`, a multi-line `<!-- -->` with list-like lines inside) the format shortcuts beep and Return, Tab and `↓` behave as in plain text
+- [ ] (phase 3) `⇧Return` in a list item inserts a new line in the item and never a line separator; record which selector it reaches (`insertLineBreak:` or `insertNewline:`)
+- [ ] (phase 3) Return and Tab on the bottom line of the view scroll the caret into view
+- [ ] (phase 3) a command that is unavailable beeps (Bold in a table, Check Task without a task, `⌘A` then `⌘B` in a note over the parse cap) and changes nothing; with Japanese or Chinese text marked, no command acts and none beeps
+- [ ] (phase 3) a Return over a selection that holds a hidden marker in Visual keeps the marker pair
+- [ ] (phase 3) in a 1 MiB note, typing a word and pressing `⌘B` or `⌥⌘1` at once, before the styling catches up, formats the word typed; the same for Return and Tab in a list item typed a moment before; each takes no longer than a frame or two to act
+- [ ] (phase 3) inside a fenced block only `⌥⌘C` acts (it removes the fences) and the other commands beep; inside an inline code span `⌘E` removes the code and the block commands act; Tab outside a list types a tab and Return outside lists is an ordinary line break
+- [ ] (phase 3) Backspace that removes a numbered item's marker renumbers the items after it, in Markdown and in Visual, and is one undo step
+- [ ] (phase 3) the Format submenu checks the formats at the cursor in Markdown mode as well as in Visual
 
 ## Note history
 

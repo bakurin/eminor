@@ -3,7 +3,7 @@
     import EMinorCore
 
     // Virtual key codes shared by the shortcut-to-binding and key-to-shortcut mappings
-    enum KeyCodes {
+    public enum KeyCodes {
         static func usPosition(of character: Character) -> UInt32? {
             usPositions[character]
         }
@@ -11,6 +11,9 @@
         // Not in `usPositions`: the hotkey must not accept the bracket keys
         static let leftBracket = UInt32(kVK_ANSI_LeftBracket)
         static let rightBracket = UInt32(kVK_ANSI_RightBracket)
+
+        public static let returnKey = UInt32(kVK_Return)
+        public static let keypadEnter = UInt32(kVK_ANSI_KeypadEnter)
 
         private static let usPositions: [Character: UInt32] = [
             "a": UInt32(kVK_ANSI_A), "b": UInt32(kVK_ANSI_B), "c": UInt32(kVK_ANSI_C), "d": UInt32(kVK_ANSI_D),

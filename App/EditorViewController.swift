@@ -347,6 +347,21 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         return modifiers.contains(.shift) ? .extendingKey : .cursorKey
     }
 
+    func perform(_ command: FormatCommand) {
+        guard showsNote else {
+            return
+        }
+        textView.perform(command)
+    }
+
+    /// The formats at the selection for the action menu, or `nil` when no note is shown
+    func formatState() -> FormatState? {
+        guard showsNote else {
+            return nil
+        }
+        return FormatState(selection: textView.selectedRange(), model: coordinator.model)
+    }
+
     func copyAsMarkdown() {
         let body = textView.string
         let selection = textView.selectedRange()

@@ -1,6 +1,6 @@
 # Visual editor
 
-Status: **Phase 2 implemented** (Visual mode and the mode switch; the read-only Preview is gone). Formatting commands, the slash menu and the format bar (phases 3 and 4) are not implemented. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). [app.md](app.md) describes the app as it is; [Document changes](#document-changes) lists what phases 3 and 4 still move there.
+Status: **Phase 3 implemented** (Visual mode and the mode switch, formatting commands, list keys, Return rules for quotes and tables, the Format submenu; the read-only Preview is gone). The slash menu and the format bar (phase 4) are not implemented. Phase 1, a prototype, is done and its result is in [Architecture](#phase-1-result). [app.md](app.md) describes the app as it is; [Document changes](#document-changes) lists what phase 4 still moves there.
 
 ## Summary
 
@@ -118,45 +118,67 @@ All commands work in both modes, change the text as one undo step each, and leav
 - Shortcuts with digits match the position of the key, because `⇧7` types different characters on different keyboard layouts. The others match the typed character, like the panel's existing shortcuts
 - While the switcher or the note info is open, formatting commands do nothing. `⌘↵` in the switcher still creates a note
 - Inside code, only Code Block is available, and Inline Code inside inline code
+- An HTML block (a block tag such as `<div>` up to the next blank line, a comment, `<pre>`, `<script>` or `<style>` up to its end tag, a declaration or a processing instruction, or a line holding only one complete tag) is raw text, like code: no command and no key rule acts there, Code Block included, and the line scanner reads no structure in it. An inline tag inside a paragraph does not start one, and a lone tag cannot interrupt a paragraph, as in CommonMark. An HTML block that starts inside a list item's first line is not recognised
+- While text is marked (a composition is in progress), formatting commands do nothing
+- A command that is unavailable where it is invoked beeps and changes nothing, as Check or uncheck does without a task. Every command and key rule leaves the selection in view, also when it changes only the selection
 
 ### Inline commands
 
 - With a selection, the command wraps it, leaving spaces at its ends outside. A selection over several lines is wrapped line by line, skipping blank lines and leaving block markers outside
 - When the whole selection already has the format, or the cursor is inside it, the command removes it. Existing `_` and `__` markers are recognised
 - Without a selection and outside the format, it inserts an empty pair with the cursor inside. Repeating it removes the empty pair
-- Inline Code uses a longer run of backticks when the text contains backticks
-- Link turns a selection into `[selection]()` with the cursor in the parentheses. Without a selection it inserts `[]()` with the cursor in the brackets. Inside a link it selects the destination
+- Removing unwraps the whole element even when only part of it is selected, and a caret at the edge of an element of the same format removes it. Inside inline code, away from its edges, the other inline commands are unavailable. Repeating the empty-pair toggle works only while the line holds other text
+- A wrap whose markers would not form emphasis is unavailable instead of silently leaving literal markers: the text at its edge is punctuation next to a letter or digit outside the selection (`a(foo)b` with `(foo)` selected), or starts or ends with whitespace. Link is unavailable when the label has unbalanced square brackets
+- Inline Code uses a longer run of backticks when the text contains backticks. When the text starts or ends with a backtick it also pads the text with one space on both sides inside the backticks, as CommonMark needs, and removing Inline Code strips that padding
+- A selection that partly overlaps elements of the command's own format removes their markers inside the span and wraps the union once: with `a **b** c` and `a **b` selected, Bold gives `**a b** c`
+- A selection that partly covers an element of another format is extended to cover it whole before wrapping, so the markers nest: with `a *b c* d` and `c* d` selected, Bold gives `a ***b c* d**`
+- Link turns a selection into `[selection]()` with the cursor in the parentheses. Without a selection it inserts `[]()` with the cursor in the brackets. Inside a link it selects the destination, and inside a reference link its label (`[label]` or `[text][label]`; the text of `[text][]`). Inside an autolink it selects the URL. A selection of several lines, or one that holds a link, beeps
+- An inline command whose selection spans more lines than the local parse allows (`⌘A` then `⌘B` in a large note) beeps, like one that has no text to format
 
 ### Block commands
 
-- They act on the cursor's line or on every non-blank line of the selection
+- They act on the cursor's line or on every non-blank line of the selection; a cursor on a blank line gets the marker. "Inside code" means inside a code block: with the cursor in an inline code span the block commands act
 - On a line in a quote they apply to what follows the `>` markers, so a heading becomes `> # Title`
 - Only Quote is available in a table, where it applies to the whole table. With a selection that also holds other lines, the other commands skip table lines and lines inside code, and beep when nothing is left to change
-- A heading command on a setext heading replaces its underline with `#` markers
-- A heading or list command replaces an existing heading or list marker. Repeating the command removes the marker. When the selected lines differ, the command applies to all of them
-- Quote adds one `>` level around whatever is there. Repeating it removes one level
+- Indented code outside a list counts as code like a fenced block, but no command acts on it: every command beeps there, Code Block included, because Code Block only removes fences
+- A heading command on a setext heading replaces its underline with `#` markers. A list command or Quote on a setext heading's text removes the underline too, so no thematic break is left behind
+- A heading or list command replaces an existing heading or list marker; a heading also replaces an item's indentation. Repeating the command removes the marker. When the selected lines differ, the command applies to all of them
+- Numbered List numbers the lines from 1, or continues the numbered list on the line right above (same indentation and quote level, same delimiter)
+- Quote removes one `>` level when every non-blank selected line is in a quote, and adds one level otherwise, so a nested quote is typed by hand. Adding includes the blank lines between the selected lines, so the quote stays one block, and removing strips them too
 - Code Block wraps the lines in fences, longer than any backtick run inside. Without text it inserts an empty block with the cursor in it. Inside a block it removes the fences
-- Check or uncheck: with several tasks selected, all become checked unless all already are. Without a task in the selection it beeps
+- In a quote the fences carry the same `>` markers. On an item's marker line the opening fence follows the marker and the line's text moves to the next line at the item's text column; the item's following lines are wrapped as they are. A selection across several items or quote levels, a task item, and a selection holding table or code lines beep
+- Check or uncheck: with several tasks selected, all become checked unless all already are. Without a task in the selection it beeps. Code and lines that are not tasks are skipped
+- Bulleted and Task List leave lines that already have that format alone. Numbered List renumbers every selected line. Removing a heading or list marker also drops the item's indentation. A selection that ends at the start of a line does not include that line
+- Quote on a table row also quotes a following line without a pipe, which is part of the table's paragraph. Quote on a selection that holds code between its first and last line beeps, because the code would end up outside the quote and split it. Code Block on a setext heading's text line closes the fence after the underline, so the heading stays whole
+- The checked state in the Format submenu: a block format counts as covering the selection when its elements are separated by at most a line break (a blank line between them means not formatted); the innermost task wins; Check Task is never checked, its title changes instead; Markdown Mode shows the same states; nothing is checked while the styling is older than the text near the selection
 
 ### Lists
 
 - `Return` in an item starts the next one with the same marker and indentation; a new task is unchecked. In the middle of an item, the rest of its text moves to the new item
-- `Return` on an empty item moves it out one level, or removes its marker at the top level
+- `Return` on an empty item moves it out one level, or removes its marker at the top level (the quote markers of an item in a quote stay). An empty item right under its parent's text counts as an item here, although a markdown parser reads that line as text
+- `Return` on an empty nested numbered item moves it out and numbers it after the previous item of the list it joins (the same number in an equal-numbered list, the next number otherwise, and its own number when the delimiter differs); the items after it in the joined list are renumbered, the old nested siblings are not. `Return` on a continuation line of an item finds the item by the line's text column, or else the nearest item above, and acts as on a non-empty item even when the item's own line is empty
+- `⇧Tab` does not renumber the items it leaves behind, and a selected top-level item with a child outdents nothing. `Tab` on several items moves an item whose previous sibling is also selected with it by the same amount, instead of nesting it under that sibling. Nesting under a task puts the item at the task's content column without the checkbox (`- [ ]` is column 2). Removing or leaving the first item of a numbered list does not renumber the items after it
+- With the caret at or before an item's marker, or inside it, `Return` is an ordinary line break. With a selection, the selection is replaced first; in Visual, when the selection holds a hidden marker of a pair, the pair rules keep the pair and no list rule acts
 - `⇧Return` adds a line to the same item: the note's own line ending (LF or CRLF) and the indentation of the item's text, never a Unicode line separator. Outside lists it acts as `Return`
-- `Tab` / `⇧Tab` in an item moves it and its children in or out one level. `Tab` does nothing on an item with no item above it to nest under. Outside lists, Tab types a tab as today
-- Numbered items after an inserted, removed, indented or outdented one are renumbered within the same list and the same undo step. A list whose numbers are all equal (`1.` `1.` `1.`) keeps them equal
+- `Tab` / `⇧Tab` in an item moves it and its children in or out one level. `Tab` nests an item under the item above it at the same level, at that item's text column (for a task, before its checkbox), after the children it already has; it does nothing on an item with no item above it to nest under. `⇧Tab` moves it out to its parent's column and does nothing at the top level. The items below it that were nested next to it stay where they are, so they end up under it. A selection over several items moves them all. A numbered item that starts a new nested list is numbered from 1, because a list starting at another number cannot interrupt a paragraph. Outside lists, Tab types a tab as today
+- Numbered items after an inserted, removed, indented or outdented one are renumbered within the same list and the same undo step. A list whose numbers are all equal (`1.` `1.` `1.`) keeps them equal, and a list keeps its first number. Backspace that removes a numbered item's marker renumbers the items after it as well, unless the item was the first of its list. A number never grows past 999999999, the largest a list marker may hold (CommonMark allows nine digits); later items keep that number, and a line that starts with more digits is not an item
+- The same holds for every key rule in this and the next section: with a selection, `Return` and `Tab` act on the text with the selection replaced, except in Visual when the selection holds a hidden marker of a pair, where the edit is the ordinary one and the pair rules keep the pair. The key rules do nothing while text is marked, while undoing or redoing, and for the app's own edits
 - None of this applies inside code
 
 ### Quotes, tables and code
 
 - `Return` at the end of a quote line starts the next line with the same `>` markers. On a line that holds only the markers it removes them and leaves the quote, without leaving a marker line behind
-- `Return` on a table row adds an empty row below it with as many cells as the table has. On an empty last row it removes the row and leaves the table, with the cursor on the line after it
-- `Return` in a code block always adds a line, since blank lines are normal in code. `↓` on the last code line leaves the block: the cursor goes to the line after the closing fence, or to the end of the note when the block ends it
+- `Return` on a table row adds an empty row below it with as many cells as the table has, and the cursor in its first cell. On the header row or the delimiter row the row becomes the first body row, after the delimiter row. With the caret at the start of a table's first line, `Return` is an ordinary line break
+- `Return` on an empty last row removes the row and leaves the table, with the cursor on the line after it. When the table ends the note, a line break is added for the cursor to land after it
+- `Return` in a quote acts only at the end of the line. On a line with only markers it deletes them and leaves an empty line. A table row inside a quote repeats the quote markers
+- `Return` in a code block always adds a line, since blank lines are normal in code. `↓` on the last code line leaves the block: the cursor goes to the line after the closing fence, or to the end of the note when the block ends it. Nothing happens when that target is the caret itself (an unclosed block with the caret at the end of the note) and in indented code. A last line that wraps over several rows is walked row by row first: `↓` leaves the block only from its last row
 - They act in both modes, never act while composing, and read the structure from the text like the list keys
 
 ### Finding the structure
 
 - The list keys and the commands must act at once, while styling can lag behind typing (D40). They read the structure from the text itself: the lines around the cursor for lists, quotes, headings and tables, and a scan of line starts from the top of the note for whether the cursor is in a fenced code block. They never parse the whole note on the main actor and never act on styling older than the text. The Return rules also need to know whether a line is the last of its block and whether the block ends the note
+- The key rules read the lines near the caret first and scan from the top of the note only for a line that can carry a rule (a marker, a quote, a pipe, an indented line, or a fence for `↓`); the budgets in Cost are still missed in a 1 MiB note, and D78 records the cached line index as the follow-up
+- A known limit: when a command re-indents the lines of its parse slice, a tab after a non-multiple-of-four indentation may expand differently from the whole-note parse
 - The pressed and checked states of the format bar and the Format submenu come from the styling, so they can follow typing with the same delay as the styling itself
 
 ## Slash menu
@@ -183,7 +205,7 @@ All commands work in both modes, change the text as one undo step each, and leav
 
 - Preview becomes Markdown Mode (`⇧⌘E`), checked while the note is shown in Markdown
 - Note Info shows `⇧⌘I`
-- A Format submenu holds all formatting commands with their shortcuts, checked where they apply at the cursor, then a separator and Show Format Bar. The commands are disabled without a note in the editor and while an overlay is open
+- A Format submenu holds all formatting commands with their shortcuts, checked where they apply at the cursor, then a separator and Show Format Bar. The commands are disabled without a note in the editor and while an overlay is open. Without the format bar (phase 4) the submenu has no Show Format Bar item and no trailing separator. The commands are in groups separated by lines: inline formats; headings; lists with Check Task (Uncheck Task while every task in the selection is checked); Quote and Code Block
 - Copy as Markdown (`⇧⌘C`) sits next to Export, and is disabled without a note or with an empty one. It acts on the note in the editor and, like `⌘C` there, does nothing while an overlay is open
 
 ## Settings, CLI and control protocol
@@ -236,7 +258,7 @@ PDF… keeps the Preview rendering, which stays in the code for this purpose onl
 - The scroll correction for a reveal reads the height that the changed block gained or lost after it was laid out. It never reads the positions of lines below it, which are valid only once laid out, and never reads a layout that an edit has not yet validated. It does not act on reveal changes that come from an edit. A mode switch keeps the first visible line in the same way
 - After every attribute-only change near the cursor, the redraw of display paragraphs and the restyle, the editor lays out the paragraphs around the cursor and asks for the insertion point again in the next run loop turn (`updateInsertionPointStateAndRestartTimer(true)`). Without it the cursor stays hidden after `Return` in a quote, a code block or a table, and until the next key after `Return` at the end of a line in a block edited for the first time
 - One text view serves both modes. The on-screen use of Preview goes: its view controller, its rendering pipeline, its click handling and the position mapping between the modes. `PreviewRenderer`, `PreviewDocument`, and the text view, theme and layout fragments that draw them stay for the PDF export, and the table view is shared with the grid in Visual
-- The panel's key handling covers only `⌘`, `⇧⌘` and `⌃` with a character (`NotesPanel.controlAction`, `PanelAction(keyCode:layout:)`). Phase 2 extends it with `⌥⌘` shortcuts and matching digits by key position, before the mode and Note Info shortcuts move
+- The panel's key handling covers `⌘`, `⇧⌘`, `⌥⌘` and `⌃` with a character (`NotesPanel.controlAction`, `PanelAction(keyCode:layout:)`). Digits after `⇧⌘` match by key position, and the keypad's Enter counts as `Return` (the numeric-pad and function flags are ignored when matching)
 
 ### Text view
 
@@ -255,6 +277,7 @@ PDF… keeps the Preview rendering, which stays in the code for this purpose onl
 ### Cost
 
 - Parsing and styling the whole note takes 0.6 s at 1 MiB, and applying the attributes 40 ms. None of it happens per key on the main actor: the whole note is parsed off the main actor, one parse at a time with keystrokes coalesced (D40), every finished parse is delivered even when newer text waits, hidden ranges and style runs shift with an edit until a parse of the newer text arrives (D40), and the editing rules read the shifted ranges, not a fresh parse. In a 1 MiB note the display can lag typing by up to the time of one parse. A parse of only the changed blocks is added if the manual check of a 1 MiB note shows the lag. The maintainer's measurement of that lag is pending, so no such parse is added yet
+- Formatting commands and list keys run on the main actor on the text, not on a parse of the note (D78). The budgets are 5 ms for a key rule and 2 ms for a command, and they are missed in a 1 MiB note until the cached line index of D78 exists. Measured in a 1 MiB note (release, median): Return or Tab in a list item about 8 ms, Return in a quote 18 ms, Return after many code fences 32 ms, a heading or task command 6 to 7 ms. An inline command parses a slice of at most 32 KiB around the selection: 30 ms in a 1 KiB paragraph, 21 ms at the cap. The cost is the scan of line starts from the top of the note, run up to three times by an inline command; a cached line index removes it
 - Lookups of elements, blocks and revealed sets are by position and do not grow with the note. The text for assistive apps and a refresh of the model after an edit are where work would grow with the note
 
 ### What the core delivers
@@ -317,12 +340,12 @@ Manual checks for phase 2, which no scripted check could make. Each becomes a ro
 
 ## Document changes
 
-Made together with the implementation of phases 3 and 4, not before:
+Made together with the implementation of phase 4, not before:
 
-- `docs/spec/app.md`: the Format submenu and the format bar in the action menu, shortcuts and editor sections, and the slash menu
-- `docs/app-checklist.md`: the manual checks of formatting commands, the slash menu and the format bar
-- `docs/decisions.md`: the decisions those phases take
-- `Skills/eminor/` and `README.md`: only if a phase changes the CLI or a user-visible feature listed there
+- `docs/spec/app.md`: the format bar in the action menu, and the slash menu
+- `docs/app-checklist.md`: the manual checks of the slash menu and the format bar
+- `docs/decisions.md`: the decisions that phase takes
+- `Skills/eminor/` and `README.md`: only if the phase changes the CLI or a user-visible feature listed there
 
 ## Open questions
 

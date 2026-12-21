@@ -1,4 +1,5 @@
 #if os(macOS)
+    import EMinorCore
     import Testing
 
     @testable import EMinorAppCore
@@ -16,14 +17,72 @@
         private func exportSubmenu(isEnabled: Bool = true) -> ActionMenu.Entry {
             .submenu(
                 ActionMenu.Submenu(
-                    items: [
-                        ActionMenu.Item(
-                            action: .exportMarkdown,
-                            isEnabled: isEnabled,
-                            isChecked: false,
-                            isPinned: false
-                        ),
-                        ActionMenu.Item(action: .exportPDF, isEnabled: isEnabled, isChecked: false, isPinned: false),
+                    kind: .export,
+                    entries: [
+                        item(.exportMarkdown, isEnabled: isEnabled),
+                        item(.exportPDF, isEnabled: isEnabled),
+                    ]
+                )
+            )
+        }
+
+        private func submenu(_ kind: ActionMenu.Submenu.Kind, in entries: [ActionMenu.Entry]) -> ActionMenu.Submenu? {
+            for entry in entries {
+                if case .submenu(let submenu) = entry, submenu.kind == kind {
+                    return submenu
+                }
+            }
+            return nil
+        }
+
+        private func formatEntries(
+            formatState: FormatState?,
+            isSwitcherPresented: Bool = false,
+            isNoteInfoPresented: Bool = false
+        ) -> [ActionMenu.Entry] {
+            ActionMenu.entries(
+                hasFolder: true,
+                hasNote: formatState != nil,
+                canTrash: true,
+                canTogglePin: true,
+                isPinned: false,
+                canExport: true,
+                canShowInFinder: true,
+                isSwitcherPresented: isSwitcherPresented,
+                isNoteInfoPresented: isNoteInfoPresented,
+                isMarkdownMode: false,
+                history: HistoryAvailability(canGoBack: true, canGoForward: true),
+                formatState: formatState
+            )
+        }
+
+        private func formatSubmenu(
+            isEnabled: Bool = true,
+            checked: Set<FormatCommand> = [],
+            isEveryTaskChecked: Bool = false
+        ) -> ActionMenu.Entry {
+            func command(_ command: FormatCommand) -> ActionMenu.Entry {
+                .item(
+                    ActionMenu.Item(
+                        action: .format(command),
+                        isEnabled: isEnabled,
+                        isChecked: checked.contains(command),
+                        isEveryTaskChecked: command == .toggleTask && isEveryTaskChecked
+                    )
+                )
+            }
+            return .submenu(
+                ActionMenu.Submenu(
+                    kind: .format,
+                    entries: [
+                        command(.bold), command(.italic), command(.strikethrough), command(.inlineCode),
+                        command(.link),
+                        .separator,
+                        command(.heading1), command(.heading2), command(.heading3),
+                        .separator,
+                        command(.bulletedList), command(.numberedList), command(.taskList), command(.toggleTask),
+                        .separator,
+                        command(.quote), command(.codeBlock),
                     ]
                 )
             )
@@ -31,7 +90,7 @@
 
         private func submenu(in entries: [ActionMenu.Entry]) -> ActionMenu.Submenu? {
             for entry in entries {
-                if case .submenu(let submenu) = entry {
+                if case .submenu(let submenu) = entry, submenu.kind == .export {
                     return submenu
                 }
             }
@@ -60,7 +119,8 @@
                 isSwitcherPresented: false,
                 isNoteInfoPresented: false,
                 isMarkdownMode: false,
-                history: HistoryAvailability(canGoBack: true, canGoForward: true)
+                history: HistoryAvailability(canGoBack: true, canGoForward: true),
+                formatState: FormatState()
             )
             #expect(
                 entries == [
@@ -69,6 +129,7 @@
                     item(.noteInfo),
                     item(.showInFinder),
                     item(.toggleMarkdownMode),
+                    formatSubmenu(),
                     .separator,
                     item(.back),
                     item(.forward),
@@ -371,13 +432,15 @@
         @Test
         func submenuIsEnabledWhenAnyItemIsEnabled() {
             let submenu = ActionMenu.Submenu(
-                items: [
-                    ActionMenu.Item(action: .exportMarkdown, isEnabled: false, isChecked: false, isPinned: false),
-                    ActionMenu.Item(action: .exportPDF, isEnabled: true, isChecked: false, isPinned: false),
+                kind: .export,
+                entries: [
+                    item(.exportMarkdown, isEnabled: false),
+                    .separator,
+                    item(.exportPDF, isEnabled: true),
                 ]
             )
             #expect(submenu.isEnabled)
-            #expect(!ActionMenu.Submenu(items: []).isEnabled)
+            #expect(!ActionMenu.Submenu(kind: .export, entries: [.separator]).isEnabled)
         }
 
         @Test(arguments: [true, false], [true, false])
@@ -421,6 +484,47 @@
                 history: HistoryAvailability(canGoBack: true, canGoForward: true)
             )
             #expect(entry(.copyAsMarkdown, in: entries) == item(.copyAsMarkdown, isEnabled: enabled))
+        }
+
+        @Test
+        func formatSubmenuSitsAfterMarkdownModeAndTitlesByKind() {
+            let entries = formatEntries(formatState: FormatState())
+            let markdownMode = entries.firstIndex(of: item(.toggleMarkdownMode))
+            let format = entries.firstIndex(of: formatSubmenu())
+            #expect(markdownMode != nil)
+            #expect(format == markdownMode.map { $0 + 1 })
+            #expect(submenu(.format, in: entries)?.kind == .format)
+            #expect(submenu(.export, in: entries)?.kind == .export)
+        }
+
+        @Test
+        func formatItemsAreCheckedFromTheState() {
+            let state = FormatState(commands: [.bold, .heading2, .quote])
+            let entries = formatEntries(formatState: state)
+            #expect(entries.contains(formatSubmenu(checked: [.bold, .heading2, .quote])))
+        }
+
+        @Test(arguments: [true, false])
+        func checkTaskReadsTheStateOfEveryTask(isEveryTaskChecked: Bool) {
+            let entries = formatEntries(formatState: FormatState(isEveryTaskChecked: isEveryTaskChecked))
+            #expect(entries.contains(formatSubmenu(isEveryTaskChecked: isEveryTaskChecked)))
+        }
+
+        @Test
+        func formatIsDisabledWithoutANote() {
+            let entries = formatEntries(formatState: nil)
+            #expect(entries.contains(formatSubmenu(isEnabled: false)))
+            #expect(submenu(.format, in: entries)?.isEnabled == false)
+        }
+
+        @Test(arguments: [(true, false), (false, true), (true, true)])
+        func formatIsDisabledWhileAnOverlayIsOpen(isSwitcherPresented: Bool, isNoteInfoPresented: Bool) {
+            let entries = formatEntries(
+                formatState: FormatState(commands: [.bold]),
+                isSwitcherPresented: isSwitcherPresented,
+                isNoteInfoPresented: isNoteInfoPresented
+            )
+            #expect(entries.contains(formatSubmenu(isEnabled: false, checked: [.bold])))
         }
     }
 #endif

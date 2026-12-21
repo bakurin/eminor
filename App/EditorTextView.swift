@@ -353,13 +353,7 @@ final class EditorTextView: NSTextView {
         guard !isApplyingRule, let visual else {
             return nil
         }
-        let circumstances = EditRuleGate.Circumstances(
-            isUndoingOrRedoing: undoManager?.isUndoing == true || undoManager?.isRedoing == true,
-            hasMarkedText: hasMarkedText(),
-            isAppEdit: isAppEdit
-        )
-        let gate = EditRuleGate(mode: visual.isVisual ? .visual : .markdown)
-        let decision = gate.decision(for: editKind, circumstances: circumstances)
+        let decision = EditRuleGate(mode: editorMode).decision(for: editKind, circumstances: circumstances())
         if decision.appliesItemMarkerBackspace, isBackspace, replacement.isEmpty,
             let result = itemMarkerBackspace(deleting: range)
         {
@@ -399,7 +393,13 @@ final class EditorTextView: NSTextView {
         return "-*+0123456789".unicodeScalars.contains(first)
     }
 
+    // A result without edits only places the selection, so it adds nothing to the undo history
     private func perform(_ result: EditResult) {
+        defer { scrollRangeToVisible(selectedRange()) }
+        guard !result.edits.isEmpty else {
+            setSelectedRange(result.selection)
+            return
+        }
         guard let storage = textContentStorage?.textStorage else {
             return
         }
@@ -425,6 +425,165 @@ final class EditorTextView: NSTextView {
             )
         )
         breakUndoCoalescing()
+    }
+
+    // MARK: Key rules and formatting commands
+
+    private enum KeyRule {
+        case newline
+        case lineBreak
+        case indent
+        case outdent
+    }
+
+    // ⇧Return reaches the text view as `insertNewline:` with the modifier only on the event, since the system key
+    // bindings map nothing else to `insertLineBreak:` than Control-Return
+    override func insertNewline(_ sender: Any?) {
+        if isShiftReturnEvent {
+            insertLineBreak(sender)
+            return
+        }
+        insertNewlineWithRules(sender)
+    }
+
+    // Never `super`: its line separator would put U+2028 in a markdown note
+    override func insertLineBreak(_ sender: Any?) {
+        if let result = keyRuleResult(.lineBreak) {
+            perform(result)
+            return
+        }
+        insertNewlineWithRules(sender)
+    }
+
+    private var isShiftReturnEvent: Bool {
+        guard let event = NSApp.currentEvent, event.type == .keyDown else {
+            return false
+        }
+        let isReturn = UInt32(event.keyCode) == KeyCodes.returnKey || UInt32(event.keyCode) == KeyCodes.keypadEnter
+        return isReturn && event.modifierFlags.intersection(.deviceIndependentFlagsMask).contains(.shift)
+    }
+
+    private func insertNewlineWithRules(_ sender: Any?) {
+        if let result = keyRuleResult(.newline) {
+            perform(result)
+            return
+        }
+        super.insertNewline(sender)
+    }
+
+    override func insertTab(_ sender: Any?) {
+        if let result = keyRuleResult(.indent) {
+            perform(result)
+            return
+        }
+        super.insertTab(sender)
+    }
+
+    override func insertBacktab(_ sender: Any?) {
+        if let result = keyRuleResult(.outdent) {
+            perform(result)
+            return
+        }
+        super.insertBacktab(sender)
+    }
+
+    func perform(_ command: FormatCommand) {
+        guard EditRuleGate(mode: editorMode).allowsFormatCommands(circumstances: circumstances()) else {
+            return
+        }
+        switch Formatting.apply(command, selection: selectedRange(), body: nativeBody()) {
+        case .edit(let result):
+            perform(result)
+        case .unavailable:
+            NSSound.beep()
+        }
+    }
+
+    private var editorMode: NoteOpenMode {
+        visual?.isVisual == true ? .visual : .markdown
+    }
+
+    private func circumstances(pairRulesChangeEdit: Bool = false) -> EditRuleGate.Circumstances {
+        EditRuleGate.Circumstances(
+            isUndoingOrRedoing: undoManager?.isUndoing == true || undoManager?.isRedoing == true,
+            hasMarkedText: hasMarkedText(),
+            isAppEdit: isAppEdit,
+            pairRulesChangeEdit: pairRulesChangeEdit
+        )
+    }
+
+    // The text system's string is a bridged UTF-16 string; the core's text work needs native UTF-8 storage
+    private func nativeBody() -> String {
+        String(decoding: string.utf8, as: UTF8.self)
+    }
+
+    private func keyRuleResult(_ rule: KeyRule) -> EditResult? {
+        let selection = selectedRange()
+        guard !isApplyingRule, visual != nil, KeyRuleFilter.mayHaveKeyRule(in: selection, text: string as NSString)
+        else {
+            return nil
+        }
+        var pairRulesChangeEdit = false
+        if editorMode == .visual, rule == .newline || rule == .lineBreak {
+            pairRulesChangeEdit = pairRulesChangeNewline(replacing: selection)
+        }
+        let gate = EditRuleGate(mode: editorMode)
+        guard
+            gate.decision(for: .typing, circumstances: circumstances(pairRulesChangeEdit: pairRulesChangeEdit))
+                .appliesKeyRules
+        else {
+            return nil
+        }
+        let body = nativeBody()
+        switch rule {
+        case .newline: return BlockReturn.returnKey(selection: selection, body: body)
+        case .lineBreak: return ListKeys.lineBreak(selection: selection, body: body)
+        case .indent: return ListKeys.indent(selection: selection, body: body)
+        case .outdent: return ListKeys.outdent(selection: selection, body: body)
+        }
+    }
+
+    private func pairRulesChangeNewline(replacing range: NSRange) -> Bool {
+        guard let visual else {
+            return false
+        }
+        let pairs = visual.model.markerPairs(near: range, revealed: visual.revealed)
+        return HiddenMarkerEdit.edits(for: TextEdit(range: range, replacement: "\n"), kind: .typing, pairs: pairs)
+            != nil
+    }
+
+    // MARK: Down out of code
+
+    private func moveOutOfCode() -> Bool {
+        let selection = selectedRange()
+        guard selection.length == 0, !hasMarkedText(),
+            KeyRuleFilter.nextLineIsFence(after: selection.location, text: string as NSString),
+            isOnLastRowOfLine(selection.location),
+            let target = BlockReturn.lineDown(from: selection.location, body: nativeBody())
+        else {
+            return false
+        }
+        extensionAnchor = nil
+        var landing = target
+        if let visual = visualCoordinator {
+            let text = string as NSString
+            landing = visual.cursor(for: text).verticalLanding(proposed: target, direction: .forward, column: 0)
+        }
+        withMovement(.cursorKey) { setSelectedRange(NSRange(location: landing, length: 0)) }
+        scrollRangeToVisible(selectedRange())
+        return true
+    }
+
+    // A long last line wraps into several rows, and ↓ must walk through them before it leaves the block
+    private func isOnLastRowOfLine(_ offset: Int) -> Bool {
+        let text = string as NSString
+        var start = 0
+        var end = 0
+        var contentsEnd = 0
+        text.getLineStart(&start, end: &end, contentsEnd: &contentsEnd, for: NSRange(location: offset, length: 0))
+        let caretRow = firstRect(forCharacterRange: NSRange(location: offset, length: 0), actualRange: nil)
+        let endRow = firstRect(forCharacterRange: NSRange(location: contentsEnd, length: 0), actualRange: nil)
+        return abs(caretRow.midY - endRow.midY) < 1
     }
 
     // MARK: Selection after undo and redo
@@ -526,6 +685,9 @@ final class EditorTextView: NSTextView {
     }
 
     override func moveDown(_ sender: Any?) {
+        if moveOutOfCode() {
+            return
+        }
         moveVertically(.forward) { super.moveDown(sender) }
     }
 

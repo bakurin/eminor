@@ -54,9 +54,14 @@ final class NotesPanel: NSPanel {
     private static let keypadEnterKey = "\u{3}"
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        guard let key = event.charactersIgnoringModifiers?.lowercased() else {
+        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([
+            .numericPad, .function,
+        ])
+        guard var key = event.charactersIgnoringModifiers?.lowercased() else {
             return super.performKeyEquivalent(with: event)
+        }
+        if key == Self.keypadEnterKey {
+            key = Self.returnKey
         }
         let hasShift: Bool
         switch modifiers {
@@ -72,11 +77,15 @@ final class NotesPanel: NSPanel {
         if key == "t", !hasShift, let onEditTags, onEditTags() {
             return true
         }
-        if key == Self.returnKey || key == Self.keypadEnterKey, !hasShift, let onCreateFromQuery, onCreateFromQuery() {
+        if key == Self.returnKey, !hasShift, let onCreateFromQuery, onCreateFromQuery() {
             return true
         }
         if key == "k", !hasShift, let onShowActionMenu {
             onShowActionMenu()
+            return true
+        }
+        if hasShift, !isComposingText, let action = PanelAction(commandShiftKeyCode: UInt32(event.keyCode)) {
+            onAction?(action)
             return true
         }
         if !hasShift, key.count == 1, let character = key.first, let action = PanelAction(commandKey: character) {

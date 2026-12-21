@@ -1,5 +1,6 @@
 #if os(macOS)
     import Carbon.HIToolbox
+    import EMinorCore
     import Testing
 
     @testable import EMinorAppCore
@@ -17,6 +18,20 @@
             (action: PanelAction.moveToTrash, shortcut: PanelShortcut.control("x")),
             (action: PanelAction.openSettings, shortcut: PanelShortcut.command(",")),
             (action: PanelAction.hidePanel, shortcut: PanelShortcut.command("w")),
+            (action: PanelAction.format(.bold), shortcut: PanelShortcut.command("b")),
+            (action: PanelAction.format(.italic), shortcut: PanelShortcut.command("i")),
+            (action: PanelAction.format(.strikethrough), shortcut: PanelShortcut.commandShift("s")),
+            (action: PanelAction.format(.inlineCode), shortcut: PanelShortcut.command("e")),
+            (action: PanelAction.format(.link), shortcut: PanelShortcut.command("l")),
+            (action: PanelAction.format(.toggleTask), shortcut: PanelShortcut.command("\r")),
+            (action: PanelAction.format(.heading1), shortcut: PanelShortcut.commandOption("1")),
+            (action: PanelAction.format(.heading2), shortcut: PanelShortcut.commandOption("2")),
+            (action: PanelAction.format(.heading3), shortcut: PanelShortcut.commandOption("3")),
+            (action: PanelAction.format(.numberedList), shortcut: PanelShortcut.commandShift("7")),
+            (action: PanelAction.format(.bulletedList), shortcut: PanelShortcut.commandShift("8")),
+            (action: PanelAction.format(.taskList), shortcut: PanelShortcut.commandShift("9")),
+            (action: PanelAction.format(.quote), shortcut: PanelShortcut.commandShift("b")),
+            (action: PanelAction.format(.codeBlock), shortcut: PanelShortcut.commandOption("c")),
         ])
         func shortcutOfEachAction(action: PanelAction, shortcut: PanelShortcut) {
             #expect(action.shortcut == shortcut)
@@ -62,14 +77,36 @@
             #expect(PanelAction(commandShiftKey: key) == nil)
         }
 
-        @Test(arguments: ["e", "i"] as [Character])
-        func commandEAndCommandIAreFreeForTheEditor(key: Character) {
-            #expect(PanelAction(commandKey: key) == nil)
+        @Test
+        func everyFormatCommandIsAnAction() {
+            for command in FormatCommand.allCases {
+                #expect(PanelAction.allCases.contains(.format(command)))
+            }
+            #expect(PanelAction.allCases.count == Set(PanelAction.allCases).count)
         }
 
-        @Test(arguments: ["e", "i", "c", "1", "\u{43f}"] as [Character])
-        func noActionUsesCommandOptionYet(key: Character) {
+        @Test(arguments: ["a", "d", "j", "4", "\u{43f}"] as [Character])
+        func otherCommandOptionKeysMapToNoAction(key: Character) {
             #expect(PanelAction(commandOptionKey: key) == nil)
+        }
+
+        @Test(arguments: [
+            (code: kVK_ANSI_7, action: PanelAction.format(.numberedList)),
+            (code: kVK_ANSI_8, action: PanelAction.format(.bulletedList)),
+            (code: kVK_ANSI_9, action: PanelAction.format(.taskList)),
+        ])
+        func commandShiftDigitsMatchByKeyCodeWhateverTheLayoutTypes(code: Int, action: PanelAction) {
+            #expect(PanelAction(commandShiftKeyCode: UInt32(code)) == action)
+        }
+
+        @Test(arguments: [kVK_ANSI_1, kVK_ANSI_0, kVK_ANSI_A, kVK_ANSI_B, kVK_Return, kVK_ANSI_Comma])
+        func otherKeyCodesAfterCommandShiftMapToNoAction(code: Int) {
+            #expect(PanelAction(commandShiftKeyCode: UInt32(code)) == nil)
+        }
+
+        @Test
+        func commandReturnIsTheTaskToggle() {
+            #expect(PanelAction(commandKey: "\r") == .format(.toggleTask))
         }
 
         @Test(arguments: [

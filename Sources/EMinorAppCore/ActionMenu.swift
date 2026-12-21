@@ -1,4 +1,6 @@
 #if os(macOS)
+    import EMinorCore
+
     /// The content of the panel's action menu for the current panel state.
     public enum ActionMenu {
         public struct Item: Equatable, Sendable {
@@ -7,22 +9,44 @@
             public let isChecked: Bool
             /// Whether the note Pin acts on is pinned, so the title can read Pin or Unpin; `false` for other actions
             public let isPinned: Bool
+            /// Whether every task in the selection is checked, so the title can read Check Task or Uncheck Task;
+            /// `false` for other actions
+            public let isEveryTaskChecked: Bool
 
-            init(action: PanelAction, isEnabled: Bool, isChecked: Bool, isPinned: Bool = false) {
+            init(
+                action: PanelAction,
+                isEnabled: Bool,
+                isChecked: Bool,
+                isPinned: Bool = false,
+                isEveryTaskChecked: Bool = false
+            ) {
                 self.action = action
                 self.isEnabled = isEnabled
                 self.isChecked = isChecked
                 self.isPinned = isPinned
+                self.isEveryTaskChecked = isEveryTaskChecked
             }
         }
 
         /// A group of items shown as a submenu
         public struct Submenu: Equatable, Sendable {
-            public let items: [Item]
+            /// Which submenu this is, so the app can title it
+            public enum Kind: Equatable, Sendable {
+                case export
+                case format
+            }
+
+            public let kind: Kind
+            public let entries: [Entry]
 
             /// Whether any item is enabled
             public var isEnabled: Bool {
-                items.contains(where: \.isEnabled)
+                entries.contains {
+                    if case .item(let item) = $0 {
+                        return item.isEnabled
+                    }
+                    return false
+                }
             }
         }
 
@@ -51,6 +75,9 @@
         /// switcher and the note info do not affect them.
         /// The Export items are disabled without a folder or a note and when `canExport` is `false`; the switcher
         /// does not affect them. Copy as Markdown follows the same rules.
+        /// The Format submenu follows Markdown Mode. Its items are disabled without a note (`formatState` is `nil`)
+        /// and while the switcher or the note info is open, and are checked from `formatState`; Check Task carries
+        /// `isEveryTaskChecked`.
         public static func entries(
             hasFolder: Bool,
             hasNote: Bool,
@@ -62,7 +89,8 @@
             isSwitcherPresented: Bool,
             isNoteInfoPresented: Bool,
             isMarkdownMode: Bool,
-            history: HistoryAvailability
+            history: HistoryAvailability,
+            formatState: FormatState? = nil
         ) -> [Entry] {
             func item(
                 _ action: PanelAction,
@@ -73,21 +101,49 @@
                 .item(Item(action: action, isEnabled: isEnabled, isChecked: isChecked, isPinned: isPinned))
             }
             let canExportNote = Self.canExportNote(hasFolder: hasFolder, hasNote: hasNote, canExport: canExport)
+            let canFormat = formatState != nil && !isSwitcherPresented && !isNoteInfoPresented
+            func formatItem(_ command: FormatCommand) -> Entry {
+                .item(
+                    Item(
+                        action: .format(command),
+                        isEnabled: canFormat,
+                        isChecked: formatState?.commands.contains(command) ?? false,
+                        isEveryTaskChecked: command == .toggleTask && formatState?.isEveryTaskChecked == true
+                    )
+                )
+            }
             return [
                 item(.newNote, isEnabled: hasFolder),
                 item(.openNote, isEnabled: hasFolder, isChecked: isSwitcherPresented),
                 item(.noteInfo, isEnabled: hasFolder && hasNote, isChecked: isNoteInfoPresented),
                 item(.showInFinder, isEnabled: hasFolder && canShowInFinder),
                 item(.toggleMarkdownMode, isEnabled: hasFolder && hasNote, isChecked: isMarkdownMode),
+                .submenu(
+                    Submenu(
+                        kind: .format,
+                        entries: [
+                            formatItem(.bold), formatItem(.italic), formatItem(.strikethrough),
+                            formatItem(.inlineCode), formatItem(.link),
+                            .separator,
+                            formatItem(.heading1), formatItem(.heading2), formatItem(.heading3),
+                            .separator,
+                            formatItem(.bulletedList), formatItem(.numberedList), formatItem(.taskList),
+                            formatItem(.toggleTask),
+                            .separator,
+                            formatItem(.quote), formatItem(.codeBlock),
+                        ]
+                    )
+                ),
                 .separator,
                 item(.back, isEnabled: hasFolder && history.canGoBack),
                 item(.forward, isEnabled: hasFolder && history.canGoForward),
                 .separator,
                 .submenu(
                     Submenu(
-                        items: [
-                            Item(action: .exportMarkdown, isEnabled: canExportNote, isChecked: false),
-                            Item(action: .exportPDF, isEnabled: canExportNote, isChecked: false),
+                        kind: .export,
+                        entries: [
+                            item(.exportMarkdown, isEnabled: canExportNote),
+                            item(.exportPDF, isEnabled: canExportNote),
                         ]
                     )
                 ),

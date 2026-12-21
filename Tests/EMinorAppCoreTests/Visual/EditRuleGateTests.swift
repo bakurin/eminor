@@ -47,7 +47,36 @@
 
                 #expect(!decision.appliesPairRules)
                 #expect(!decision.appliesItemMarkerBackspace)
+                #expect(!decision.appliesKeyRules)
             }
+        }
+
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
+        private func keyRulesActInBothModesOnTyping(_ mode: NoteOpenMode) {
+            #expect(EditRuleGate(mode: mode).decision(for: .typing).appliesKeyRules)
+        }
+
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
+        private func keyRulesStandAsideWhenThePairRulesChangeTheEdit(_ mode: NoteOpenMode) {
+            let circumstances = EditRuleGate.Circumstances(pairRulesChangeEdit: true)
+            let decision = EditRuleGate(mode: mode).decision(for: .typing, circumstances: circumstances)
+
+            #expect(!decision.appliesKeyRules)
+            #expect(decision.appliesPairRules == (mode == .visual))
+        }
+
+        @Test(arguments: [EditKind.delete, .cut, .paste])
+        private func otherKindsHaveNoKeyRules(_ kind: EditKind) {
+            #expect(!EditRuleGate(mode: .visual).decision(for: kind).appliesKeyRules)
+        }
+
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
+        private func formatCommandsActUnlessTextIsMarked(_ mode: NoteOpenMode) {
+            let gate = EditRuleGate(mode: mode)
+
+            #expect(gate.allowsFormatCommands())
+            #expect(!gate.allowsFormatCommands(circumstances: EditRuleGate.Circumstances(hasMarkedText: true)))
+            #expect(gate.allowsFormatCommands(circumstances: EditRuleGate.Circumstances(isUndoingOrRedoing: true)))
         }
     }
 #endif

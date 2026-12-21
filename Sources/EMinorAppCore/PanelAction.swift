@@ -1,7 +1,9 @@
 #if os(macOS)
+    import EMinorCore
+
     /// An action of the panel's action menu. An action with a shortcut shares it between the menu and the panel's key
     /// handling; the export actions have none.
-    public enum PanelAction: CaseIterable, Sendable {
+    public enum PanelAction: CaseIterable, Equatable, Hashable, Sendable {
         case newNote
         case openNote
         case noteInfo
@@ -16,6 +18,13 @@
         case exportMarkdown
         case exportPDF
         case copyAsMarkdown
+        case format(FormatCommand)
+
+        public static let allCases: [PanelAction] =
+            [
+                .newNote, .openNote, .noteInfo, .showInFinder, .toggleMarkdownMode, .back, .forward, .togglePin,
+                .moveToTrash, .openSettings, .hidePanel, .exportMarkdown, .exportPDF, .copyAsMarkdown,
+            ] + FormatCommand.allCases.map { .format($0) }
 
         public var shortcut: PanelShortcut? {
             switch self {
@@ -30,6 +39,7 @@
             case .moveToTrash: .control("x")
             case .openSettings: .command(",")
             case .hidePanel: .command("w")
+            case .format(let command): command.shortcut
             case .showInFinder, .exportMarkdown, .exportPDF: nil
             }
         }
@@ -42,6 +52,16 @@
         /// The action whose shortcut is ⇧⌘ plus `commandShiftKey`, or `nil` for any other key.
         public init?(commandShiftKey: Character) {
             self.init(shortcut: .commandShift(commandShiftKey))
+        }
+
+        /// The action whose shortcut is ⇧⌘ plus the digit at the US position of the key `commandShiftKeyCode`, whatever
+        /// the layout types there, or `nil`. `⇧7` types different characters on different layouts, so these shortcuts
+        /// are matched by position.
+        public init?(commandShiftKeyCode keyCode: UInt32) {
+            guard let character = KeyCodes.ansiCharacter(forKeyCode: keyCode), Self.digits.contains(character) else {
+                return nil
+            }
+            self.init(shortcut: .commandShift(character))
         }
 
         /// The action whose shortcut is ⌥⌘ plus `commandOptionKey`, or `nil` for any other key.
@@ -91,6 +111,27 @@
                 return nil
             }
             self = action
+        }
+    }
+
+    extension FormatCommand {
+        fileprivate var shortcut: PanelShortcut {
+            switch self {
+            case .bold: .command("b")
+            case .italic: .command("i")
+            case .strikethrough: .commandShift("s")
+            case .inlineCode: .command("e")
+            case .link: .command("l")
+            case .heading1: .commandOption("1")
+            case .heading2: .commandOption("2")
+            case .heading3: .commandOption("3")
+            case .numberedList: .commandShift("7")
+            case .bulletedList: .commandShift("8")
+            case .taskList: .commandShift("9")
+            case .quote: .commandShift("b")
+            case .codeBlock: .commandOption("c")
+            case .toggleTask: .command("\r")
+            }
         }
     }
 #endif

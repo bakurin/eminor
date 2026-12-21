@@ -249,6 +249,10 @@ final class PanelController: PanelControlling {
             if canExportNote, !overlays.isAnyPresented {
                 editor.copyAsMarkdown()
             }
+        case .format(let command):
+            if hasNote, !overlays.isAnyPresented {
+                editor.perform(command)
+            }
         case .back:
             moveThroughHistory(.back)
         case .forward:
@@ -318,7 +322,8 @@ final class PanelController: PanelControlling {
             isSwitcherPresented: switcher.isPresented,
             isNoteInfoPresented: overlays.noteInfo.isPresented,
             isMarkdownMode: session.mode == .markdown,
-            history: session.historyAvailability
+            history: session.historyAvailability,
+            formatState: hasNote ? editor.formatState() : nil
         )
     }
 
@@ -333,6 +338,9 @@ final class PanelController: PanelControlling {
         }
         if let chosen {
             perform(chosen)
+            if case .format = chosen {
+                content.focus()
+            }
         } else {
             content.focus()
         }

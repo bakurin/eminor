@@ -1,6 +1,6 @@
 # Mac app — v1
 
-Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Visual and Markdown modes, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar, the Share button and Export (Markdown and PDF) through the action menu, notes that are not downloaded (verification on a real iCloud folder pending) and note history (Back and Forward).
+Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styling, code highlighting, Visual and Markdown modes, formatting commands with the list, quote and table keys and the Format submenu, switcher with its hint bar, Note Info, Settings window, About panel, live config reload, command-line tool installation, agent skill installation, panel window options (scroll bars, always on top, inactive opacity), the panel toolbar with the switcher's search item, the note title in the panel's title bar, the Share button and Export (Markdown and PDF) through the action menu, notes that are not downloaded (verification on a real iCloud folder pending) and note history (Back and Forward).
 
 ## App type
 
@@ -57,6 +57,11 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 | `⇧⌘I` | Show or hide the open note's info (does nothing without a note in the editor) |
 | `⇧⌘E` | Switch the open note between Visual and Markdown (does nothing without a note in the editor) |
 | `⇧⌘C` | Copy as Markdown: the selection's markdown, or the whole body without a selection (does nothing without a note, with an empty one, or while the switcher or the note info is open) |
+| `⌘B` `⌘I` `⇧⌘S` `⌘E` `⌘L` | Bold, Italic, Strikethrough, Inline Code, Link on the note in the editor |
+| `⌥⌘1`–`⌥⌘3` | Heading 1–3 |
+| `⇧⌘7` `⇧⌘8` `⇧⌘9` | Numbered, Bulleted and Task List |
+| `⇧⌘B` `⌥⌘C` | Quote, Code Block |
+| `⌘↵` | Check or uncheck the task at the cursor (in the switcher, create a note from the query) |
 | `⌘[` | Back: show the previous note of the [note history](#note-history) |
 | `⌘]` | Forward: show the next note of the note history, as `⌘[` does |
 | `Esc` | Cancel the tag field if open, otherwise close the switcher or the note info if open, otherwise hide the panel |
@@ -70,7 +75,8 @@ Status: **Draft**. Behaviour of `EMinor.app`. Implemented: skeleton, editor styl
 
 On a keyboard layout where `[` and `]` need a modifier (German, Swiss, French), `⌘` with the keys at the US bracket positions acts as `⌘[` and `⌘]`; a layout that types the brackets plainly is matched by character only.
 
-- `⌘E` and `⌘I` are not panel shortcuts: the editor uses them for Inline Code and Italic (D77)
+- `⌘E` and `⌘I` reach the editor as Inline Code and Italic, like the other formatting shortcuts ([Formatting commands](visual-editor.md#formatting-commands), D77). They do nothing without a note in the editor and while the switcher or the note info is open, and beep where the command is unavailable
+- `⌘` with the keypad's Enter acts as `⌘↵`. `⇧⌘7`–`⇧⌘9` match the key's US position, so they work on every layout; the panel ignores the keypad and `fn` flags when matching shortcuts
 - The panel handles these shortcuts itself, because a menu-bar app is not active while the panel takes typing
 - `⌃X` is taken before any view sees it, so it works from anywhere in the panel. With the switcher open it trashes the switcher's selected note ([Switcher](#switcher)); otherwise it trashes the note in the editor and shows a new empty note. The editor and the switcher's fields keep every other key of the macOS text system: `⌘⌫` deletes to the start of the line, and `⌃A`, `⌃E`, `⌃K`, `⌃N`, `⌃P` move and edit as in any Mac text view (D55, D61)
 - `⇧⌘P` is taken the same way and works from Visual, Markdown and the switcher. It acts on the switcher's selected note while the switcher is open, otherwise on the note in the editor. It beeps when there is nothing to pin (no note, no file yet, invalid frontmatter, a note that is not downloaded or unreadable) or the write fails; the pin icon staying as it was is the visible signal. With the switcher's tag field open it does nothing and does not beep
@@ -108,6 +114,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | Note Info | `⇧⌘I` |
   | Show in Finder | none |
   | Markdown Mode | `⇧⌘E` |
+  | Format ▸ | see below |
   | — | |
   | Back | `⌘[` |
   | Forward | `⌘]` |
@@ -121,6 +128,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
   | Settings… | `⌘,` |
   | Hide Panel | `⌘W` |
 
+- The Format submenu holds the formatting commands of [the visual editor spec](visual-editor.md#formatting-commands) with their shortcuts, in groups separated by lines: Bold, Italic, Strikethrough, Inline Code, Link; Heading 1, 2, 3; Bulleted List, Numbered List, Task List, Check Task; Quote, Code Block. Check Task reads Uncheck Task while every task in the selection is checked. An item is checked when the whole selection, or the cursor's position, already has that format; the checks are read when the menu opens, from the styling, so they follow typing with the styling's delay (the rules are in [Block commands](visual-editor.md#block-commands)). Show Format Bar is added with the format bar. The items are disabled without a note in the editor and while the switcher or the note info is open, and the submenu itself is disabled with them. Choosing one acts on the editor's selection, which the menu does not change, and typing continues where it was
 - Choosing an item that has a shortcut does exactly what its shortcut does, with the same rules (`⌃X`'s "a new note with text gets its file first" included). Pressing an item's shortcut while the menu is open chooses that item and closes the menu
 - Move to Trash acts on the switcher's selected note while the switcher is open, as `⌃X` does, and on the note in the editor otherwise. Pin Note acts on the same note as `⇧⌘P`; its title reads Unpin Note while that note is pinned
 - Show in Finder selects the note's file in a Finder window. It acts on the switcher's selected note while the switcher is open and on the note in the editor otherwise, including the note the editor shows as too large, unreadable or downloading; it never reads or changes the note
@@ -128,6 +136,7 @@ A pop-up menu of the panel's actions, so they can be found without knowing the s
 - Disabled items:
   - New Note, Open Note…, Note Info, Show in Finder, Markdown Mode and Move to Trash while the panel shows the "Choose Notes Folder…" message instead of the editor
   - Note Info and Markdown Mode while there is no note in the editor
+  - The Format items while there is no note in the editor and while the switcher or the note info is open
   - Show in Finder while there is no note in the editor or the editor's note has no file (new and not yet saved, or deleted elsewhere); with the switcher open, no selected row or the tag field open
   - Back and Forward while the panel shows the "Choose Notes Folder…" message, and while the note history has no note in their direction; the switcher and the note info being open do not disable them
   - Export ▸ Markdown… and PDF… without a note in the editor and while the note's text is empty or only whitespace; the Export item itself is disabled with them
@@ -249,6 +258,9 @@ A read-only overview of the open note's metadata (D54).
 
 - Colours are system colours, so they follow light and dark appearance and Increase Contrast. There is one built-in palette; editor colours are not configurable (D52)
 - Inside code, `syntax` (the fences) wins over a highlight kind, and a highlight kind wins over the code colour. A link around inline code keeps the link colour; code inside a block quote or list keeps the code colour rather than the secondary colour
+
+- `Return`, `⇧Return`, `Tab` and `⇧Tab` follow the list, quote, table and code rules of [Lists](visual-editor.md#lists) and [Quotes, tables and code](visual-editor.md#quotes-tables-and-code) in both modes; `↓` on the last line of a fenced code block moves out of it. Each result is one undo step that restores the selection, and a result that changes only the selection is not an undo step. The editor scrolls the selection into view after each. `⇧Return` never inserts a line separator (U+2028). Only lines that can carry a rule are read, so a plain line costs nothing
+- Formatting commands act on the editor's text and selection and are one undo step each; they do nothing while text is marked
 
 - A single plain click on a task checkbox (`- [ ]` / `- [x]`) toggles it as an undoable edit (its own undo step). Modified clicks and double clicks do not start a toggle gesture beyond the first click; a drag selects as usual
 - The pointer is a hand over a checkbox when a plain click would toggle it, and over a link while `⌘` alone is held; otherwise it is the I-beam. Pressing or releasing `⌘` updates it without moving the mouse. It stays the I-beam while the text is being composed (marked text) or the styling does not match the text yet
