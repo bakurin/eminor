@@ -1,0 +1,53 @@
+#if os(macOS)
+    import EMinorCore
+    import Testing
+
+    @testable import EMinorAppCore
+
+    struct EditRuleGateTests {
+        private struct Case: Sendable {
+            let mode: NoteOpenMode
+            let kind: EditKind
+            let pairs: Bool
+            let backspace: Bool
+        }
+
+        private static let cases: [Case] = [
+            Case(mode: .visual, kind: .typing, pairs: true, backspace: false),
+            Case(mode: .visual, kind: .delete, pairs: true, backspace: true),
+            Case(mode: .visual, kind: .cut, pairs: true, backspace: false),
+            Case(mode: .visual, kind: .paste, pairs: true, backspace: false),
+            Case(mode: .markdown, kind: .typing, pairs: false, backspace: false),
+            Case(mode: .markdown, kind: .delete, pairs: false, backspace: true),
+            Case(mode: .markdown, kind: .cut, pairs: false, backspace: false),
+            Case(mode: .markdown, kind: .paste, pairs: false, backspace: false),
+        ]
+
+        @Test(arguments: cases)
+        private func theModeAndTheKindChooseTheRules(_ testCase: Case) {
+            let decision = EditRuleGate(mode: testCase.mode).decision(for: testCase.kind)
+
+            #expect(decision.appliesPairRules == testCase.pairs)
+            #expect(decision.appliesItemMarkerBackspace == testCase.backspace)
+        }
+
+        private static let circumstances: [EditRuleGate.Circumstances] = [
+            EditRuleGate.Circumstances(isUndoingOrRedoing: true),
+            EditRuleGate.Circumstances(hasMarkedText: true),
+            EditRuleGate.Circumstances(isAppEdit: true),
+        ]
+
+        @Test(arguments: circumstances, [NoteOpenMode.visual, .markdown])
+        private func theRulesStandDownAroundUndoCompositionAndAppEdits(
+            _ circumstances: EditRuleGate.Circumstances,
+            _ mode: NoteOpenMode
+        ) {
+            for kind in [EditKind.typing, .delete, .cut, .paste] {
+                let decision = EditRuleGate(mode: mode).decision(for: kind, circumstances: circumstances)
+
+                #expect(!decision.appliesPairRules)
+                #expect(!decision.appliesItemMarkerBackspace)
+            }
+        }
+    }
+#endif

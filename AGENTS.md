@@ -92,6 +92,7 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 - `EMinorCore` never looks up the home directory or reads environment variables; callers pass `homeDirectory` in, so tests choose where files live and environment overrides stay in the CLI
 - Split text into lines only with `LineIterator` (`Line.swift`): it keeps each line's terminator and treats only LF and CRLF as breaks. Do not use `split(separator:)` or `components(separatedBy:)` for lines
 - Letter/number checks for tags and slugs go through `CharacterClass`, never `Character.isLetter` / `isNumber` directly
+- `UTF16Text` (`EMinorCore`, public) holds the line boundaries and slices addressed by UTF-16 offsets that `EMinorAppCore` needs on the editor's bridged string; app-core code does not scan for line breaks or convert String and UTF-16 itself
 - `TextOffsets` is the one helper that converts between `String` indices, UTF-8 offsets and UTF-16 offsets. `NSTextView.string` is a bridged UTF-16 string, so core text work (styling, checkbox toggling) first makes a native UTF-8 copy of it
 
 ### Errors

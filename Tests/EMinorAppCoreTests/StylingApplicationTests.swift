@@ -62,5 +62,36 @@
         @Test func typingKindsWithoutRunsAreEmpty() {
             #expect(StylingApplication.typingKinds(runs: [], caret: 3).isEmpty)
         }
+
+        @Test func stylingApplicationGivesTheShiftedRunsOfAnOlderParse() {
+            var edited = EditedText("plain\n")
+            edited.insert("**bold**", at: 5)
+            edited.insert("!", at: 14)
+            edited.land(generation: 1)
+
+            let runs = StylingApplication.shiftedRuns(
+                of: edited.model,
+                hasMarkedText: false,
+                storageLength: edited.length
+            )
+
+            #expect(runs == edited.model.shiftedRuns())
+            #expect(!(runs?.isEmpty ?? true))
+        }
+
+        @Test func stylingApplicationWritesNothingWhileTextIsMarkedOrTheLengthDiffers() {
+            var edited = EditedText("plain\n")
+            edited.insert("x", at: 5)
+
+            #expect(
+                StylingApplication.shiftedRuns(of: edited.model, hasMarkedText: true, storageLength: edited.length)
+                    == nil
+            )
+            #expect(
+                StylingApplication.shiftedRuns(of: edited.model, hasMarkedText: false, storageLength: edited.length + 1)
+                    == nil
+            )
+            #expect(StylingApplication.shiftedRuns(of: VisualModel(), hasMarkedText: false, storageLength: 0) == nil)
+        }
     }
 #endif
