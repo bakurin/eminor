@@ -341,8 +341,29 @@ final class VisualEditorCoordinator: NSObject {
                 return
             }
             isCaretRefreshPending = false
+            ensureLayoutAroundCaret()
             textView.updateInsertionPointStateAndRestartTimer(true)
         }
+    }
+
+    // A redraw leaves the paragraphs it touched without layout until the next display pass, and an insertion point
+    // placed before then finds no line for its rectangle and stays hidden until the next key
+    private func ensureLayoutAroundCaret() {
+        guard let layout = textView.textLayoutManager else {
+            return
+        }
+        let text = storage.string as NSString
+        let caret = min(textView.selectedRange().location, text.length)
+        let before = text.paragraphRange(for: NSRange(location: max(caret - 1, 0), length: caret > 0 ? 1 : 0))
+        let around = NSUnionRange(before, text.paragraphRange(for: NSRange(location: caret, length: 0)))
+        let documentStart = contentStorage.documentRange.location
+        guard let start = contentStorage.location(documentStart, offsetBy: around.location),
+            let end = contentStorage.location(start, offsetBy: around.length),
+            let range = NSTextRange(location: start, end: end)
+        else {
+            return
+        }
+        layout.ensureLayout(for: range)
     }
 
     // MARK: Private helpers

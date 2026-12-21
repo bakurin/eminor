@@ -440,6 +440,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] losing the keyboard focus (another app in front) keeps the revealed markers
 - [ ] a note opened in Visual reveals nothing until the first click, typing or cursor key; a new or empty note reveals from the start
 - [ ] the cursor is visible after `Return` in a quote, in a code block and at the end of a note, in Visual and in Markdown
+- [ ] in Visual, `Return` at the end of a line in a list item and in a paragraph shows the cursor on the new line at once, also on the first edit of a block that was not edited before
 - [ ] `←` / `→` in Visual move one character per press through bold, links, headings, list items, tasks, images, quotes and code, never rest between hidden markers and stop at the start and end of the note
 - [ ] `⇧←` / `⇧→` in Visual extend the selection on every press (a hidden marker run is crossed together with the next visible character) and reverse direction correctly
 - [ ] `↑` / `↓` in Visual enter a code block on its first or last content line at the same column, step over list items to the start of their text, and keep working in Markdown as before
