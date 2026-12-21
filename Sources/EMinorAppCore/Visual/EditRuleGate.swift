@@ -77,5 +77,11 @@
         public func allowsFormatCommands(circumstances: Circumstances = Circumstances()) -> Bool {
             !circumstances.hasMarkedText
         }
+
+        /// Whether a typed `/` may open the slash menu. Never while a composition is in progress, while undoing or
+        /// redoing, or for the app's own edits; the caller asks only for a typed `/`.
+        public func allowsSlashMenu(circumstances: Circumstances = Circumstances()) -> Bool {
+            !circumstances.standsDown
+        }
     }
 #endif

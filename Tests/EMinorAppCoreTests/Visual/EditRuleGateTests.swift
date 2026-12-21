@@ -52,6 +52,19 @@
         }
 
         @Test(arguments: [NoteOpenMode.visual, .markdown])
+        private func theSlashMenuOpensInBothModes(_ mode: NoteOpenMode) {
+            #expect(EditRuleGate(mode: mode).allowsSlashMenu())
+        }
+
+        @Test(arguments: circumstances, [NoteOpenMode.visual, .markdown])
+        private func theSlashMenuStaysClosedAroundUndoCompositionAndAppEdits(
+            _ circumstances: EditRuleGate.Circumstances,
+            _ mode: NoteOpenMode
+        ) {
+            #expect(!EditRuleGate(mode: mode).allowsSlashMenu(circumstances: circumstances))
+        }
+
+        @Test(arguments: [NoteOpenMode.visual, .markdown])
         private func keyRulesActInBothModesOnTyping(_ mode: NoteOpenMode) {
             #expect(EditRuleGate(mode: mode).decision(for: .typing).appliesKeyRules)
         }
