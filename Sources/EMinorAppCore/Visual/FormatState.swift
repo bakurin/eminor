@@ -12,29 +12,59 @@
         /// Whether the selection holds a task and every task in it is checked.
         public let isEveryTaskChecked: Bool
 
-        /// A state with the given commands checked.
-        public init(commands: Set<FormatCommand> = [], isEveryTaskChecked: Bool = false) {
+        /// Whether the styling describes the text near the selection. When it does not, `commands` is empty and
+        /// `availableCommands` holds every command.
+        public let isCurrent: Bool
+        /// The commands the styling does not rule out at the selection. Where the styling cannot tell, a command
+        /// stays in the set and may still turn out unavailable when it runs.
+        public let availableCommands: Set<FormatCommand>
+
+        /// A state with the given commands checked and, by default, every command available.
+        public init(
+            commands: Set<FormatCommand> = [],
+            isEveryTaskChecked: Bool = false,
+            isCurrent: Bool = false,
+            availableCommands: Set<FormatCommand> = Set(FormatCommand.allCases)
+        ) {
             self.commands = commands
             self.isEveryTaskChecked = isEveryTaskChecked
+            self.isCurrent = isCurrent
+            self.availableCommands = availableCommands
         }
 
         /// The state at `selection` of the text `model` describes.
         public init(selection: NSRange, model: VisualModel) {
-            guard let markup = model.markupMatchingText(for: selection) else {
+            guard let markup = model.markupMatchingText(for: selection), let index = model.base?.index else {
                 self.init()
                 return
             }
+            let nearby = Self.elements(near: selection, markup: markup, index: index)
             var commands: Set<FormatCommand> = []
-            for (command, kinds) in Self.inlineCommands where Self.covers(selection, by: kinds, in: markup) {
+            for (command, kinds) in Self.inlineCommands where Self.covers(selection, by: kinds, in: nearby) {
                 commands.insert(command)
             }
-            for (command, kinds) in Self.blockCommands where Self.covers(selection, by: kinds, in: markup) {
+            for (command, kinds) in Self.blockCommands where Self.covers(selection, by: kinds, in: nearby) {
                 commands.insert(command)
             }
-            if Self.isInsideCodeBlock(selection, in: markup) {
+            let blocks = index.blockIndices(touching: selection, in: markup).map { markup.blocks[$0] }
+            if Self.isInsideCodeBlock(selection, in: blocks) {
                 commands.insert(.codeBlock)
             }
-            self.init(commands: commands, isEveryTaskChecked: Self.isEveryTaskChecked(selection, in: markup))
+            self.init(
+                commands: commands,
+                isEveryTaskChecked: Self.isEveryTaskChecked(selection, in: nearby),
+                isCurrent: true,
+                availableCommands: Self.availableCommands(selection, blocks: blocks, nearby: nearby)
+            )
+        }
+
+        // The elements that can matter for the selection: those touching it, widened by the line break that may
+        // separate two elements of one format
+        private static func elements(near selection: NSRange, markup: VisualMarkup, index: VisualMarkupIndex)
+            -> [VisualElement]
+        {
+            let widened = NSRange(location: selection.location, length: selection.length + lineBreakGap)
+            return index.elementIndices(touching: widened, in: markup).map { markup.elements[$0] }
         }
 
         private typealias Matcher = @Sendable (VisualElement.Kind) -> Bool
@@ -87,8 +117,8 @@
 
         // The elements of the kind, merged where they touch or only a line break lies between them, must cover the
         // selection; a cursor counts when it is in an element or at its edge
-        private static func covers(_ selection: NSRange, by matches: Matcher, in markup: VisualMarkup) -> Bool {
-            let ranges = markup.elements.filter { matches($0.kind) }.map(\.range)
+        private static func covers(_ selection: NSRange, by matches: Matcher, in elements: [VisualElement]) -> Bool {
+            let ranges = elements.filter { matches($0.kind) }.map(\.range)
             guard !ranges.isEmpty else {
                 return false
             }
@@ -116,8 +146,43 @@
 
         private static let lineBreakGap = 2
 
-        private static func isInsideCodeBlock(_ selection: NSRange, in markup: VisualMarkup) -> Bool {
-            markup.blocks.contains { block in
+        // Only what the styling can tell: a fenced block and a table block take their own commands, inline code
+        // takes the block commands, and a selection reaching beyond one block, like all else, leaves every command
+        private static func availableCommands(
+            _ selection: NSRange,
+            blocks: [VisualBlock],
+            nearby: [VisualElement]
+        ) -> Set<FormatCommand> {
+            let everything = Set(FormatCommand.allCases)
+            for block in blocks where contains(block, selection) {
+                switch block.kind {
+                case .code: return [.codeBlock]
+                case .table: return [.quote]
+                case .quote, .list: continue
+                }
+            }
+            let isInsideInlineCode = nearby.contains { element in
+                element.kind == .inlineCode && element.range.location < selection.location
+                    && NSMaxRange(selection) < NSMaxRange(element.range)
+            }
+            if isInsideInlineCode {
+                return everything.subtracting([.bold, .italic, .strikethrough, .link])
+            }
+            return everything
+        }
+
+        // A cursor at the end of a block's last line may be on the next line, so it counts as outside
+        private static func contains(_ block: VisualBlock, _ selection: NSRange) -> Bool {
+            guard let first = block.lineRanges.first, let last = block.lineRanges.last else {
+                return false
+            }
+            let end = NSMaxRange(last)
+            let isBeforeEnd = selection.length > 0 ? NSMaxRange(selection) <= end : selection.location < end
+            return first.location <= selection.location && isBeforeEnd
+        }
+
+        private static func isInsideCodeBlock(_ selection: NSRange, in blocks: [VisualBlock]) -> Bool {
+            blocks.contains { block in
                 guard case .code = block.kind, let first = block.lineRanges.first, let last = block.lineRanges.last
                 else {
                     return false
@@ -127,9 +192,9 @@
         }
 
         // A task that holds another task the selection touches is left out, because a command acts on the innermost
-        private static func isEveryTaskChecked(_ selection: NSRange, in markup: VisualMarkup) -> Bool {
+        private static func isEveryTaskChecked(_ selection: NSRange, in elements: [VisualElement]) -> Bool {
             var tasks: [(range: NSRange, isChecked: Bool)] = []
-            for element in markup.elements {
+            for element in elements {
                 guard case .taskItem(_, let checkbox) = element.kind else {
                     continue
                 }

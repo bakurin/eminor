@@ -123,5 +123,94 @@
 
             #expect(state.commands.isEmpty)
         }
+
+        private static let all = Set(FormatCommand.allCases)
+        private static let inlineOnly: Set<FormatCommand> = [.bold, .italic, .strikethrough, .link]
+
+        private struct Availability: Sendable {
+            let text: String
+            let selected: String
+            let before: Int
+            let available: Set<FormatCommand>
+
+            init(_ text: String, selected: String, before: Int = 0, _ available: Set<FormatCommand>) {
+                self.text = text
+                self.selected = selected
+                self.before = before
+                self.available = available
+            }
+        }
+
+        // `before` shortens the selection's start by that many characters, so a selection can begin on an edge
+        private static let availabilities: [Availability] = [
+            Availability("plain text", selected: "text", all),
+            Availability("```\ncode\n```", selected: "code", [.codeBlock]),
+            Availability("```\ncode\n```", selected: "```", [.codeBlock]),
+            Availability("```\ncode\n```\n\ntext", selected: "code\n```", [.codeBlock]),
+            Availability("```\ncode\n```\n\ntext", selected: "code\n```\n\ntext", all),
+            Availability("a `code` b", selected: "od", all.subtracting(inlineOnly).union([.inlineCode])),
+            Availability("a `code` b", selected: "code", all.subtracting(inlineOnly).union([.inlineCode])),
+            Availability("a `code` b", selected: "`code`", all),
+            Availability("| a | b |\n|---|---|\n| 1 | 2 |", selected: "1", [.quote]),
+            Availability("| a | b |\n|---|---|\n| 1 | 2 |", selected: "a | b", [.quote]),
+            Availability("    code", selected: "code", all),
+            Availability("<div>\nhtml\n</div>", selected: "html", all),
+            Availability("> | a | b |\n> |---|---|\n> | 1 | 2 |", selected: "1", all),
+            Availability("> quote", selected: "quote", all),
+            Availability("- item", selected: "item", all),
+        ]
+
+        @Test(arguments: availabilities)
+        private func availableCommandsAtASelection(_ testCase: Availability) {
+            let range = Self.range(of: testCase.selected, in: testCase.text)
+            let selection = NSRange(location: range.location - testCase.before, length: range.length)
+
+            #expect(Self.state(testCase.text, selection: selection).availableCommands == testCase.available)
+        }
+
+        @Test
+        func aCursorOnTheLineAfterACodeBlockHasEveryCommand() {
+            let text = "```\ncode\n```\n"
+            let cursor = NSRange(location: (text as NSString).length, length: 0)
+
+            #expect(Self.state(text, selection: cursor).availableCommands == Self.all)
+        }
+
+        @Test
+        func aStateFromAModelIsCurrent() {
+            let state = Self.state("a **b** c", selection: NSRange(location: 4, length: 0))
+
+            #expect(state.isCurrent)
+        }
+
+        @Test
+        func aModelWithoutAStylingIsNotCurrentAndHasEveryCommand() {
+            let state = FormatState(selection: NSRange(location: 0, length: 0), model: VisualModel())
+
+            #expect(!state.isCurrent)
+            #expect(state.availableCommands == Self.all)
+        }
+
+        @Test
+        func aStylingOlderThanTheTextNearTheSelectionIsNotCurrent() {
+            var edited = EditedText("```\ncode\n```")
+            edited.insert("x", at: 6)
+
+            let state = FormatState(selection: NSRange(location: 7, length: 0), model: edited.model)
+
+            #expect(!state.isCurrent)
+            #expect(state.availableCommands == Self.all)
+        }
+
+        @Test
+        func aStylingOlderThanTheTextFarFromTheSelectionIsStillCurrent() {
+            var edited = EditedText("a **b** c\n\nlast line")
+            edited.insert("x", at: edited.length)
+
+            let state = FormatState(selection: NSRange(location: 4, length: 0), model: edited.model)
+
+            #expect(state.isCurrent)
+            #expect(state.commands == [.bold])
+        }
     }
 #endif
