@@ -1,0 +1,6 @@
+# Search engines and AI assistants may use this site; AI training is opted out, see https://contentsignals.org
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+Sitemap: https://eminor.app/sitemap.xml

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E Minor: markdown notes in a floating panel for Mac</title>
+<meta name="description" content="Free, open-source menu-bar app for macOS. Quick markdown notes one hotkey away, saved as plain .md files in iCloud Drive and scriptable with the eminor CLI.">
+<link rel="canonical" href="https://eminor.app/">
+<link rel="alternate" type="text/markdown" href="/index.md" title="E Minor (Markdown)">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf8f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161618" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="E Minor">
+<meta property="og:url" content="https://eminor.app/">
+<meta property="og:title" content="E Minor: markdown notes in a floating panel for Mac">
+<meta property="og:description" content="Quick markdown notes one hotkey away, saved as plain .md files and scriptable from the command line. Free and open source.">
+<meta property="og:image" content="https://eminor.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The E Minor app icon next to a note in the floating panel">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "E Minor",
+  "url": "https://eminor.app/",
+  "description": "Menu-bar app for macOS for quick markdown notes in a floating panel. Notes are plain .md files in a folder you choose, and the eminor command-line tool creates, searches, edits and opens them.",
+  "applicationCategory": "ProductivityApplication",
+  "operatingSystem": "macOS 26 or later",
+  "processorRequirements": "Apple silicon",
+  "downloadUrl": "https://github.com/bakurin/eminor/releases/latest",
+  "releaseNotes": "https://github.com/bakurin/eminor/blob/main/CHANGELOG.md",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "image": "https://eminor.app/assets/icon-192.png",
+  "screenshot": "https://eminor.app/assets/panel-2000.webp",
+  "sameAs": ["https://github.com/bakurin/eminor"]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="/">
+      <img src="/assets/icon-192.png" width="32" height="32" alt="">
+      <span>E Minor</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#cli">CLI</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/bakurin/eminor">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <h1>Markdown notes, one hotkey away</h1>
+    <p class="lead">E Minor lives in the Mac menu bar. <kbd>⌃⌥N</kbd> opens a floating panel over whatever you are working on, full-screen apps included. Every note is a plain <code>.md</code> file in a folder you choose, and the <code>eminor</code> command-line tool lets scripts and coding agents work with them too.</p>
+    <div class="actions">
+      <a class="button primary" href="https://github.com/bakurin/eminor/releases/latest">Download for Mac</a>
+      <a class="button" href="https://github.com/bakurin/eminor">View source on GitHub</a>
+    </div>
+    <p class="fineprint">Free and open source (MIT). macOS 26 or later on Apple silicon.</p>
+  </section>
+
+  <figure class="shot wrap">
+    <img
+      src="/assets/panel-1000.webp"
+      srcset="/assets/panel-1000.webp 1000w, /assets/panel-2000.webp 2000w"
+      sizes="(min-width: 1080px) 1000px, 92vw"
+      width="1000" height="692"
+      fetchpriority="high"
+      alt="Two E Minor panels showing the same note: on the left the markdown source with its markers dimmed, on the right the note with headings, task checkboxes, a table and a highlighted code block drawn in place">
+    <figcaption>The same note in Markdown mode and in Visual mode.</figcaption>
+  </figure>
+
+  <section id="features" class="wrap">
+    <h2>Features</h2>
+    <ul class="grid">
+      <li>
+        <h3>Always within reach</h3>
+        <p>A global hotkey shows and hides the panel. Keep it on top of other windows, and let it fade when you are not typing.</p>
+      </li>
+      <li>
+        <h3>Styled as you type</h3>
+        <p>Visual mode hides the markdown markers and draws headings, tables and checkboxes in place. Markdown mode shows the source with its markers dimmed. <kbd>⇧⌘E</kbd> switches between them.</p>
+      </li>
+      <li>
+        <h3>Fast to write</h3>
+        <p>Formatting shortcuts, lists that continue on <kbd>Return</kbd>, a slash menu for headings, tasks, tables and code blocks, and syntax highlighting in code.</p>
+      </li>
+      <li>
+        <h3>Find any note</h3>
+        <p>The switcher (<kbd>⌘P</kbd>) searches notes as you type, edits tags and creates notes. Pin the ones you use most so they come first.</p>
+      </li>
+      <li>
+        <h3>Plain files you own</h3>
+        <p>One <code>.md</code> file per note, in iCloud Drive or any folder. Open them in any editor, on iPhone through the Files app, or in Obsidian.</p>
+      </li>
+      <li>
+        <h3>Never loses text</h3>
+        <p>Every change is saved automatically and written atomically. When iCloud syncs two versions of a note, both are kept as separate notes.</p>
+      </li>
+      <li>
+        <h3>Share and export</h3>
+        <p>Share a note to Messages, Mail or AirDrop, copy it as markdown, or export it as a Markdown file or a PDF.</p>
+      </li>
+      <li>
+        <h3>Private by design</h3>
+        <p>E Minor makes no network requests and collects no telemetry. Sync is left to iCloud Drive or whatever syncs your folder.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="cli" class="wrap split">
+    <div>
+      <h2>Scriptable from the terminal</h2>
+      <p>The <code>eminor</code> CLI creates, lists, searches, edits, tags, moves and opens notes, with text or <code>--json</code> output. The data commands work without the app running; the panel commands drive the running app.</p>
+      <h3>Made for coding agents</h3>
+      <p>E Minor ships an agent skill for Claude Code and Codex. Install it from the menu bar menu, and your agent manages notes through the CLI, so IDs, timestamps and sync conflicts stay correct.</p>
+    </div>
+    <pre class="terminal" aria-label="Example eminor commands"><code><span class="prompt">$</span> echo "Call the bank" | eminor note new --title Inbox --stdin
+<span class="prompt">$</span> eminor note append inbox -- "- buy milk"
+<span class="prompt">$</span> eminor search meeting notes --limit 5
+<span class="prompt">$</span> eminor note list --tag todo --json
+<span class="prompt">$</span> eminor note open inbox</code></pre>
+  </section>
+
+  <section id="install" class="wrap">
+    <h2>Install</h2>
+    <ol class="steps">
+      <li>Download <code>EMinor-X.Y.Z.zip</code> from the <a href="https://github.com/bakurin/eminor/releases/latest">latest release</a> and unzip it.</li>
+      <li>Move <code>EMinor.app</code> to Applications.</li>
+      <li>E Minor is not notarized, so macOS blocks the first launch. Open System Settings ▸ Privacy &amp; Security and choose Open Anyway, or run <code>xattr -dr com.apple.quarantine /Applications/EMinor.app</code>.</li>
+      <li>Press <kbd>⌃⌥N</kbd>. To use the CLI, choose Tools ▸ Install Command-Line Tool… in the menu bar menu.</li>
+    </ol>
+    <p>E Minor is in early development. The <a href="https://github.com/bakurin/eminor/blob/main/CHANGELOG.md">changelog</a> lists what changed in each release, and bug reports are welcome as <a href="https://github.com/bakurin/eminor/issues">GitHub issues</a>.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap bar">
+    <p>E Minor is open source under the MIT license.</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/bakurin/eminor">GitHub</a>
+      <a href="https://github.com/bakurin/eminor/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="/index.md">Markdown</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

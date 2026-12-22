@@ -38,7 +38,7 @@
   - `xmllint --noout site/public/sitemap.xml`
   - the JSON-LD block in `index.html` parses with `jq`
   - every local reference in `index.html` and `404.html` exists in `site/public/`: `href`, `src`, each `srcset` entry, and the absolute `https://eminor.app/…` URLs in `og:image` and the JSON-LD `image`/`screenshot`, mapped onto `site/public/`
-  - headless Chrome screenshots at 1280 px light and 500 px dark: no horizontal overflow, text readable in both schemes
+  - headless Chrome screenshots at 1280 px light and 500 px dark: no horizontal overflow, text readable in both schemes. Force the scheme with `--blink-settings=preferredColorScheme=1` (light) or `=0` (dark); otherwise headless Chrome follows the system appearance, and 500 px is its narrowest window
 - **CSP check**: a throwaway server script in the scratchpad (a `http.server.SimpleHTTPRequestHandler` subclass) serves `site/public` with the `Content-Security-Policy` from `_headers` as a real response header; headless Chrome loads the page with `--enable-logging=stderr --v=0`, and a grep of its output for `Content Security Policy` finds nothing. `index.html` is never edited for the check (a CSP in `<meta>` ignores `frame-ancestors` and logs an error of its own)
 - **content checks**: `index.html` and `index.md` name the same features, keyboard shortcuts and install steps, and match `README.md` and `CHANGELOG.md` for the released version
 - **live checks** run in Task 8, after the maintainer pushes and sets up Cloudflare
@@ -128,8 +128,8 @@
 - [x] write `site.css`: system fonts, light and dark schemes, Reduce Motion, grids that collapse on narrow screens (`minmax(0, 1fr)` so the terminal block scrolls instead of widening the page)
 - [x] write `index.md` with the page's content plus the full install commands, refs, the agent rules and the note file summary; write `llms.txt`
 - [x] write `404.html` with `noindex`
-- [ ] remove the `<link rel="preload" as="image">` from `index.html`; the `<img>` keeps `fetchpriority="high"`
-- [ ] run the local checks: files return 200, JSON-LD parses, local links resolve, light and dark screenshots without overflow
+- [x] remove the `<link rel="preload" as="image">` from `index.html`; the `<img>` keeps `fetchpriority="high"`
+- [x] run the local checks: files return 200, JSON-LD parses, local links resolve, light and dark screenshots without overflow
 
 ### Task 3: Generate the images
 
@@ -153,12 +153,12 @@
 - Modify: `.gitignore`
 
 - [x] write `sitemap.xml` with `/`; validate it with `xmllint`
-- [ ] remove `<lastmod>` from `sitemap.xml`: a hand-kept date goes stale and Google ignores dates it cannot trust; the sitemap needs no edits until the site has a second page
+- [x] remove `<lastmod>` from `sitemap.xml`: a hand-kept date goes stale and Google ignores dates it cannot trust; the sitemap needs no edits until the site has a second page
 - [x] write `wrangler.jsonc` (assets only, 404 page, trailing-slash handling) and ignore `site/.wrangler/`
-- [ ] add `"workers_dev": false` and `"preview_urls": false` to `wrangler.jsonc`
-- [ ] `robots.txt`: `ai-train=no` and the comment from Technical Details
-- [ ] `_headers`: remove the `Content-Type` lines for `/index.md` and `/llms.txt` (keep their `Link` and `X-Robots-Tag`), and change `/assets/*` to `max-age=86400`
-- [ ] run the CSP check from Testing Strategy with the throwaway header-serving server; no console violations
+- [x] add `"workers_dev": false` and `"preview_urls": false` to `wrangler.jsonc`
+- [x] `robots.txt`: `ai-train=no` and the comment from Technical Details
+- [x] `_headers`: remove the `Content-Type` lines for `/index.md` and `/llms.txt` (keep their `Link` and `X-Robots-Tag`), and change `/assets/*` to `max-age=86400`
+- [x] run the CSP check from Testing Strategy with the throwaway header-serving server; no console violations
 
 ### Task 5: Repository documentation for the site
 
@@ -171,10 +171,10 @@
 - [x] write `site/README.md`: what each file is for, how `index.html` and `index.md` stay in step, the local preview, the Cloudflare setup steps
 - [x] add the Website section to `AGENTS.md` (change `index.html` and `index.md` together, no third-party resources or analytics)
 - [x] add D82 to `docs/decisions.md`
-- [ ] `site/README.md`: drop the instruction to update `<lastmod>`; the `_headers` row becomes "Security headers, `Link` and `X-Robots-Tag` headers, and caching"; step 5's redirect matches `https://www.eminor.app/*`; step 6 adds that Bot Fight Mode must not challenge plain `curl` requests; the crawling row says search and AI answers allowed, AI training opted out; setup step 1 says the Worker must be named `eminor-site`, as in `wrangler.jsonc`; note that `workers.dev` and preview URLs are off and that assets are cached for a day
-- [ ] D82: `ai-train=no` with its reasoning (be found and quoted by search engines and assistants, without offering the content for training), no `workers.dev` or preview URLs, default content types; the "Why" no longer argues against restricting crawlers
-- [ ] add the website (`site/README.md`) to the documents table in `docs/README.md`
-- [ ] rerun the local checks; review the staged diff for sensitive data; commit Tasks 2–5 as `feat: add the eminor.app website`
+- [x] `site/README.md`: drop the instruction to update `<lastmod>`; the `_headers` row becomes "Security headers, `Link` and `X-Robots-Tag` headers, and caching"; step 5's redirect matches `https://www.eminor.app/*`; step 6 adds that Bot Fight Mode must not challenge plain `curl` requests; the crawling row says search and AI answers allowed, AI training opted out; setup step 1 says the Worker must be named `eminor-site`, as in `wrangler.jsonc`; note that `workers.dev` and preview URLs are off and that assets are cached for a day
+- [x] D82: `ai-train=no` with its reasoning (be found and quoted by search engines and assistants, without offering the content for training), no `workers.dev` or preview URLs, default content types; the "Why" no longer argues against restricting crawlers
+- [x] add the website (`site/README.md`) to the documents table in `docs/README.md`
+- [x] rerun the local checks; review the staged diff for sensitive data; commit Tasks 2–5 as `feat: add the eminor.app website`
 
 ### Task 6: Replace the 0.2 screenshot
 

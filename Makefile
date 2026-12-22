@@ -6,7 +6,7 @@ BUNDLE_ID := app.eminor.EMinor
 SOURCES := Sources Tests App Design
 
 .DEFAULT_GOAL := help
-.PHONY: help project app run install cli icons test test-strict lint format check clean
+.PHONY: help project app run install cli icons site-images site test test-strict lint format check clean
 
 help:
 	@echo "make app      build EMinor.app ($(CONFIGURATION)) into $(APP)"
@@ -14,6 +14,8 @@ help:
 	@echo "make install  build a Release app, quit the running one, install it into $(INSTALL_DIR) and open it"
 	@echo "make cli      build the release eminor binary into .build/release/eminor"
 	@echo "make icons    render the app icon and the menu-bar icon into App/Assets.xcassets"
+	@echo "make site-images  render the website's images from the screenshot and the app icon"
+	@echo "make site     serve the website locally on http://localhost:8000"
 	@echo "make test     run the Swift package tests"
 	@echo "make test-strict  run the tests on a one-thread concurrency pool"
 	@echo "make lint     check formatting"
@@ -50,6 +52,13 @@ cli:
 
 icons:
 	swift Design/render-icons.swift App/Assets.xcassets
+
+site-images:
+	sh site/render-images.sh
+
+# Static preview only: Cloudflare's _headers, 404 page and redirects apply after deploying
+site:
+	python3 -m http.server 8000 --directory site/public
 
 test:
 	swift test

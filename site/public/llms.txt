@@ -1,0 +1,19 @@
+# E Minor
+
+> Free, open-source menu-bar app for macOS (26 or later, Apple silicon) for quick markdown notes in a floating panel. Notes are plain `.md` files with YAML frontmatter in a folder the user chooses, iCloud Drive by default. The `eminor` command-line tool creates, lists, searches, edits, tags, moves and opens notes, with `--json` output.
+
+Agents that manage a user's notes should go through the `eminor` CLI and never edit the `.md` files directly: the CLI writes atomically, keeps note IDs and timestamps correct and keeps conflicting versions instead of overwriting them. Documents on the `main` branch may describe changes that are not released yet.
+
+## Docs
+
+- [Overview](https://eminor.app/index.md): what E Minor does, features, installation, CLI examples
+- [Agent skill](https://raw.githubusercontent.com/bakurin/eminor/main/Skills/eminor/SKILL.md): rules and common commands for managing notes through the CLI
+- [CLI reference](https://raw.githubusercontent.com/bakurin/eminor/main/Skills/eminor/reference.md): every command, option, JSON field and exit code
+- [Note file format](https://raw.githubusercontent.com/bakurin/eminor/main/docs/spec/file-format.md): folders, filenames, frontmatter and note identity
+- [Changelog](https://raw.githubusercontent.com/bakurin/eminor/main/CHANGELOG.md): changes in each release
+
+## Optional
+
+- [CLI specification](https://raw.githubusercontent.com/bakurin/eminor/main/docs/spec/cli.md): full CLI spec, including refs, output formats and configuration
+- [Settings](https://raw.githubusercontent.com/bakurin/eminor/main/docs/spec/settings.md): the `~/.config/eminor/config.json` keys
+- [Source code](https://github.com/bakurin/eminor): Swift package and app, MIT license

@@ -16,6 +16,7 @@ E Minor is a native macOS app for quick markdown notes in a floating panel, scri
 | [spec/sync-and-conflicts.md](spec/sync-and-conflicts.md) | iCloud, external changes, conflict handling | Draft v1; folder watching implemented; iCloud conflict versions implemented (two-device verification pending); notes not downloaded implemented (iCloud verification pending) |
 | [app-checklist.md](app-checklist.md) | Manual checklist that verifies the app's UI | Draft |
 | [releasing.md](releasing.md) | CI, tagging and publishing a release | Current |
+| [../site/README.md](../site/README.md) | The `eminor.app` website: files, agent content, crawling, deploying on Cloudflare | Current |
 
 Each spec ends with **Open questions** to settle before its implementation is planned; the section is removed once all are resolved.
 

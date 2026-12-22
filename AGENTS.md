@@ -14,6 +14,10 @@ Native macOS menu-bar app for quick markdown notes in a floating panel (Raycast 
 
 `Skills/eminor/SKILL.md` and `Skills/eminor/reference.md` change together with the CLI spec (`docs/spec/cli.md`); a drift guard test in `EMinorCLIKitTests` fails when the skill and the command tree disagree. Any command or option added to or removed from the CLI also updates `reference.md`, and `SKILL.md` where the command appears. `Skills/` is copied into the app bundle by `project.yml`. Do not add the `<!-- eminor-skill -->` marker to the repository file; the installer appends it.
 
+## Website
+
+`site/` holds the static website for `eminor.app` (`site/README.md`, D82). A change to a feature or to the install steps that the site describes updates `site/public/index.html` and `site/public/index.md` together. The site loads no third-party resources and no analytics, matching the app's no-telemetry promise
+
 ## Design documents
 
 `docs/` is the source of truth; keep it in sync with the code. Start at `docs/README.md`.
