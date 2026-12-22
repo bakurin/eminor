@@ -108,11 +108,11 @@
 - Modify: `AGENTS.md`
 
 - [x] add `paths-ignore: ["site/**"]` to the `push` trigger; `workflow_dispatch` is unaffected
-- [ ] `docs/releasing.md:3` and `docs/README.md:26`: CI runs on pushes to `main` that change more than `site/`
-- [ ] AGENTS.md "Build and test": the `ci.yml` bullet gets the same qualifier
-- [ ] check the workflow parses (`ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`) and that `release.yml` is unchanged
-- [ ] stage `ci.yml`, `docs/releasing.md`, `docs/README.md` and only the "Build and test" hunk of `AGENTS.md`: save that hunk from `git diff AGENTS.md` as a patch in the scratchpad and `git apply --cached` it (`git add -p` is interactive); `git diff --cached` must not contain the Website section
-- [ ] commit as `chore: skip CI for pushes that change only the website`
+- [x] `docs/releasing.md:3` and `docs/README.md:26`: CI runs on pushes to `main` that change more than `site/`
+- [x] AGENTS.md "Build and test": the `ci.yml` bullet gets the same qualifier
+- [x] check the workflow parses (`ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'`) and that `release.yml` is unchanged
+- [x] stage `ci.yml`, `docs/releasing.md`, `docs/README.md` and only the "Build and test" hunk of `AGENTS.md`: save that hunk from `git diff AGENTS.md` as a patch in the scratchpad and `git apply --cached` it (`git add -p` is interactive); `git diff --cached` must not contain the Website section
+- [x] commit as `chore: skip CI for pushes that change only the website`
 
 ### Task 2: Write the page and the agent content
 
