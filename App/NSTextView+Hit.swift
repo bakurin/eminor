@@ -116,6 +116,26 @@ extension NSTextView {
         )
     }
 
+    // Whether two offsets are drawn on the same line, which a wrapped source line is not
+    func isOnSameLine(_ first: Int, _ second: Int) -> Bool {
+        guard let firstLine = lineFragment(at: first), let secondLine = lineFragment(at: second) else {
+            return false
+        }
+        return firstLine === secondLine
+    }
+
+    private func lineFragment(at offset: Int) -> NSTextLineFragment? {
+        guard let textLayout = textLayoutManager, let contentStorage = textContentStorage,
+            let location = contentStorage.location(contentStorage.documentRange.location, offsetBy: offset),
+            let fragment = textLayout.textLayoutFragment(for: location)
+        else {
+            return nil
+        }
+        let local = contentStorage.offset(from: fragment.rangeInElement.location, to: location)
+        let lines = fragment.textLineFragments
+        return lines.first { NSLocationInRange(local, $0.characterRange) } ?? lines.last
+    }
+
     func scroll(toCharacterOffset offset: Int) {
         guard let textLayout = textLayoutManager, let contentStorage = textContentStorage,
             let location = contentStorage.location(contentStorage.documentRange.location, offsetBy: offset),

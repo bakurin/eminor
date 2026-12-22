@@ -798,8 +798,14 @@ final class EditorTextView: NSTextView {
             guard proposed.length == 0 else {
                 return
             }
-            let landing = visual.cursor(for: string as NSString)
-                .verticalLanding(proposed: proposed.location, direction: direction, column: column)
+            let cursor = visual.cursor(for: string as NSString)
+            var landing = cursor.verticalLanding(proposed: proposed.location, direction: direction, column: column)
+            if landing == proposed.location,
+                let itemStart = cursor.itemTextStart(movingVerticallyFrom: start, proposed: proposed.location),
+                isOnSameLine(itemStart, proposed.location)
+            {
+                landing = itemStart
+            }
             if landing != proposed.location {
                 setSelectedRange(NSRange(location: landing, length: 0))
                 scrollRangeToVisible(selectedRange())

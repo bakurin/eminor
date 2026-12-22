@@ -446,6 +446,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] a note opened in Visual reveals nothing until the first click, typing or cursor key; a new or empty note reveals from the start
 - [ ] the cursor is visible after `Return` in a quote, in a code block and at the end of a note, in Visual and in Markdown
 - [ ] in Visual, `Return` at the end of a line in a list item and in a paragraph shows the cursor on the new line at once, also on the first edit of a block that was not edited before
+- [ ] in Visual, `↑` / `↓` from the start of an item's text land at the start of the next item's text: nested and outer items, `9.` and `10.`, a task next to a bullet; past a wrapped item `↑` stops on its last line
 - [ ] in a note longer than the panel, scrolled down: `Return` at the end of a line in the middle of the note, pressed several times, shows the cursor on each new line, in Visual and in Markdown
 - [ ] `←` / `→` in Visual move one character per press through bold, links, headings, list items, tasks, images, quotes and code, never rest between hidden markers and stop at the start and end of the note
 - [ ] `⇧←` / `⇧→` in Visual extend the selection on every press (a hidden marker run is crossed together with the next visible character) and reverse direction correctly

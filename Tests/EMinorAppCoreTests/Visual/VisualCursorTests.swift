@@ -416,6 +416,78 @@
             #expect(subject.verticalLanding(proposed: 20, direction: .forward, column: 0) == 20)
         }
 
+        private struct ItemMoveCase: Sendable {
+            let name: String
+            let body: String
+            let start: Int
+            let proposed: Int
+            let expected: Int?
+        }
+
+        private static let itemMoveCases: [ItemMoveCase] = [
+            ItemMoveCase(
+                name: "up from a nested item",
+                body: "- one\n  - two\n- three\n",
+                start: 10,
+                proposed: 4,
+                expected: 2
+            ),
+            ItemMoveCase(
+                name: "down to a nested item",
+                body: "- one\n  - two\n- three\n",
+                start: 2,
+                proposed: 8,
+                expected: 10
+            ),
+            ItemMoveCase(
+                name: "up to a shorter number",
+                body: "9. nine\n10. ten\n",
+                start: 12,
+                proposed: 4,
+                expected: 3
+            ),
+            ItemMoveCase(
+                name: "down from a task to a bullet",
+                body: "- [ ] task\n- bullet\n",
+                start: 6,
+                proposed: 14,
+                expected: 13
+            ),
+            ItemMoveCase(
+                name: "down from a bullet to a task",
+                body: "- bullet\n- [ ] task\n",
+                start: 2,
+                proposed: 12,
+                expected: 15
+            ),
+            ItemMoveCase(
+                name: "from inside an item's text",
+                body: "- one\n- two\n",
+                start: 9,
+                proposed: 3,
+                expected: nil
+            ),
+            ItemMoveCase(name: "to a paragraph", body: "- one\ntext\n", start: 2, proposed: 8, expected: nil),
+            ItemMoveCase(name: "from a paragraph", body: "text\n- one\n", start: 0, proposed: 8, expected: nil),
+            ItemMoveCase(name: "within the same line", body: "- one two\n", start: 2, proposed: 6, expected: nil),
+            ItemMoveCase(
+                name: "to an item's continuation line",
+                body: "- one\n  more\n- two\n",
+                start: 15,
+                proposed: 9,
+                expected: nil
+            ),
+        ]
+
+        @Test(arguments: itemMoveCases)
+        private func goesFromItemToItemAtTheStartOfTheirText(_ testCase: ItemMoveCase) {
+            let subject = cursor(testCase.body)
+
+            let result = subject.itemTextStart(movingVerticallyFrom: testCase.start, proposed: testCase.proposed)
+
+            #expect(result == testCase.expected)
+        }
+
         private struct ClickCase: Sendable {
             let name: String
             let body: String

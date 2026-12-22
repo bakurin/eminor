@@ -94,6 +94,20 @@
             return itemTextStart(coveringMarkerAt: offset, in: structure) ?? offset
         }
 
+        /// The start of the text of the list item whose marker line holds `proposed`, for a vertical move from
+        /// `start` at the start of another item's text, so the cursor goes from item to item at the start of their
+        /// text; `nil` when the move does not start there, stays on its line or reaches a line without a marker.
+        public func itemTextStart(movingVerticallyFrom start: Int, proposed: Int) -> Int? {
+            let origin = min(max(start, 0), text.length)
+            let destination = min(max(proposed, 0), text.length)
+            let originLine = UTF16Text.lineStart(of: origin, in: text)
+            let destinationLine = UTF16Text.lineStart(of: destination, in: text)
+            guard originLine != destinationLine, itemTextStart(onLineStartingAt: originLine) == origin else {
+                return nil
+            }
+            return itemTextStart(onLineStartingAt: destinationLine)
+        }
+
         /// The offset a click on the character at `characterRange` puts the cursor at: the nearer side, also next
         /// to hidden markers.
         public func clickLanding(onCharacter characterRange: NSRange, isRightHalf: Bool) -> Int {
@@ -249,6 +263,24 @@
                     continue
                 }
                 return textStart
+            }
+            return nil
+        }
+
+        private func itemTextStart(onLineStartingAt startOfLine: Int) -> Int? {
+            let range = NSRange(
+                location: startOfLine,
+                length: UTF16Text.lineEnd(of: startOfLine, in: text) - startOfLine
+            )
+            guard let structure = structure(near: range) else {
+                return nil
+            }
+            for index in structure.index.elementIndices(touching: range, in: structure.markup) {
+                if let textStart = structure.markup.elements[index].textStart,
+                    UTF16Text.lineStart(of: textStart, in: text) == startOfLine
+                {
+                    return textStart
+                }
             }
             return nil
         }
