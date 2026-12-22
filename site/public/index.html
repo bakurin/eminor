@@ -130,7 +130,7 @@
       <h3>Made for coding agents</h3>
       <p>E Minor ships an agent skill for Claude Code and Codex. Install it from the menu bar menu, and your agent manages notes through the CLI, so IDs, timestamps and sync conflicts stay correct.</p>
     </div>
-    <pre class="terminal" aria-label="Example eminor commands"><code><span class="prompt">$</span> echo "Call the bank" | eminor note new --title Inbox --stdin
+    <pre class="terminal" aria-label="Example eminor commands"><code><span class="prompt">$</span> eminor note new --title Inbox --tag todo
 <span class="prompt">$</span> eminor note append inbox -- "- buy milk"
 <span class="prompt">$</span> eminor search meeting notes --limit 5
 <span class="prompt">$</span> eminor note list --tag todo --json
