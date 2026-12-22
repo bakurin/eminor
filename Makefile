@@ -2,6 +2,7 @@ CONFIGURATION ?= Debug
 BUILD_DIR := build
 APP = $(BUILD_DIR)/Build/Products/$(CONFIGURATION)/EMinor.app
 INSTALL_DIR ?= /Applications
+SITE_PORT ?= 4173
 BUNDLE_ID := app.eminor.EMinor
 SOURCES := Sources Tests App Design
 
@@ -15,7 +16,7 @@ help:
 	@echo "make cli      build the release eminor binary into .build/release/eminor"
 	@echo "make icons    render the app icon and the menu-bar icon into App/Assets.xcassets"
 	@echo "make site-images  render the website's images from the screenshot and the app icon"
-	@echo "make site     serve the website locally on http://localhost:8000"
+	@echo "make site     serve the website locally on http://127.0.0.1:$(SITE_PORT)"
 	@echo "make test     run the Swift package tests"
 	@echo "make test-strict  run the tests on a one-thread concurrency pool"
 	@echo "make lint     check formatting"
@@ -23,7 +24,7 @@ help:
 	@echo "make check    lint, test and build the app"
 	@echo "make clean    remove build products and the generated Xcode project"
 	@echo
-	@echo "Set CONFIGURATION=Release for a release app build, INSTALL_DIR to install elsewhere"
+	@echo "Set CONFIGURATION=Release for a release app build, INSTALL_DIR to install elsewhere, SITE_PORT for another preview port"
 
 project:
 	xcodegen generate --quiet
@@ -58,7 +59,7 @@ site-images:
 
 # Static preview only: Cloudflare's _headers, 404 page and redirects apply after deploying
 site:
-	python3 -m http.server 8000 --directory site/public
+	python3 -m http.server $(SITE_PORT) --bind 127.0.0.1 --directory site/public
 
 test:
 	swift test
