@@ -1,6 +1,6 @@
 # E Minor
 
-> Free, open-source menu-bar app for macOS for quick markdown notes in a floating panel. Notes are plain `.md` files in a folder you choose, and the `eminor` command-line tool creates, searches, edits and opens them from a terminal or a coding agent.
+> Free, open-source menu-bar app for macOS for quick markdown notes in a floating panel. Notes are plain `.md` files in a folder you choose, and the `eminor` command-line tool creates, searches, edits and opens them from a terminal or a coding agent. The app ships with an agent skill for Claude Code and Codex.
 
 - Website: https://eminor.app/
 - Source code: https://github.com/bakurin/eminor
@@ -69,7 +69,7 @@ A note is named by its full ID, the last 4 or more characters of its ID, or its 
 ## For coding agents
 
 - Manage notes only through the `eminor` CLI with `--json` output. Do not edit the `.md` files in the notes folder directly: the CLI writes atomically, keeps the frontmatter `id` and `updated` correct and handles sync conflicts
-- E Minor bundles an agent skill for Claude Code and Codex. "Tools ▸ Install Agent Skill…" copies it to `~/.claude/skills/eminor` or `~/.agents/skills/eminor`
+- E Minor ships with an agent skill for Claude Code and Codex. "Tools ▸ Install Agent Skill…" copies it to `~/.claude/skills/eminor` or `~/.agents/skills/eminor`
 - Agent skill: https://raw.githubusercontent.com/bakurin/eminor/main/Skills/eminor/SKILL.md
 - Full CLI reference: https://raw.githubusercontent.com/bakurin/eminor/main/Skills/eminor/reference.md
 

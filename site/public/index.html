@@ -31,7 +31,7 @@
   "@type": "SoftwareApplication",
   "name": "E Minor",
   "url": "https://eminor.app/",
-  "description": "Menu-bar app for macOS for quick markdown notes in a floating panel. Notes are plain .md files in a folder you choose, and the eminor command-line tool creates, searches, edits and opens them.",
+  "description": "Menu-bar app for macOS for quick markdown notes in a floating panel. Notes are plain .md files in a folder you choose, and the eminor command-line tool creates, searches, edits and opens them. It ships with an agent skill for Claude Code and Codex.",
   "applicationCategory": "ProductivityApplication",
   "operatingSystem": "macOS 26 or later",
   "processorRequirements": "Apple silicon",
@@ -66,7 +66,7 @@
 <main id="main">
   <section class="hero wrap">
     <h1>Markdown notes, one hotkey away</h1>
-    <p class="lead">E Minor lives in the Mac menu bar. <kbd>⌃⌥N</kbd> opens a floating panel over whatever you are working on, full-screen apps included. Every note is a plain <code>.md</code> file in a folder you choose, and the <code>eminor</code> command-line tool lets scripts and coding agents work with them too.</p>
+    <p class="lead">E Minor lives in the Mac menu bar. <kbd>⌃⌥N</kbd> opens a floating panel over whatever you are working on, full-screen apps included. Every note is a plain <code>.md</code> file in a folder you choose. The <code>eminor</code> command-line tool and the bundled agent skill for Claude Code and Codex let scripts and coding agents work with them too.</p>
     <div class="actions">
       <a class="button primary" href="https://github.com/bakurin/eminor/releases/latest">Download for Mac</a>
       <a class="button" href="https://github.com/bakurin/eminor">View source on GitHub</a>
@@ -127,8 +127,8 @@
     <div>
       <h2>Scriptable from the terminal</h2>
       <p>The <code>eminor</code> CLI creates, lists, searches, edits, tags, moves and opens notes, with text or <code>--json</code> output. The data commands work without the app running; the panel commands drive the running app.</p>
-      <h3>Made for coding agents</h3>
-      <p>E Minor ships an agent skill for Claude Code and Codex. Install it from the menu bar menu, and your agent manages notes through the CLI, so IDs, timestamps and sync conflicts stay correct.</p>
+      <h3>Agent skill included</h3>
+      <p>E Minor ships with an agent skill for Claude Code and Codex. Install it from the menu bar menu (Tools ▸ Install Agent Skill…), and your agent finds, reads and edits notes through the CLI, so IDs, timestamps and sync conflicts stay correct.</p>
     </div>
     <pre class="terminal" aria-label="Example eminor commands"><code><span class="prompt">$</span> eminor note new --title Inbox --tag todo
 <span class="prompt">$</span> eminor note append inbox -- "- buy milk"

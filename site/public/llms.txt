@@ -1,6 +1,6 @@
 # E Minor
 
-> Free, open-source menu-bar app for macOS (26 or later, Apple silicon) for quick markdown notes in a floating panel. Notes are plain `.md` files with YAML frontmatter in a folder the user chooses, iCloud Drive by default. The `eminor` command-line tool creates, lists, searches, edits, tags, moves and opens notes, with `--json` output.
+> Free, open-source menu-bar app for macOS (26 or later, Apple silicon) for quick markdown notes in a floating panel. Notes are plain `.md` files with YAML frontmatter in a folder the user chooses, iCloud Drive by default. The `eminor` command-line tool creates, lists, searches, edits, tags, moves and opens notes, with `--json` output. The app ships with an agent skill for Claude Code and Codex (Tools ▸ Install Agent Skill… in the menu bar menu).
 
 Agents that manage a user's notes should go through the `eminor` CLI and never edit the `.md` files directly: the CLI writes atomically, keeps note IDs and timestamps correct and keeps conflicting versions instead of overwriting them. Documents on the `main` branch may describe changes that are not released yet.
 
