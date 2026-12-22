@@ -518,6 +518,7 @@ Rows marked phase 2 are the manual checks of the [Delivery](spec/visual-editor.m
 - [ ] (phase 3) Return in a quote, in a table row, on a table's header row, on an empty last row and in a code block; with the caret before an item's marker it is an ordinary Return
 - [ ] (phase 3) `↓` on the last line of a fenced code block moves below the closing fence, in Markdown and in Visual, onto a list item's text and onto a table in Visual
 - [ ] (phase 3) undo after each of the above restores the selection, including Tab on a first item (nothing to undo) and `⌘L` inside a link
+- [ ] in Visual and in Markdown, Return then Tab in an item (`- parent`), and `- ` typed under a line of text, leave the text above at its size; typing the item's text shows the nested bullet
 - [ ] (phase 3) `⇧Return` in a list item and in a quote line adds a line in the item (two `⇧Return` in a row too), never a new item; `⌃Return` does the same
 - [ ] (phase 3) `↓` on the last line of a code block whose line wraps over several rows moves through the rows first and leaves the block only from the last row
 - [ ] (phase 3) a Format submenu command chosen with the mouse returns typing to the editor

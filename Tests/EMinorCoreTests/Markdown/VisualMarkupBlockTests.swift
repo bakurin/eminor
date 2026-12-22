@@ -89,6 +89,12 @@ struct VisualMarkupBlockTests {
         try check(testCase)
     }
 
+    @Test(arguments: ["a\n-", "a\n-  ", "- a\n  - ", "a\n-\n-"])
+    func aLoneDashUnderTextMakesNoHeading(_ body: String) {
+        let kinds = visual(body).elements.map(\.kind)
+        #expect(!kinds.contains(.setextHeading(level: 2)))
+    }
+
     @Test func aTextLineFollowedByDashesIsAHeadingNotABreak() {
         let kinds = visual("text\n---\n\n---\n").elements.map(\.kind)
         #expect(kinds == [.setextHeading(level: 2), .thematicBreak])

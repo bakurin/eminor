@@ -21,19 +21,25 @@ enum MarkdownDocumentParser {
     }
 
     // Returns nil, without running `work`, when a line opens more than `maxContainerDepth` containers or the thread
-    // cannot be created. Document columns index `source.bytes`
+    // cannot be created. Document columns index `source.bytes`. With `readsLoneDashAsText` a lone `-` under text is
+    // paragraph text, not a setext underline (D80)
     static func withDocument<Output: Sendable>(
         _ source: Source,
+        readsLoneDashAsText: Bool = false,
         _ work: @escaping @Sendable (Document) -> Output
     ) -> Output? {
         let parseable = parseableBytes(source.bytes)
         if exceedsContainerDepth(parseable) {
             return nil
         }
-        let text = String(decoding: parseable, as: UTF8.self)
+        let offsets = source.offsets
         return LargeStack.run {
-            work(Document(parsing: text, options: [.disableSmartOpts]))
+            work(readsLoneDashAsText ? documentReadingLoneDashAsText(parseable, offsets: offsets) : parse(parseable))
         }
+    }
+
+    static func parse(_ bytes: [UInt8]) -> Document {
+        Document(parsing: String(decoding: bytes, as: UTF8.self), options: [.disableSmartOpts])
     }
 
     // Every replacement keeps the byte length, so the parser's columns index the original bytes. A lone CR would

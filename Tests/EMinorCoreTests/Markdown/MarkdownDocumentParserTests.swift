@@ -18,6 +18,32 @@ struct MarkdownDocumentParserTests {
         #expect(result == Array(expected.utf8))
     }
 
+    @Test(arguments: [
+        ("a\n-", true),
+        ("-", true),
+        ("a\n  - \t\nb", true),
+        ("> a\n> -\r\n", true),
+        ("a\n--", false),
+        ("a\n- b", false),
+        ("a-\nb", false),
+        ("", false),
+    ])
+    func findsALoneDashLine(_ body: String, _ expected: Bool) {
+        #expect(MarkdownDocumentParser.hasLoneDashLine(Array(body.utf8)) == expected)
+    }
+
+    @Test func aLoneDashUnderlineIsReadAsTextKeepingTheColumns() throws {
+        let source = MarkdownDocumentParser.source(of: "Title\n-\n\nNext")
+        let blocks = MarkdownDocumentParser.withDocument(source, readsLoneDashAsText: true) { document in
+            document.children.map { "\(type(of: $0)):\($0.range?.lowerBound.line ?? 0)" }
+        }
+        #expect(blocks == ["Paragraph:1", "Paragraph:4"])
+        let commonMark = MarkdownDocumentParser.withDocument(source) { document in
+            document.children.map { "\(type(of: $0))" }
+        }
+        #expect(commonMark == ["Heading", "Paragraph"])
+    }
+
     @Test func sourceHoldsTheOriginalBytesAndLengths() {
         let text = "a\u{0}é\r\n😀"
         let source = MarkdownDocumentParser.source(of: text)

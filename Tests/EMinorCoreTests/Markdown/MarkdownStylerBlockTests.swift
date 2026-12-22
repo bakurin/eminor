@@ -72,8 +72,30 @@ struct MarkdownStylerBlockTests {
         Case("Two\nlines\n---  \nbody", [Piece(.heading2, "Two"), Piece(.heading2, "lines"), Piece(.syntax, "---  ")]),
         Case("  Title\n  ===", [Piece(.heading1, "Title"), Piece(.syntax, "===")]),
         Case("#tag\n===", [Piece(.heading1, "#tag"), Piece(.syntax, "===")]),
+        Case("Title\n--", [Piece(.heading2, "Title"), Piece(.syntax, "--")]),
+        Case("Title\n=", [Piece(.heading1, "Title"), Piece(.syntax, "=")]),
     ])
     func headings(_ example: Case) {
+        #expect(pieces(example.body) == example.expected)
+    }
+
+    // A lone `-` under text is an empty item being typed, never a heading's underline
+    @Test(arguments: [
+        Case("Title\n-", []),
+        Case("Title\n- ", []),
+        Case("Title\n-\n-\n-", []),
+        Case("- parent\n  - ", [Piece(.listMarker, "-")]),
+        Case(
+            "> Title\n> -",
+            [Piece(quoteSyntax, ">"), Piece(.blockquote, " Title"), Piece(quoteSyntax, ">"), Piece(.blockquote, " -")]
+        ),
+        Case("- a\n-", [Piece(.listMarker, "-"), Piece(.listMarker, "-")]),
+        Case("## a\n-", [Piece([.heading2, .syntax], "## "), Piece(.heading2, "a"), Piece(.listMarker, "-")]),
+        Case("## a\n\n-", [Piece([.heading2, .syntax], "## "), Piece(.heading2, "a"), Piece(.listMarker, "-")]),
+        Case("Title\n---\n-", [Piece(.heading2, "Title"), Piece(.syntax, "---"), Piece(.listMarker, "-")]),
+        Case("Title\n-\n\nNext\n---", [Piece(.heading2, "Next"), Piece(.syntax, "---")]),
+    ])
+    func aLoneDashUnderTextIsNoUnderline(_ example: Case) {
         #expect(pieces(example.body) == example.expected)
     }
 

@@ -35,7 +35,13 @@ struct LineStructureDocumentTests {
             body: "Title\n\n---",
             roles: [.text, .blank, .thematicBreak]
         ),
-        RolesCase(name: "a single dash after text underlines", body: "Title\n-", roles: [.text, .setextUnderline(2)]),
+        RolesCase(name: "a single dash after text continues it", body: "Title\n-", roles: [.text, .continuation]),
+        RolesCase(name: "two dashes after text underline", body: "Title\n--", roles: [.text, .setextUnderline(2)]),
+        RolesCase(
+            name: "a single dash in an item continues its text",
+            body: "- Title\n  - ",
+            roles: [.text, .continuation]
+        ),
         RolesCase(
             name: "an underline in a quote needs the same quote",
             body: "> Title\n> ---\n---",

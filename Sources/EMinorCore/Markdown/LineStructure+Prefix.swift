@@ -126,7 +126,8 @@ extension LineStructure {
         prefix.table = tableRow(bytes, from: start)
     }
 
-    // Only `-` and `=` runs: a single `-` is an underline too, and is an empty item otherwise
+    // Only `-` and `=` runs. A single `-` is an empty item being typed, which never turns the text above into a
+    // heading (D80)
     private static func setextLevel(_ bytes: [UInt8], from start: Int) -> Int? {
         let first = bytes[start]
         guard first == UInt8(ascii: "=") || first == UInt8(ascii: "-") else {
@@ -136,7 +137,7 @@ extension LineStructure {
         while index < bytes.count, bytes[index] == first {
             index += 1
         }
-        guard isBlank(bytes[index...]) else {
+        guard isBlank(bytes[index...]), first == UInt8(ascii: "=") || index - start > 1 else {
             return nil
         }
         return first == UInt8(ascii: "=") ? 1 : 2

@@ -7,12 +7,13 @@ public struct MarkdownStyler: Sendable {
 
     /// Styles a note body; the result depends only on `body`.
     ///
-    /// Tables, HTML, escapes and wiki links are left unstyled. Parsing runs on a thread with a large stack so deeply
+    /// A lone `-` under a line of text is styled as text, not as the underline of a setext heading, because it is an
+    /// empty list item being typed. Tables, HTML, escapes and wiki links are left unstyled. Parsing runs on a thread with a large stack so deeply
     /// nested input cannot overflow it. A body with a line that opens more than 20,000 block containers, or one whose
     /// thread cannot be created, is returned unstyled.
     public func style(_ body: String) -> MarkdownStyling {
         let source = MarkdownDocumentParser.source(of: body)
-        let styling = MarkdownDocumentParser.withDocument(source) { document in
+        let styling = MarkdownDocumentParser.withDocument(source, readsLoneDashAsText: true) { document in
             var collector = SpanCollector(bytes: source.bytes, offsets: source.offsets)
             collector.visit(document)
             return collector.styling(utf16Length: source.utf16Length)
