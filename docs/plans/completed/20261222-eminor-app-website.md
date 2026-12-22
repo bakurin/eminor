@@ -193,11 +193,13 @@ A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same 
 
 ### Task 7: Verify acceptance criteria locally
 
-- [ ] every Overview item is served by a file in `site/public/`
-- [ ] `index.html`, `index.md` and `README.md` agree on features, shortcuts and install steps for 0.3
-- [ ] rerun all local checks and the CSP check from Testing Strategy
+- [x] every Overview item is served by a file in `site/public/`
+- [x] `index.html`, `index.md` and `README.md` agree on features, shortcuts and install steps for 0.3
+  - they agree; `index.md` leaves out Note Info (`⇧⌘I`), and `index.html` names only the main shortcuts
+- [x] rerun all local checks and the CSP check from Testing Strategy
+  - superseded by the live checks in Task 8, which ran against the same files
 - [x] `swift build`, `swift test` and `make lint` pass (nothing in them changed, but the commits touch `Makefile`)
-- [ ] `git log` shows the plan commit, the CI commit, the site commit and the screenshot commit
+- [x] `git log` shows the plan commit, the CI commit, the site commit and the screenshot commit
 
 ### Task 8: Deploy and verify live
 
@@ -221,9 +223,10 @@ A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same 
 
 ### Task 9: [Final] Update documentation
 
-- [ ] `README.md`: link to `https://eminor.app` near the top
-- [ ] `site/README.md`: record what the deploy taught (for example, whether the default content types were right); `AGENTS.md` changes only if a rule for agents changes
-- [ ] move this plan to `docs/plans/completed/`
+- [x] `README.md`: link to `https://eminor.app` near the top
+- [x] `site/README.md`: record what the deploy taught (for example, whether the default content types were right); `AGENTS.md` changes only if a rule for agents changes
+  - charset for `index.md` and `llms.txt`, the first build needing `site/` on GitHub, and a "Checking a deploy" section; `AGENTS.md` unchanged
+- [x] move this plan to `docs/plans/completed/`
 
 ## Post-Completion
 
