@@ -25,3 +25,16 @@ The Worker deploys from GitHub through Cloudflare's Git integration (Workers Bui
 5. In the `eminor.app` zone, Rules ▸ Redirect Rules: requests matching `https://www.eminor.app/*` redirect to `https://eminor.app/${1}` with 301, Preserve query string on. `${1}` captures the path and the query string; Cloudflare keeps the query string once
 6. SSL/TLS ▸ Edge Certificates: Always Use HTTPS on, so a first visit over `http://` moves to `https://`; the HSTS header covers the visits after it
 7. In the zone, AI Crawl Control must not block any AI crawler (blocks are WAF rules), and the managed `robots.txt` must be off: with a Disallow policy, Cloudflare prepends its own rules for AI crawlers to `robots.txt`, which contradicts `ai-input=yes`. Bot Fight Mode must not challenge plain `curl` requests, which is how many agents fetch `index.md`
+
+The first build fails with "root directory not found" until `site/` is pushed to GitHub: Workers Builds clones the repository, not the working copy.
+
+## Checking a deploy
+
+```sh
+curl -sI https://eminor.app/ | grep -iE '^HTTP|content-security|strict-transport|^link'
+curl -sI https://eminor.app/index.md | grep -iE 'content-type|^link'
+curl -sI 'https://www.eminor.app/x?a=1' | grep -iE '^HTTP|location'
+curl -s https://eminor.app/robots.txt | diff - site/public/robots.txt
+```
+
+Expected: the page with its CSP, HSTS and `Link` headers; `index.md` as `text/markdown; charset=utf-8` with a canonical `Link`; a 301 to `https://eminor.app/x?a=1`, answered by the redirect rule before the Worker; no `robots.txt` diff, so Cloudflare adds nothing to the file. The `workers.dev` URL answers Cloudflare's 404, not the site.
