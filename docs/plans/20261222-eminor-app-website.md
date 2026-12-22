@@ -202,13 +202,13 @@ A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same 
 ### Task 8: Deploy and verify live
 
 ⚠️ The maintainer pushes `main` and does the Cloudflare setup in the dashboard (steps in `site/README.md`):
-- Workers & Pages ▸ Create ▸ Import a repository: this repository, Worker name `eminor-site`, root directory `site`, no build command, deploy command `npx wrangler deploy`; build watch paths include `site/*`
-- custom domains `eminor.app` and `www.eminor.app`; a 301 Redirect Rule matching `https://www.eminor.app/*` to `https://eminor.app/${1}`, keeping the query string
-- zone: AI Crawl Control must not block AI crawlers, the managed `robots.txt` must be off (otherwise Cloudflare replaces or prepends to the repository's file), and Bot Fight Mode must not challenge plain `curl` requests
+- Workers & Pages ▸ Create application: this repository, Worker name `eminor-site`, root directory `site`, no build command, deploy command `npx wrangler deploy`; build watch paths include `site/*`; preview builds off
+- custom domain `eminor.app`; `www` as a proxied placeholder `AAAA 100::` record and a 301 Redirect Rule matching `https://www.eminor.app/*` to `https://eminor.app/${1}`, Preserve query string on; Always Use HTTPS on
+- zone: AI Crawl Control must not block AI crawlers, the managed `robots.txt` must be off (otherwise Cloudflare prepends rules to the repository's file), and Bot Fight Mode must not challenge plain `curl` requests
 
 - [ ] `curl -sI https://eminor.app/` shows the CSP, HSTS and the `Link` alternate header
 - [ ] `curl -sI https://eminor.app/index.md` shows `Content-Type: text/markdown; charset=utf-8` and the canonical `Link`; `curl -sI https://eminor.app/llms.txt` shows `text/plain; charset=utf-8` and `X-Robots-Tag: noindex`. `index.md` holds non-ASCII keys (`⌃⌥N`, `⇧⌘E`, `▸`), which garble without the charset. If a type or the charset is wrong or missing, add the `Content-Type` line back to `_headers` and note it in `site/README.md`
-- [ ] `https://www.eminor.app/x` answers 301 to `https://eminor.app/x`; `https://eminor.app/index.html` answers 307 to `/`; an unknown path answers 404 with the custom page
+- [ ] `https://www.eminor.app/x?a=1` answers 301 to `https://eminor.app/x?a=1` and `http://eminor.app/` redirects to `https://`; `https://eminor.app/index.html` answers 307 to `/`; an unknown path answers 404 with the custom page
 - [ ] the `eminor-site.<account>.workers.dev` URL does not serve the site
 - [ ] `curl -s https://eminor.app/robots.txt` matches the repository file byte for byte
 - [ ] `gh run list --workflow CI` shows no run for a site-only push, and the Workers Builds history shows no build for an app-only push; if neither kind of push happened yet, check on the first one and note it here

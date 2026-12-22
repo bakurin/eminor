@@ -18,9 +18,10 @@ The static website for E Minor, served by a Cloudflare Worker with static assets
 
 The Worker deploys from GitHub through Cloudflare's Git integration (Workers Builds), on every push to `main`:
 
-1. Workers & Pages ▸ Create ▸ Import a repository, and choose this repository. Name the Worker `eminor-site`, as in `wrangler.jsonc`, or the build fails
-2. Root directory `site`, no build command, deploy command `npx wrangler deploy`
-3. Settings ▸ Build ▸ Build watch paths: include `site/*`, so app commits do not redeploy
-4. Settings ▸ Domains & Routes: add the custom domains `eminor.app` and `www.eminor.app`
-5. In the `eminor.app` zone, Rules ▸ Redirect Rules: redirect requests matching `https://www.eminor.app/*` to `https://eminor.app/${1}` with 301, keeping the query string
-6. In the zone, check that AI Crawl Control does not block AI crawlers and that the managed `robots.txt` is off; either would override `robots.txt`. Bot Fight Mode must not challenge plain `curl` requests, which is how many agents fetch `index.md`
+1. Workers & Pages ▸ Create application, connect GitHub and choose this repository. Name the Worker `eminor-site`, as in `wrangler.jsonc`, or the build fails
+2. Root directory `site`, no build command, deploy command `npx wrangler deploy`. With no `package.json`, the build runs the Wrangler version the build image provides
+3. Settings ▸ Build: Build watch paths include `site/*`, so app commits do not redeploy; Branch control: production branch `main`, Enable Preview Builds off, since the site has no preview URLs
+4. Settings ▸ Domains & Routes ▸ Add ▸ Custom Domain: `eminor.app`. Cloudflare creates the DNS record; it refuses when the hostname already has a CNAME record, so delete any parking records first
+5. In the `eminor.app` zone, DNS: add a proxied `AAAA` record for `www` pointing at `100::` (a placeholder, the redirect answers before any origin). Rules ▸ Redirect Rules: requests matching `https://www.eminor.app/*` redirect to `https://eminor.app/${1}` with 301, Preserve query string on
+6. SSL/TLS ▸ Edge Certificates: Always Use HTTPS on, so a first visit over `http://` moves to `https://`; the HSTS header covers the visits after it
+7. In the zone, AI Crawl Control must not block any AI crawler (blocks are WAF rules), and the managed `robots.txt` must be off: with a Disallow policy, Cloudflare prepends its own rules for AI crawlers to `robots.txt`, which contradicts `ai-input=yes`. Bot Fight Mode must not challenge plain `curl` requests, which is how many agents fetch `index.md`
