@@ -365,14 +365,14 @@ Note info:
 - [ ] `Esc` and `⌘W` close the window
 - [ ] `⌘C`, `⌘V`, `⌘A`, `⌘Z` work in the font size field
 - [ ] VoiceOver reads every control
-- [ ] the Font pop-up shows "System Monospaced" and "System Proportional", then only fixed-pitch families, sorted ignoring case
-- [ ] a font installed while the window is closed appears in the Font pop-up after reopening the window
-- [ ] a configured family that is not installed shows as "<family> (not installed)" and stays selected
-- [ ] `eminor config set textFont menlo` shows "menlo (not installed)" in the Font pop-up
+- [ ] the Text font pop-up shows "System Proportional" and "System Monospaced", a separator, then every installed family sorted ignoring case; the Code font pop-up shows "System Monospaced", a separator, then only fixed-pitch families sorted ignoring case
+- [ ] a font installed while the window is closed appears in the Text font pop-up (and in Code font when fixed-pitch) after reopening the window
+- [ ] a configured family that is not installed shows as "<family> (not installed)" in its pop-up and stays selected
+- [ ] `eminor config set textFont menlo` shows "menlo (not installed)" in the Text font pop-up, and `eminor config set codeFont menlo` in the Code font pop-up
 - [ ] an installed family never shows "(not installed)", not even right after launch
-- [ ] a proportional family set through the CLI (`Helvetica`) shows under its name and is selected
-- [ ] picking a Font entry applies to the panel immediately
-- [ ] VoiceOver reads the Font pop-up label
+- [ ] Helvetica is listed normally in the Text font pop-up; set as `codeFont` through the CLI it shows under its name in the Code font pop-up and is selected
+- [ ] picking an entry in either pop-up applies to the panel immediately
+- [ ] VoiceOver reads the "Text font" and "Code font" pop-up labels
 
 ## Command-line tool
 

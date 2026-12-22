@@ -336,7 +336,7 @@
     // arrive in any order without blocking threads
     final class ControlledFontFamilyLoader: Sendable {
         private struct State {
-            var continuations: [CheckedContinuation<[String], Never>] = []
+            var continuations: [CheckedContinuation<InstalledFontFamilies, Never>] = []
         }
 
         private let state = Mutex(State())
@@ -347,7 +347,7 @@
             (calls, called) = AsyncStream.makeStream()
         }
 
-        func load() async -> [String] {
+        func load() async -> InstalledFontFamilies {
             await withCheckedContinuation { continuation in
                 state.withLock { $0.continuations.append(continuation) }
                 called.yield()
@@ -367,7 +367,7 @@
         }
 
         // `call` is the zero-based index of the call, in the order the loader was called
-        func resume(call: Int, with families: [String]) {
+        func resume(call: Int, with families: InstalledFontFamilies) {
             let continuation = state.withLock { $0.continuations[call] }
             continuation.resume(returning: families)
         }

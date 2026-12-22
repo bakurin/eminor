@@ -139,7 +139,8 @@ Recorded rather than worked around:
            ( ) Light                  other windows
            ( ) Dark                   [ ] Hide the panel when another
    Font size:  [ 14 ] [−][+]              app becomes active
-   Font:  [ System Monospaced ▾ ]     [✓] Hide scroll bars
+   Text font:  [ System Proportional ▾ ]  [✓] Hide scroll bars
+   Code font:  [ System Monospaced ▾ ]
                                       [ ] Show format bar
                                       Opacity when inactive:
                                       20% ───●─── 100%  80%
@@ -147,9 +148,9 @@ Recorded rather than worked around:
 
 - The "Open notes in" pop-up offers "Visual" and "Markdown"
 - "Show format bar" is in step with Format ▸ Show Format Bar in the action menu; it is disabled while the config file cannot be edited
-- The Font pop-up lists "System Monospaced" and "System Proportional", then the installed fixed-pitch font families sorted by name, ignoring case. Proportional families other than the system font are not offered (D51). The list is read again each time the window opens, so a newly installed font appears without restarting the app
-- A family in `textFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
-- An installed family that is not fixed-pitch (set through the CLI, `"Helvetica"`) is listed under its own name and selected when it is the configured value; it is not offered otherwise
+- The Text font pop-up lists "System Proportional" and "System Monospaced", a separator, then every installed font family sorted by name, ignoring case. The Code font pop-up lists "System Monospaced", a separator, then the installed fixed-pitch font families sorted the same way; proportional families other than the system font are not offered for code. Family names are plain text, not drawn in their own font. The lists are read again each time the window opens, so a newly installed font appears without restarting the app (D51, D81)
+- A family in `textFont` or `codeFont` that is not installed is listed as "<family> (not installed)" in that pop-up and stays selected; the file is not changed
+- An installed family that is not fixed-pitch (set through the CLI, `codeFont` `"Helvetica"`) is listed in the Code font pop-up under its own name and selected when it is the configured value; it is not offered otherwise
 
 - When `config.json` is invalid, unreadable or has a newer `version`, a yellow banner at the top of every tab explains the problem, with "Open config file", and the controls are disabled (launch at login, "Show in Finder" and "Open config file" stay enabled)
 - "Open config file" on a missing file creates it with `{"version": 1}` first (a deliberate user action, so writing is allowed), then opens it

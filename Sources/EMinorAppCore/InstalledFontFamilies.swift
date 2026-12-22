@@ -2,14 +2,24 @@
     import CoreText
     import Foundation
 
-    /// Lists the installed font families whose every face is fixed-pitch.
-    public enum FixedPitchFontFamilies {
-        /// Unique family names in no particular order.
+    /// The installed font families, as the font pop-ups in Settings list them.
+    public struct InstalledFontFamilies: Equatable, Sendable {
+        /// Unique family names of every installed family, in no particular order.
+        public let all: [String]
+        /// Unique names of the families whose every face is monospaced, in no particular order.
         ///
         /// A family counts only when all of its faces are monospaced, which keeps out proportional families that
         /// ship a single monospaced face.
+        public let fixedPitch: [String]
+
+        public init(all: [String], fixedPitch: [String]) {
+            self.all = all
+            self.fixedPitch = fixedPitch
+        }
+
+        /// Reads the installed families with one pass over the system's font descriptors.
         @concurrent
-        public static func load() async -> [String] {
+        public static func load() async -> InstalledFontFamilies {
             let collection = CTFontCollectionCreateFromAvailableFonts(nil)
             let descriptors = CTFontCollectionCreateMatchingFontDescriptors(collection) as? [CTFontDescriptor] ?? []
             var faces: [Face] = []
@@ -20,7 +30,7 @@
                 }
                 faces.append(Face(family: family, isMonospaced: isMonospacedFace(descriptor)))
             }
-            return fixedPitchFamilies(among: faces)
+            return InstalledFontFamilies(faces: faces)
         }
 
         struct Face {
@@ -28,14 +38,16 @@
             let isMonospaced: Bool
         }
 
-        /// Families that have at least one face and no face that is not monospaced; faces with an empty family
-        /// name are ignored.
-        static func fixedPitchFamilies(among faces: [Face]) -> [String] {
+        /// Faces with an empty family name are ignored; a family with no face that is not monospaced is fixed-pitch.
+        init(faces: [Face]) {
             var isFixedPitchByFamily: [String: Bool] = [:]
             for face in faces where !face.family.isEmpty {
                 isFixedPitchByFamily[face.family] = (isFixedPitchByFamily[face.family] ?? true) && face.isMonospaced
             }
-            return isFixedPitchByFamily.filter(\.value).map(\.key)
+            self.init(
+                all: Array(isFixedPitchByFamily.keys),
+                fixedPitch: isFixedPitchByFamily.filter(\.value).map(\.key)
+            )
         }
 
         private static func isMonospacedFace(_ descriptor: CTFontDescriptor) -> Bool {

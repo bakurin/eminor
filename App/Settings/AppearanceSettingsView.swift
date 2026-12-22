@@ -4,7 +4,7 @@ import SwiftUI
 
 struct AppearanceSettingsView: View {
     let controller: SettingsController
-    let fontMenu: EditorFontMenuModel
+    let fontMenu: FontMenuModel
     let openConfigFile: () async -> String?
 
     @State private var errorMessage: String?
@@ -27,10 +27,28 @@ struct AppearanceSettingsView: View {
                 }
             }
             Picker(
-                String(localized: "Font"),
+                String(localized: "Text font"),
                 selection: binding(\.textFont, write: controller.setTextFont)
             ) {
-                ForEach(fontItems, id: \.self) { item in
+                let items = textFontItems
+                ForEach(items.system, id: \.self) { item in
+                    Text(item.title).tag(item.font)
+                }
+                Divider()
+                ForEach(items.families, id: \.self) { item in
+                    Text(item.title).tag(item.font)
+                }
+            }
+            Picker(
+                String(localized: "Code font"),
+                selection: binding(\.codeFont, write: controller.setCodeFont)
+            ) {
+                let items = codeFontItems
+                ForEach(items.system, id: \.self) { item in
+                    Text(item.title).tag(item.font)
+                }
+                Divider()
+                ForEach(items.families, id: \.self) { item in
                     Text(item.title).tag(item.font)
                 }
             }
@@ -62,8 +80,14 @@ struct AppearanceSettingsView: View {
         }
     }
 
-    private var fontItems: [EditorFontMenuItem] {
-        fontMenu.items(current: controller.settings.textFont)
+    private var textFontItems: (system: [TextFontMenuItem], families: [TextFontMenuItem]) {
+        let items = fontMenu.textItems(current: controller.settings.textFont)
+        return (items.filter(\.isSystem), items.filter { !$0.isSystem })
+    }
+
+    private var codeFontItems: (system: [CodeFontMenuItem], families: [CodeFontMenuItem]) {
+        let items = fontMenu.codeItems(current: controller.settings.codeFont)
+        return (items.filter(\.isSystem), items.filter { !$0.isSystem })
     }
 
     private var stepperBinding: Binding<Int> {
@@ -125,13 +149,26 @@ extension Appearance {
     }
 }
 
-extension EditorFontMenuItem {
+extension TextFontMenuItem {
+    fileprivate var title: String {
+        switch self {
+        case .systemProportional:
+            String(localized: "System Proportional")
+        case .systemMonospaced:
+            String(localized: "System Monospaced")
+        case .family(let name):
+            name
+        case .missingFamily(let name):
+            String(localized: "\(name) (not installed)")
+        }
+    }
+}
+
+extension CodeFontMenuItem {
     fileprivate var title: String {
         switch self {
         case .systemMonospaced:
             String(localized: "System Monospaced")
-        case .systemProportional:
-            String(localized: "System Proportional")
         case .family(let name):
             name
         case .missingFamily(let name):

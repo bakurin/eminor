@@ -8,8 +8,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let notesFolderSuggestion: () -> URL
     private let focusHandback: PanelFocusHandback
     private let loginItem = LoginItemModel(service: SMAppServiceLoginItem())
-    private let fontMenu = EditorFontMenuModel(
-        loadFamilies: FixedPitchFontFamilies.load,
+    private let fontMenu = FontMenuModel(
+        loadFamilies: InstalledFontFamilies.load,
         isInstalled: { EditorFontFaces.isInstalled($0) }
     )
     private var window: SettingsWindow?
