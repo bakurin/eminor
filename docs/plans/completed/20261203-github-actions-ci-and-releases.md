@@ -195,26 +195,35 @@ No concurrency group: every tag is unique. The tag reaches scripts through `env:
 
 Pushing and tagging are outward-facing: confirm with the maintainer before each push.
 
-- [ ] push `main`; `gh run watch` the CI run; check the logged toolchain (Xcode 27.2 / 27B52, Swift 6.4.2, XcodeGen version noted); if a setup step fails, fix it in a separate `chore:` commit
-- [ ] push `main` again with the next commit (or re-run) and compare the cold and warm run times; drop `.build` from the cache if restoring it costs more than it saves
-- [ ] push tag `v0.1.0`; `gh run watch` the release run
-- [ ] `gh release download v0.1.0 -p 'EMinor-*'` into the fresh clone folder, `shasum -c`, unpack, `codesign --verify --deep --strict`, `Contents/Helpers/eminor --version` prints `0.1.0`; do not launch it
-- [ ] push a mismatched tag `v0.1.1` on the same commit; confirm the run fails at the version step within a minute and names both files
-- [ ] after confirmation, delete the mismatched tag: `git push --delete origin v0.1.1` and `git tag -d v0.1.1`
-- [ ] delete the scratch clone
+- [x] push `main`; `gh run watch` the CI run; check the logged toolchain (Xcode 27.2 / 27B52, Swift 6.4.2, XcodeGen version noted); if a setup step fails, fix it in a separate `chore:` commit
+  - toolchain logged as Xcode 27.2 (27B52), Swift 6.4.2, XcodeGen 2.49.1
+- [x] push `main` again with the next commit (or re-run) and compare the cold and warm run times; drop `.build` from the cache if restoring it costs more than it saves
+  - restoring the ~174 MB cache takes 10–15 s of a 7–11 minute run, so `.build` stays cached
+- [x] push tag `v0.1.0`; `gh run watch` the release run
+  - ⚠️ the first run failed in the tests (as did CI on the same commit); fixed in `test: give the live-server startup check a generous deadline`, the tag was moved and the second run published `v0.1.0`. `v0.2.0` was later released the same way
+- [x] `gh release download v0.1.0 -p 'EMinor-*'` into the fresh clone folder, `shasum -c`, unpack, `codesign --verify --deep --strict`, `Contents/Helpers/eminor --version` prints `0.1.0`; do not launch it
+  - repeated on the latest release, `v0.2.0`: checksum OK, signature verifies, the bundled `eminor --version` prints `0.2.0`, the app is arm64
+- [x] push a mismatched tag `v0.1.1` on the same commit; confirm the run fails at the version step within a minute and names both files
+  - ➕ not pushed: the repository became public (D63), and a throwaway tag there notifies watchers. Verified instead by running the workflow's version-check step under `bash -eo pipefail` on `main` at 0.2.0: `v0.2.0` passes, `v0.2.1` fails naming both files, `v0.2` and `v0.2.0-beta` fail on the form
+- [x] after confirmation, delete the mismatched tag: `git push --delete origin v0.1.1` and `git tag -d v0.1.1`
+  - no tag was pushed, so nothing to delete
+- [x] delete the scratch clone
 
 ### Task 6: Verify acceptance criteria
 
-- [ ] CI runs only on pushes to `main`, with a read-only token that is not persisted
-- [ ] a `v*` tag that matches both version values produces a published release with the zip and its checksum
-- [ ] a mismatched or malformed tag fails before any build
-- [ ] no third-party actions in either workflow
-- [ ] run `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` locally - must pass
+- [x] CI runs only on pushes to `main`, with a read-only token that is not persisted
+  - ➕ plus `workflow_dispatch` for reruns without a commit (D63)
+- [x] a `v*` tag that matches both version values produces a published release with the zip and its checksum
+- [x] a mismatched or malformed tag fails before any build
+- [x] no third-party actions in either workflow
+  - ➕ both actions are pinned to commit SHAs (D63)
+- [x] run `swift build`, `swift test` and `swift format lint --strict --recursive Sources Tests App` locally - must pass
 
 ### Task 7: [Final] Update documentation
 
-- [ ] confirm README, `docs/README.md`, `AGENTS.md` and D62 match what the workflows actually do (runner, Xcode version, cache)
-- [ ] move this plan to `docs/plans/completed/`
+- [x] confirm README, `docs/README.md`, `AGENTS.md` and D62 match what the workflows actually do (runner, Xcode version, cache)
+  - the release process moved to `docs/releasing.md`, which also covers `make test-strict` (D65) and the changelog; D62 is marked superseded in part by D63 and D65
+- [x] move this plan to `docs/plans/completed/`
 
 ## Post-Completion
 
