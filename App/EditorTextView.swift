@@ -40,6 +40,23 @@ final class EditorTextView: NSTextView {
         return visual
     }
 
+    // MARK: Layout
+
+    // With line spacing in the paragraph style, a line break inserted in a scrolled note can leave the viewport
+    // layout empty: nothing on screen is laid out until the next scroll, and the system hides the insertion point
+    // because it finds no line to put it on. Laying the viewport out again lays out the lines on screen
+    override func layout() {
+        super.layout()
+        guard let controller = textLayoutManager?.textViewportLayoutController,
+            controller.viewportRange?.isEmpty == true,
+            (textContentStorage?.textStorage?.length ?? 0) > 0
+        else {
+            return
+        }
+        controller.layoutViewport()
+        updateInsertionPointStateAndRestartTimer(true)
+    }
+
     // MARK: Accessibility
 
     // In Visual assistive apps read the displayed text, so every call that takes or gives a range of it goes through
