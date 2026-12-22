@@ -207,15 +207,17 @@ A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same 
 - zone: AI Crawl Control must not block AI crawlers, the managed `robots.txt` must be off (otherwise Cloudflare prepends rules to the repository's file), and Bot Fight Mode must not challenge plain `curl` requests
 
 - [x] `curl -sI https://eminor.app/` shows the CSP, HSTS and the `Link` alternate header
-- [ ] `curl -sI https://eminor.app/index.md` shows `Content-Type: text/markdown; charset=utf-8` and the canonical `Link`; `curl -sI https://eminor.app/llms.txt` shows `text/plain; charset=utf-8` and `X-Robots-Tag: noindex`. `index.md` holds non-ASCII keys (`⌃⌥N`, `⇧⌘E`, `▸`), which garble without the charset. If a type or the charset is wrong or missing, add the `Content-Type` line back to `_headers` and note it in `site/README.md`
-  - ⚠️ live: both came without a charset (`text/markdown`, `text/plain`); `_headers` now sets them for these two files. Recheck after the next deploy
+- [x] `curl -sI https://eminor.app/index.md` shows `Content-Type: text/markdown; charset=utf-8` and the canonical `Link`; `curl -sI https://eminor.app/llms.txt` shows `text/plain; charset=utf-8` and `X-Robots-Tag: noindex`. `index.md` holds non-ASCII keys (`⌃⌥N`, `⇧⌘E`, `▸`), which garble without the charset. If a type or the charset is wrong or missing, add the `Content-Type` line back to `_headers` and note it in `site/README.md`
+  - ⚠️ live: both came without a charset (`text/markdown`, `text/plain`); `_headers` now sets them for these two files, and the live response carries the charset once
 - [x] `https://www.eminor.app/x?a=1` answers 301 to `https://eminor.app/x?a=1` and `http://eminor.app/` redirects to `https://`; `https://eminor.app/index.html` answers 307 to `/`; an unknown path answers 404 with the custom page
-- [ ] the `eminor-site.<account>.workers.dev` URL does not serve the site
+- [x] the `eminor-site.<account>.workers.dev` URL does not serve the site
 - [x] `curl -s https://eminor.app/robots.txt` matches the repository file byte for byte
 - [ ] `gh run list --workflow CI` shows no run for a site-only push, and the Workers Builds history shows no build for an app-only push; if neither kind of push happened yet, check on the first one and note it here
-- [ ] the browser console on the live page shows no CSP violations
-- [ ] validator.schema.org parses the `SoftwareApplication` without errors (Google may detect the item without offering a rich result, as expected)
-- [ ] a link preview (Messages or opengraph.xyz) shows the social image and the title
+  - Workers Builds watch paths are set to include `site/*` only; neither kind of push has happened yet
+- [x] the browser console on the live page shows no CSP violations
+  - live: every resource is same-origin and loaded (stylesheet, both images, favicon), the page has no inline styles or scripts, and a `fetch` from the page is refused, so the policy is enforced
+- [x] validator.schema.org parses the `SoftwareApplication` without errors (Google may detect the item without offering a rich result, as expected)
+- [x] a link preview (Messages or opengraph.xyz) shows the social image and the title
 
 ### Task 9: [Final] Update documentation
 
