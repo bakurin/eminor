@@ -203,7 +203,7 @@ A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same 
 
 ⚠️ The maintainer pushes `main` and does the Cloudflare setup in the dashboard (steps in `site/README.md`):
 - Workers & Pages ▸ Create application: this repository, Worker name `eminor-site`, root directory `site`, no build command, deploy command `npx wrangler deploy`; build watch paths include `site/*`; preview builds off
-- custom domain `eminor.app`; `www` as a proxied placeholder `AAAA 100::` record and a 301 Redirect Rule matching `https://www.eminor.app/*` to `https://eminor.app/${1}`, Preserve query string on; Always Use HTTPS on
+- custom domains `eminor.app` and `www.eminor.app`; a 301 Redirect Rule matching `https://www.eminor.app/*` to `https://eminor.app/${1}`, Preserve query string on; Always Use HTTPS on
 - zone: AI Crawl Control must not block AI crawlers, the managed `robots.txt` must be off (otherwise Cloudflare prepends rules to the repository's file), and Bot Fight Mode must not challenge plain `curl` requests
 
 - [ ] `curl -sI https://eminor.app/` shows the CSP, HSTS and the `Link` alternate header
