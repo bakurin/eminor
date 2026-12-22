@@ -89,7 +89,7 @@
   `ai-train=no` is the maintainer's choice; search and AI answers stay allowed, so agents can still find and quote the site
 - **`_headers`**: on `/*` a CSP of `default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, HSTS (two years, `includeSubDomains`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`. The `Link` headers on `/` and `/index.md`, `X-Robots-Tag: noindex` on `/llms.txt`, and `Cache-Control: public, max-age=86400` on `/assets/*`: asset names carry no content hash, so a day bounds how long a returning visitor sees an old screenshot or stylesheet
 - **Images** (`render-images.sh`): the screenshot at 1000 and 2000 px wide as WebP; `apple-touch-icon.png` 180 px on the icon's paper colour; `icon-192.png`; `favicon.ico` with 16, 32 and 48 px; `og.png` 1200×630 with the icon on the left and the Visual-mode panel cropped on the right. The social image has no text, so no font is needed and no font licence applies
-- **Screenshot contract**: `index.html` declares the screenshot as 1000×692 and `render-images.sh` crops the right-hand panel at `1170x1600+1360+76`. A new `panel.png` with the same two-panel layout and size needs no other change; a different size or layout updates both
+- **Screenshot contract**: `index.html` declares the screenshot as 1000×692 and `render-images.sh` crops the right-hand panel at `960x1612+1474+70` (each capture is 1176×1828 with the window frame at `952x1604+112+76`, placed at x 95 and 1366). A new `panel.png` with the same two-panel layout and size needs no other change; a different size or layout updates both
 - **Colours**: accent from the icon's sharp (`#D9493F`), darkened to `#b8352c` on the light background and lightened to `#f0756a` on dark, both above 4.5:1 contrast for text
 
 ## What Goes Where
@@ -178,25 +178,25 @@
 
 ### Task 6: Replace the 0.2 screenshot
 
-⚠️ Blocked on the maintainer: a new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same note in Markdown mode and in Visual mode side by side, with nothing else on screen (AGENTS.md image rules). Deploying waits for this task.
+A new `docs/images/panel.png` taken in 0.3 with the demo note, showing the same note in Markdown mode and in Visual mode side by side, with nothing else on screen (AGENTS.md image rules). Taken in 0.3.0 as two window captures (`⌘⇧4`, `Space`) of the same demo note, composited side by side with `magick`; the demo note is deleted afterwards.
 
 **Files:**
 - Modify: `docs/images/panel.png`
 - Modify: `site/public/assets/panel-1000.webp`, `site/public/assets/panel-2000.webp`, `site/public/og.png`
 - Modify (only if the size or layout changed): `site/public/index.html` (`width`/`height`), `site/render-images.sh` (crop)
 
-- [ ] maintainer provides the new screenshot; check that it shows only the app and the demo note, and that the demo note no longer mentions Preview or `⌘E` for the mode switch
-- [ ] run `make site-images`; check `og.png` and the page screenshots in light and dark mode
-- [ ] if the size changed, update the `width`/`height` in `index.html` and the crop in `render-images.sh`; rerun the local checks
-- [ ] the `<img>` alt text and figcaption in `index.html` and `og:image:alt` still describe the new screenshot
-- [ ] commit as `docs: update the panel screenshot for 0.3` (README and site share the image)
+- [x] maintainer provides the new screenshot; check that it shows only the app and the demo note, and that the demo note no longer mentions Preview or `⌘E` for the mode switch
+- [x] run `make site-images`; check `og.png` and the page screenshots in light and dark mode
+- [x] if the size changed, update the `width`/`height` in `index.html` and the crop in `render-images.sh`; rerun the local checks
+- [x] the `<img>` alt text and figcaption in `index.html` and `og:image:alt` still describe the new screenshot
+- [x] commit as `docs: update the panel screenshot for 0.3` (README and site share the image)
 
 ### Task 7: Verify acceptance criteria locally
 
 - [ ] every Overview item is served by a file in `site/public/`
 - [ ] `index.html`, `index.md` and `README.md` agree on features, shortcuts and install steps for 0.3
 - [ ] rerun all local checks and the CSP check from Testing Strategy
-- [ ] `swift build`, `swift test` and `make lint` pass (nothing in them changed, but the commits touch `Makefile`)
+- [x] `swift build`, `swift test` and `make lint` pass (nothing in them changed, but the commits touch `Makefile`)
 - [ ] `git log` shows the plan commit, the CI commit, the site commit and the screenshot commit
 
 ### Task 8: Deploy and verify live

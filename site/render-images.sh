@@ -17,7 +17,7 @@ magick "$icon" -resize 192x192 -strip "$out/assets/icon-192.png"
 magick "$icon" -define icon:auto-resize=48,32,16 "$out/favicon.ico"
 
 # The Visual-mode panel on the right of the screenshot, cropped off at the bottom edge of the card
-magick "$screenshot" -crop 1170x1600+1360+76 +repage -resize 620x "$tmp/panel.png"
+magick "$screenshot" -crop 960x1612+1474+70 +repage -resize 620x "$tmp/panel.png"
 magick "$icon" -resize 300x300 "$tmp/icon.png"
 magick -size 1200x630 'xc:#161618' \
     "$tmp/icon.png" -geometry +120+165 -composite \
