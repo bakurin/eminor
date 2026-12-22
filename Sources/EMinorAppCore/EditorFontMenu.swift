@@ -10,7 +10,7 @@
         /// The configured family when no installed family has exactly this name
         case missingFamily(String)
 
-        public var font: EditorFont {
+        public var font: TextFont {
             switch self {
             case .systemMonospaced: .monospaced
             case .systemProportional: .proportional
@@ -27,7 +27,7 @@
         /// fixed-pitch, and marked `.missingFamily` when `isCurrentInstalled` is `false`. `isCurrentInstalled` is
         /// ignored when the current font is a system one.
         public static func items(
-            current: EditorFont,
+            current: TextFont,
             isCurrentInstalled: Bool,
             fixedPitchFamilies: [String]
         ) -> [EditorFontMenuItem] {

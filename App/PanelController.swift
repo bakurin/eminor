@@ -29,7 +29,7 @@ final class PanelController: PanelControlling {
     var notesDirectory: URL?
 
     private struct EditorStyle: Equatable {
-        let font: EditorFont
+        let font: TextFont
         let size: Int
     }
 

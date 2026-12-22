@@ -52,7 +52,7 @@
 
         private func panel(
             appearance: Appearance = .system,
-            editorFont: EditorFont = .monospaced,
+            editorFont: TextFont = .monospaced,
             fontSize: Int = 14,
             hidesOnDeactivate: Bool = false,
             isAlwaysOnTop: Bool = true,

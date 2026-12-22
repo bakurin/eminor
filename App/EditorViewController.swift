@@ -207,7 +207,7 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         PreviewTheme(editorTheme: theme)
     }
 
-    func configure(font: EditorFont, size: Int) {
+    func configure(font: TextFont, size: Int) {
         theme = EditorTheme(font: font, size: size)
         coordinator.theme = theme
         resetTypingAttributes()

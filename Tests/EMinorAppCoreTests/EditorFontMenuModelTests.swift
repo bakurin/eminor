@@ -86,8 +86,8 @@
             #expect(model.items(current: .family("Gone")).dropFirst(2) == [.missingFamily("Gone")])
         }
 
-        @Test(arguments: [EditorFont.monospaced, .proportional])
-        func itemsDoNotAskAboutSystemFonts(current: EditorFont) {
+        @Test(arguments: [TextFont.monospaced, .proportional])
+        func itemsDoNotAskAboutSystemFonts(current: TextFont) {
             let loader = ControlledFontFamilyLoader()
             let model = EditorFontMenuModel(loadFamilies: loader.load, isInstalled: { _ in false })
             #expect(model.items(current: current) == [.systemMonospaced, .systemProportional])

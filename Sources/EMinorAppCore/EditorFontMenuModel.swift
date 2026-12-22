@@ -18,7 +18,7 @@
         }
 
         /// The Font pop-up entries for `current`; a configured family that is not installed is marked missing.
-        public func items(current: EditorFont) -> [EditorFontMenuItem] {
+        public func items(current: TextFont) -> [EditorFontMenuItem] {
             var isCurrentInstalled = true
             if case .family(let name) = current {
                 isCurrentInstalled = isInstalled(name)

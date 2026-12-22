@@ -17,14 +17,14 @@ final class EditorTheme {
     private static let lineSpacingScale: CGFloat = 0.2
 
     let baseAttributes: [NSAttributedString.Key: Any]
-    private let editorFont: EditorFont
+    private let editorFont: TextFont
     let pointSize: CGFloat
     // Extra space below each line, shared with the PDF rendering so lines keep their spacing
     let lineSpacing: CGFloat
     private let usesInstalledFamily: Bool
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]
 
-    init(font: EditorFont, size: Int) {
+    init(font: TextFont, size: Int) {
         editorFont = font
         pointSize = CGFloat(size)
         lineSpacing = CGFloat(size) * Self.lineSpacingScale
@@ -144,7 +144,7 @@ final class EditorTheme {
         return style
     }
 
-    private static func textFont(editorFont: EditorFont, size: CGFloat) -> NSFont {
+    private static func textFont(editorFont: TextFont, size: CGFloat) -> NSFont {
         switch editorFont {
         case .monospaced: .monospacedSystemFont(ofSize: size, weight: .regular)
         case .proportional: .systemFont(ofSize: size)

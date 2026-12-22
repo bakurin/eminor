@@ -6,7 +6,7 @@
 
     struct EditorFontMenuTests {
         private func items(
-            current: EditorFont = .monospaced,
+            current: TextFont = .monospaced,
             isInstalled: Bool = true,
             families: [String]
         ) -> [EditorFontMenuItem] {
@@ -55,8 +55,8 @@
             #expect(items(current: .family("Menlo"), families: []).dropFirst(2) == [.family("Menlo")])
         }
 
-        @Test(arguments: [EditorFont.monospaced, .proportional])
-        func ignoresInstallStateForSystemEntries(current: EditorFont) {
+        @Test(arguments: [TextFont.monospaced, .proportional])
+        func ignoresInstallStateForSystemEntries(current: TextFont) {
             #expect(items(current: current, isInstalled: false, families: ["Menlo"]).count == 3)
         }
 
@@ -71,12 +71,12 @@
         }
 
         @Test(arguments: [
-            (EditorFontMenuItem.systemMonospaced, EditorFont.monospaced),
+            (EditorFontMenuItem.systemMonospaced, TextFont.monospaced),
             (.systemProportional, .proportional),
             (.family("Menlo"), .family("Menlo")),
             (.missingFamily("Foo"), .family("Foo")),
         ])
-        func fontOfAnItem(item: EditorFontMenuItem, expected: EditorFont) {
+        func fontOfAnItem(item: EditorFontMenuItem, expected: TextFont) {
             #expect(item.font == expected)
         }
     }

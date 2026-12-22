@@ -1,9 +1,9 @@
-/// The font of the editor text.
+/// The text font of the editor.
 ///
 /// `.family` is not checked against the installed fonts. Its name is never empty and never a reserved word
 /// (`monospaced`, `proportional`); values built through `init(rawValue:)` keep this, and code that builds
 /// `.family` directly must too, or the value does not round-trip.
-public enum EditorFont: Hashable, Sendable, RawRepresentable {
+public enum TextFont: Hashable, Sendable, RawRepresentable {
     case monospaced
     case proportional
     case family(String)

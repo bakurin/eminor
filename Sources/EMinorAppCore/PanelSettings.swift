@@ -4,7 +4,7 @@
     /// The settings the notes panel draws itself with.
     public struct PanelSettings: Equatable, Sendable {
         public let appearance: Appearance
-        public let editorFont: EditorFont
+        public let editorFont: TextFont
         public let fontSize: Int
         public let hidesOnDeactivate: Bool
         public let isAlwaysOnTop: Bool
@@ -15,7 +15,7 @@
 
         public init(
             appearance: Appearance,
-            editorFont: EditorFont,
+            editorFont: TextFont,
             fontSize: Int,
             hidesOnDeactivate: Bool,
             isAlwaysOnTop: Bool,

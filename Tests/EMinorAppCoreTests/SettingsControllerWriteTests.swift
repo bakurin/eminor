@@ -155,8 +155,8 @@
             }
         }
 
-        @Test(arguments: [EditorFont.monospaced, .proportional, .family("Menlo"), .family("Ame\u{0301}lie")])
-        private func editorFontIsWrittenAsItsRawValue(font: EditorFont) async throws {
+        @Test(arguments: [TextFont.monospaced, .proportional, .family("Menlo"), .family("Ame\u{0301}lie")])
+        private func editorFontIsWrittenAsItsRawValue(font: TextFont) async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)
                 try await fixture.launch(with: "{\"version\": 1, \"editorFont\": \"Courier\"}")

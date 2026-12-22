@@ -10,7 +10,7 @@
         }
 
         /// Stores the editor font and applies it.
-        public func setEditorFont(_ editorFont: EditorFont) async throws(SettingsChangeError) {
+        public func setEditorFont(_ editorFont: TextFont) async throws(SettingsChangeError) {
             try await write(.editorFont, editorFont.rawValue)
         }
 

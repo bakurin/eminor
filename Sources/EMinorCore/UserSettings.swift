@@ -46,7 +46,7 @@ public struct UserSettings: Equatable, Sendable {
     public let fontSize: Int
     /// Whether the panel hides when another app becomes active.
     public let hidesOnDeactivate: Bool
-    public let editorFont: EditorFont
+    public let editorFont: TextFont
     /// Whether the panel floats above other windows.
     public let isAlwaysOnTop: Bool
     /// The panel's opacity in percent while it is not the key window, within ``inactiveOpacityRange``.
@@ -318,7 +318,7 @@ extension UserSettings {
         return .valid(number)
     }
 
-    static func editorFont(from value: JSONValue?) -> Resolution<EditorFont> {
+    static func editorFont(from value: JSONValue?) -> Resolution<TextFont> {
         enumeration(from: value)
     }
 
