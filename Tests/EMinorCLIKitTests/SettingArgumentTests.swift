@@ -6,7 +6,10 @@ import Testing
 @testable import EMinorCLIKit
 
 struct SettingArgumentTests {
-    @Test(arguments: [["get", "font"], ["set", "version", "1"], ["unset", "NotesDir"]])
+    @Test(arguments: [
+        ["get", "font"], ["set", "version", "1"], ["unset", "NotesDir"], ["get", "editorFont"],
+        ["set", "editorFont", "x"], ["unset", "editorFont"],
+    ])
     func unknownKeyIsInvalidAndListsTheKeys(arguments: [String]) async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
@@ -16,7 +19,7 @@ struct SettingArgumentTests {
 
             let message =
                 "'\(arguments[1])' is not a setting; use one of notesDir, hotkey, appearance, fontSize, "
-                + "hideOnDeactivate, editorFont, alwaysOnTop, inactiveOpacity, hideScrollBars, openNotesIn, formatBar"
+                + "hideOnDeactivate, textFont, codeFont, alwaysOnTop, inactiveOpacity, hideScrollBars, openNotesIn, formatBar"
             #expect(text.exitCode == 1)
             expectSameBytes(text.standardOutput, "")
             expectSameBytes(text.standardError, "error: \(message)\n")

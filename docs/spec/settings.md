@@ -1,4 +1,4 @@
-# Settings — v1
+# Settings — v2
 
 Status: **Draft**. What can be configured, where it is stored, and how the app and the CLI share it.
 
@@ -31,7 +31,8 @@ Status: **Draft**. What can be configured, where it is stored, and how the app a
   "hotkey": "ctrl+opt+n",
   "appearance": "system",
   "fontSize": 14,
-  "editorFont": "monospaced",
+  "textFont": "proportional",
+  "codeFont": "monospaced",
   "hideOnDeactivate": false,
   "alwaysOnTop": true,
   "inactiveOpacity": 100,
@@ -69,7 +70,8 @@ Recorded rather than worked around:
 | `hotkey` | shortcut string, `""` disables | `"ctrl+opt+n"` | General → Global shortcut (recorder) | immediately |
 | `appearance` | `"system"` \| `"light"` \| `"dark"` | `"system"` | Appearance → Theme | immediately, panel only |
 | `fontSize` | integer 10–32 | `14` | Appearance → Font size | immediately |
-| `editorFont` | `"monospaced"` \| `"proportional"` \| font family name | `"monospaced"` | Appearance → Font (pop-up) | immediately |
+| `textFont` | `"monospaced"` \| `"proportional"` \| font family name | `"proportional"` | Appearance → Text font (pop-up) | immediately |
+| `codeFont` | `"monospaced"` \| font family name | `"monospaced"` | Appearance → Code font (pop-up) | immediately |
 | `hideOnDeactivate` | boolean | `false` | Panel → Hide when switching to another app (the panel loses focus to another app) | immediately |
 | `alwaysOnTop` | boolean | `true` | Panel → Keep the panel above other windows | immediately |
 | `inactiveOpacity` | integer percent 20–100 | `100` | Panel → Opacity when inactive (slider, 5% steps) | immediately |
@@ -83,7 +85,10 @@ Recorded rather than worked around:
 - `hotkey`: `""` or a valid shortcut (see [Shortcut format](#shortcut-format)). `config set hotkey` stores the canonical form
 - `appearance`: exactly the listed spellings, case-sensitive (`"Dark"` is invalid)
 - `openNotesIn`: exactly the listed spellings, case-sensitive, and the older names `"preview"` (means `"visual"`) and `"edit"` (means `"markdown"`), which are valid and never warn. The file is not rewritten because of an old name, and writing another key leaves it byte for byte. `config set openNotesIn` accepts all four spellings and always stores the new name, as the Settings window does. It chooses the mode every note opens in, new and empty notes included (see [app.md](app.md#visual-and-markdown-modes), D76)
-- `editorFont`: `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid. A family name matches installed families exactly and case-sensitively: `"menlo"` is not installed under that name even though Menlo is, so the app falls back for it. Neither the app nor the CLI rejects a family that is not installed; the app falls back as described in [app.md](app.md#editor) (D51)
+- `textFont`: the font of all text except code. `"monospaced"` (the system monospaced font), `"proportional"` (the system proportional font), or any other non-empty string, which names a font family (`"JetBrains Mono"`) and is stored as written. The two reserved words match exactly and case-sensitively, so `"Monospaced"` names a family. `""` is invalid
+- `codeFont`: the font of code blocks and inline code. `"monospaced"` (the system monospaced font) or any other non-empty string except `"proportional"`, which names a font family and is stored as written. `""` and `"proportional"` are invalid, so code cannot be set to a proportional font; `"Proportional"` names a family
+- Font families: a family name matches installed families exactly and case-sensitively: `"menlo"` is not installed under that name even though Menlo is. Neither the app nor the CLI rejects a family that is not installed; the app falls back to the default of that key (`textFont`: the system proportional font, `codeFont`: the system monospaced font), as described in [app.md](app.md#editor) (D81)
+- `editorFont` (version 1) is no longer read. In an existing file it is an unknown key: ignored, never warned about and kept byte for byte when another key is written. A file that holds only `editorFont` gives the defaults, and the choice must be made again. The file `version` stays 1; older builds keep reading `editorFont` and keep `textFont` and `codeFont` as unknown keys
 - `fontSize`: a JSON number with an integral value in 10–32 (`14.5` is invalid). `config set fontSize` accepts ASCII digits only: `014` is 14, `+14` is invalid
 - `hotkey`: macOS 15 and later refuse shortcuts whose only modifiers are Option or Option+Shift; the app shows a warning item for such a shortcut instead of registering it
 - `hideOnDeactivate`, `alwaysOnTop`, `hideScrollBars`, `formatBar`: JSON `true` or `false`; `config set` accepts `true` and `false`
@@ -143,7 +148,7 @@ Recorded rather than worked around:
 - The "Open notes in" pop-up offers "Visual" and "Markdown"
 - "Show format bar" is in step with Format ▸ Show Format Bar in the action menu; it is disabled while the config file cannot be edited
 - The Font pop-up lists "System Monospaced" and "System Proportional", then the installed fixed-pitch font families sorted by name, ignoring case. Proportional families other than the system font are not offered (D51). The list is read again each time the window opens, so a newly installed font appears without restarting the app
-- A family in `editorFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
+- A family in `textFont` that is not installed is listed as "<family> (not installed)" and stays selected; the file is not changed
 - An installed family that is not fixed-pitch (set through the CLI, `"Helvetica"`) is listed under its own name and selected when it is the configured value; it is not offered otherwise
 
 - When `config.json` is invalid, unreadable or has a newer `version`, a yellow banner at the top of every tab explains the problem, with "Open config file", and the controls are disabled (launch at login, "Show in Finder" and "Open config file" stay enabled)
@@ -207,7 +212,7 @@ eminor config unset <key>          back to the default
 | `config get <key>` | the value | `{"key", "value", "source"}` |
 | `config set`, `config unset` | nothing | `{"key", "value", "source"}` |
 
-- `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `editorFont`, `alwaysOnTop`, `inactiveOpacity`, `hideScrollBars`, `openNotesIn`, `formatBar`
+- `list` prints the settings in the order `notesDir`, `hotkey`, `appearance`, `fontSize`, `hideOnDeactivate`, `textFont`, `codeFont`, `alwaysOnTop`, `inactiveOpacity`, `hideScrollBars`, `openNotesIn`, `formatBar`
 - `get` and `list` show the effective value in the form `config set` accepts (`openNotesIn` always as `visual` or `markdown`, whichever spelling the file holds): `notesDir` as an absolute path with `~` expanded and no trailing `/`, `hotkey` in canonical form, the other settings as stored. An unset `notesDir` and a disabled `hotkey` show as an empty value (an empty line for `get`)
 - JSON values keep their JSON types: `fontSize` and `inactiveOpacity` are numbers, `hideOnDeactivate`, `alwaysOnTop`, `hideScrollBars` and `formatBar` booleans, `notesDir` a string or `null`, `hotkey` a string (`""` when disabled)
 - Sources: `default`, `file`, `env` (`EMINOR_DIR`), `flag` (`--dir`). Only `notesDir` can come from `env` or `flag`. The `config` commands accept `--dir`, so `eminor config get notesDir --dir ~/Work` reports `flag`. Only `list` and `get notesDir` look at `--dir` and `EMINOR_DIR`, so only they reject an invalid one. A key whose value in the file is invalid shows its default, with source `default`

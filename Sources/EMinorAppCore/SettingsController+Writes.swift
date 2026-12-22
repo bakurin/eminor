@@ -9,9 +9,14 @@
             try await write(.appearance, appearance.rawValue)
         }
 
-        /// Stores the editor font and applies it.
-        public func setEditorFont(_ editorFont: TextFont) async throws(SettingsChangeError) {
-            try await write(.editorFont, editorFont.rawValue)
+        /// Stores the font of all text except code and applies it.
+        public func setTextFont(_ textFont: TextFont) async throws(SettingsChangeError) {
+            try await write(.textFont, textFont.rawValue)
+        }
+
+        /// Stores the font of code blocks and inline code and applies it.
+        public func setCodeFont(_ codeFont: CodeFont) async throws(SettingsChangeError) {
+            try await write(.codeFont, codeFont.rawValue)
         }
 
         /// Stores the font size and applies it.

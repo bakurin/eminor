@@ -17,24 +17,20 @@ final class EditorTheme {
     private static let lineSpacingScale: CGFloat = 0.2
 
     let baseAttributes: [NSAttributedString.Key: Any]
-    private let editorFont: TextFont
     let pointSize: CGFloat
     // Extra space below each line, shared with the PDF rendering so lines keep their spacing
     let lineSpacing: CGFloat
-    private let usesInstalledFamily: Bool
+    private let textBase: Base
+    private let codeBase: Base
     private var cache: [SpanKinds: [NSAttributedString.Key: Any]] = [:]
 
-    init(font: TextFont, size: Int) {
-        editorFont = font
+    init(textFont: TextFont, codeFont: CodeFont, size: Int) {
         pointSize = CGFloat(size)
         lineSpacing = CGFloat(size) * Self.lineSpacingScale
-        if case .family(let name) = font {
-            usesInstalledFamily = EditorFontFaces.isInstalled(name)
-        } else {
-            usesInstalledFamily = false
-        }
+        textBase = Self.base(for: textFont)
+        codeBase = Self.base(for: codeFont)
         baseAttributes = Self.makeAttributes(
-            font: Self.textFont(editorFont: font, size: CGFloat(size)),
+            font: textBase.font(ofSize: CGFloat(size)),
             color: .textColor,
             paragraphStyle: Self.paragraphStyle(lineSpacing: CGFloat(size) * Self.lineSpacingScale),
             kinds: []
@@ -74,11 +70,8 @@ final class EditorTheme {
         let heading = Self.headingScales.first { kinds.contains($0.kinds) }
         let scale = heading?.scale ?? 1.0
         let size = pointSize * scale
-        // Code stays monospaced under the proportional font; otherwise it follows the text font
-        let base: NSFont =
-            isCode && editorFont == .proportional
-            ? .monospacedSystemFont(ofSize: size, weight: .regular)
-            : Self.textFont(editorFont: editorFont, size: size)
+        let source = isCode ? codeBase : textBase
+        let base = source.font(ofSize: size)
 
         var traits: NSFontDescriptor.SymbolicTraits = []
         if heading != nil || kinds.contains(.strong) {
@@ -90,7 +83,7 @@ final class EditorTheme {
         if traits.isEmpty {
             return base
         }
-        if usesInstalledFamily {
+        if source.usesInstalledFamily {
             return EditorFontFaces.font(base, addingSymbolicTraits: traits)
         }
         let descriptor = base.fontDescriptor.withSymbolicTraits(base.fontDescriptor.symbolicTraits.union(traits))
@@ -144,12 +137,24 @@ final class EditorTheme {
         return style
     }
 
-    private static func textFont(editorFont: TextFont, size: CGFloat) -> NSFont {
-        switch editorFont {
-        case .monospaced: .monospacedSystemFont(ofSize: size, weight: .regular)
-        case .proportional: .systemFont(ofSize: size)
-        case .family(let name):
-            EditorFontFaces.font(family: name, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+    private static let monospacedSystemFont: @MainActor (CGFloat) -> NSFont = {
+        .monospacedSystemFont(ofSize: $0, weight: .regular)
+    }
+    private static let proportionalSystemFont: @MainActor (CGFloat) -> NSFont = { .systemFont(ofSize: $0) }
+
+    // A family that is not installed falls back to the system font of its kind
+    private static func base(for textFont: TextFont) -> Base {
+        switch textFont {
+        case .monospaced: Base(family: nil, systemFont: monospacedSystemFont)
+        case .proportional: Base(family: nil, systemFont: proportionalSystemFont)
+        case .family(let name): Base(family: name, systemFont: proportionalSystemFont)
+        }
+    }
+
+    private static func base(for codeFont: CodeFont) -> Base {
+        switch codeFont {
+        case .monospaced: Base(family: nil, systemFont: monospacedSystemFont)
+        case .family(let name): Base(family: name, systemFont: monospacedSystemFont)
         }
     }
 
@@ -165,5 +170,25 @@ final class EditorTheme {
             .paragraphStyle: paragraphStyle,
             styleKey: NSNumber(value: kinds.rawValue),
         ]
+    }
+}
+
+extension EditorTheme {
+    fileprivate struct Base {
+        let family: String?
+        let systemFont: @MainActor (CGFloat) -> NSFont
+
+        @MainActor
+        var usesInstalledFamily: Bool {
+            family.map { EditorFontFaces.isInstalled($0) } ?? false
+        }
+
+        @MainActor
+        func font(ofSize size: CGFloat) -> NSFont {
+            if let family, let font = EditorFontFaces.font(family: family, size: size) {
+                return font
+            }
+            return systemFont(size)
+        }
     }
 }

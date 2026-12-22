@@ -35,7 +35,7 @@ struct ConfigFileTests {
           "hotkey": "ctrl+opt+n",
           "appearance": "system",
           "fontSize": 14,
-          "editorFont": "monospaced",
+          "textFont": "monospaced",
           "hideOnDeactivate": false
         }
         """
@@ -51,7 +51,7 @@ struct ConfigFileTests {
                 "hotkey": .string("ctrl+opt+n"),
                 "appearance": .string("system"),
                 "fontSize": .integer(14),
-                "editorFont": .string("monospaced"),
+                "textFont": .string("monospaced"),
                 "hideOnDeactivate": .bool(false),
             ]
         )
@@ -210,11 +210,11 @@ struct ConfigFileTests {
         let expected = """
             {
               "appearance" : "system",
-              "editorFont" : "monospaced",
               "fontSize" : 14,
               "hideOnDeactivate" : false,
               "hotkey" : "ctrl+opt+n",
               "notesDir" : "~/Library/Mobile Documents/com~apple~CloudDocs/Notes",
+              "textFont" : "monospaced",
               "version" : 1
             }
 
@@ -331,11 +331,14 @@ struct ConfigFileTests {
         (.fontSize, "32", .integer(32)),
         (.hideOnDeactivate, "true", .bool(true)),
         (.hideOnDeactivate, "false", .bool(false)),
-        (.editorFont, "monospaced", .string("monospaced")),
-        (.editorFont, "proportional", .string("proportional")),
-        (.editorFont, "JetBrains Mono", .string("JetBrains Mono")),
-        (.editorFont, "Monospaced", .string("Monospaced")),
-        (.editorFont, "serif", .string("serif")),
+        (.textFont, "monospaced", .string("monospaced")),
+        (.textFont, "proportional", .string("proportional")),
+        (.textFont, "JetBrains Mono", .string("JetBrains Mono")),
+        (.textFont, "Monospaced", .string("Monospaced")),
+        (.textFont, "serif", .string("serif")),
+        (.codeFont, "monospaced", .string("monospaced")),
+        (.codeFont, "JetBrains Mono", .string("JetBrains Mono")),
+        (.codeFont, "Proportional", .string("Proportional")),
         (.alwaysOnTop, "true", .bool(true)),
         (.alwaysOnTop, "false", .bool(false)),
         (.hideScrollBars, "true", .bool(true)),
@@ -366,7 +369,8 @@ struct ConfigFileTests {
         try file.set(.appearance, to: "dark")
         try file.set(.fontSize, to: "020")
         try file.set(.hideOnDeactivate, to: "true")
-        try file.set(.editorFont, to: "proportional")
+        try file.set(.textFont, to: "proportional")
+        try file.set(.codeFont, to: "Menlo")
         try file.set(.alwaysOnTop, to: "false")
         try file.set(.inactiveOpacity, to: "080")
         try file.set(.hideScrollBars, to: "false")
@@ -377,7 +381,8 @@ struct ConfigFileTests {
         #expect(settings.appearance == .dark)
         #expect(settings.fontSize == 20)
         #expect(settings.hidesOnDeactivate)
-        #expect(settings.editorFont == .proportional)
+        #expect(settings.textFont == .proportional)
+        #expect(settings.codeFont == .family("Menlo"))
         #expect(!settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 80)
         #expect(!settings.hidesScrollBars)
@@ -387,12 +392,27 @@ struct ConfigFileTests {
     @Test(arguments: ["Ame\u{0301}lie \u{65E5}\u{672C}", " Menlo ", "JetBrains Mono"])
     func familyNameSurvivesSetSerializeAndParseByteForByte(name: String) throws {
         var file = ConfigFile()
-        try file.set(.editorFont, to: name)
+        try file.set(.textFont, to: name)
+        try file.set(.codeFont, to: name)
         let reparsed = try ConfigFile(parsing: file.serialized())
         let settings = UserSettings(file: reparsed, homeDirectory: Self.home)
-        #expect(settings.editorFont == .family(name))
-        expectSameBytes(settings.editorFont.rawValue, name)
+        #expect(settings.textFont == .family(name))
+        #expect(settings.codeFont == .family(name))
+        expectSameBytes(settings.textFont.rawValue, name)
+        expectSameBytes(settings.codeFont.rawValue, name)
         expectSameBytes(try utf8String(file.serialized()), try utf8String(reparsed.serialized()))
+    }
+
+    @Test func writingAnotherKeyKeepsALeftoverEditorFontByteForByte() throws {
+        var file = try parse("{\"editorFont\": \"Ame\u{0301}lie\", \"version\": 1}")
+        try file.set(.fontSize, to: "20")
+        let reparsed = try ConfigFile(parsing: file.serialized())
+        guard case .string(let kept)? = reparsed.values["editorFont"] else {
+            Issue.record("editorFont was dropped")
+            return
+        }
+        expectSameBytes(kept, "Ame\u{0301}lie")
+        #expect(UserSettings(file: reparsed, homeDirectory: Self.home).warnings.isEmpty)
     }
 
     @Test func emptyHotkeyIsStoredAndDisablesShortcut() throws {
@@ -436,7 +456,9 @@ struct ConfigFileTests {
         (.hideOnDeactivate, "yes"),
         (.hideOnDeactivate, "1"),
         (.hideOnDeactivate, ""),
-        (.editorFont, ""),
+        (.textFont, ""),
+        (.codeFont, ""),
+        (.codeFont, "proportional"),
         (.alwaysOnTop, "yes"),
         (.alwaysOnTop, "TRUE"),
         (.alwaysOnTop, ""),

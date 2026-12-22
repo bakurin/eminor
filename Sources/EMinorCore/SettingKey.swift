@@ -5,7 +5,8 @@ public enum SettingKey: String, CaseIterable, Sendable {
     case appearance
     case fontSize
     case hideOnDeactivate
-    case editorFont
+    case textFont
+    case codeFont
     case alwaysOnTop
     case inactiveOpacity
     case hideScrollBars

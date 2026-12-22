@@ -31,8 +31,10 @@ enum Settings {
             "fontSize must be a whole number from 10 to 32"
         case .hideOnDeactivate:
             "hideOnDeactivate must be true or false"
-        case .editorFont:
-            "editorFont must be monospaced, proportional or a font family name"
+        case .textFont:
+            "textFont must be monospaced, proportional or a font family name"
+        case .codeFont:
+            "codeFont must be monospaced or a font family name"
         case .alwaysOnTop:
             "alwaysOnTop must be true or false"
         case .inactiveOpacity:

@@ -52,7 +52,8 @@
 
         private func panel(
             appearance: Appearance = .system,
-            editorFont: TextFont = .monospaced,
+            textFont: TextFont = .proportional,
+            codeFont: CodeFont = .monospaced,
             fontSize: Int = 14,
             hidesOnDeactivate: Bool = false,
             isAlwaysOnTop: Bool = true,
@@ -64,7 +65,8 @@
             .panel(
                 PanelSettings(
                     appearance: appearance,
-                    editorFont: editorFont,
+                    textFont: textFont,
+                    codeFont: codeFont,
                     fontSize: fontSize,
                     hidesOnDeactivate: hidesOnDeactivate,
                     isAlwaysOnTop: isAlwaysOnTop,
@@ -84,7 +86,7 @@
                 try fixture.write(
                     """
                     {"version": 1, "notesDir": "~/Notes", "hotkey": "cmd+opt+k", "appearance": "dark",
-                     "fontSize": 20, "hideOnDeactivate": true, "editorFont": "proportional", "openNotesIn": "edit"}
+                     "fontSize": 20, "hideOnDeactivate": true, "textFont": "monospaced", "codeFont": "Menlo", "openNotesIn": "edit"}
                     """
                 )
                 await fixture.controller.reload()
@@ -92,7 +94,8 @@
                     fixture.applier.calls == [
                         panel(
                             appearance: .dark,
-                            editorFont: .proportional,
+                            textFont: .monospaced,
+                            codeFont: .family("Menlo"),
                             fontSize: 20,
                             hidesOnDeactivate: true,
                             openNotesIn: .markdown,
@@ -111,10 +114,15 @@
         @Test func launchAppliesAFamilyAlreadyInTheFile() async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)
-                try fixture.write("{\"version\": 1, \"editorFont\": \"JetBrains Mono\"}")
+                try fixture.write("{\"version\": 1, \"textFont\": \"JetBrains Mono\", \"codeFont\": \"Menlo\"}")
                 await fixture.controller.reload()
-                #expect(fixture.controller.settings.editorFont == .family("JetBrains Mono"))
-                #expect(fixture.applier.calls.contains(panel(editorFont: .family("JetBrains Mono"))))
+                #expect(fixture.controller.settings.textFont == .family("JetBrains Mono"))
+                #expect(fixture.controller.settings.codeFont == .family("Menlo"))
+                #expect(
+                    fixture.applier.calls.contains(
+                        panel(textFont: .family("JetBrains Mono"), codeFont: .family("Menlo"))
+                    )
+                )
             }
         }
 
@@ -297,7 +305,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .dark,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -313,7 +322,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 22,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -329,7 +339,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: true,
                         isAlwaysOnTop: true,
@@ -345,7 +356,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: false,
@@ -361,7 +373,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -377,7 +390,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -393,7 +407,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -409,7 +424,8 @@
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .monospaced,
+                        textFont: .proportional,
+                        codeFont: .monospaced,
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -421,11 +437,29 @@
                 )
             ),
             (
-                "\"editorFont\": \"proportional\"",
+                "\"textFont\": \"monospaced\"",
                 FakeSettingsApplier.Call.panel(
                     PanelSettings(
                         appearance: .system,
-                        editorFont: .proportional,
+                        textFont: .monospaced,
+                        codeFont: .monospaced,
+                        fontSize: 14,
+                        hidesOnDeactivate: false,
+                        isAlwaysOnTop: true,
+                        hidesScrollBars: true,
+                        inactiveOpacity: 100,
+                        openNotesIn: .visual,
+                        showsFormatBar: false
+                    )
+                )
+            ),
+            (
+                "\"codeFont\": \"Menlo\"",
+                FakeSettingsApplier.Call.panel(
+                    PanelSettings(
+                        appearance: .system,
+                        textFont: .proportional,
+                        codeFont: .family("Menlo"),
                         fontSize: 14,
                         hidesOnDeactivate: false,
                         isAlwaysOnTop: true,
@@ -449,6 +483,19 @@
                 try fixture.write("{\"version\": 1, \(entry)}")
                 await fixture.controller.reload()
                 #expect(fixture.applier.calls == [expected])
+            }
+        }
+
+        @Test func aChangeOfOnlyALeftoverEditorFontAppliesNothing() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try fixture.write("{\"version\": 1}")
+                await fixture.controller.reload()
+                _ = fixture.applier.takeCalls()
+
+                try fixture.write("{\"version\": 1, \"editorFont\": \"JetBrains Mono\"}")
+                await fixture.controller.reload()
+                #expect(fixture.applier.calls.isEmpty)
             }
         }
 

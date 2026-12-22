@@ -29,7 +29,8 @@ final class PanelController: PanelControlling {
     var notesDirectory: URL?
 
     private struct EditorStyle: Equatable {
-        let font: TextFont
+        let textFont: TextFont
+        let codeFont: CodeFont
         let size: Int
     }
 
@@ -159,9 +160,9 @@ final class PanelController: PanelControlling {
 
     func configure(_ settings: PanelSettings) {
         // Restyling re-parses the whole note, so it runs only when the font or size really changed
-        let style = EditorStyle(font: settings.editorFont, size: settings.fontSize)
+        let style = EditorStyle(textFont: settings.textFont, codeFont: settings.codeFont, size: settings.fontSize)
         if appliedEditorStyle != style {
-            editor.configure(font: style.font, size: style.size)
+            editor.configure(textFont: style.textFont, codeFont: style.codeFont, size: style.size)
             appliedEditorStyle = style
         }
         editor.setHidesScrollBars(settings.hidesScrollBars)

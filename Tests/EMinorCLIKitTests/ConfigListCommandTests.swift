@@ -21,7 +21,8 @@ struct ConfigListCommandTests {
                 appearance  system  (default)
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
-                editorFont  monospaced  (default)
+                textFont  proportional  (default)
+                codeFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
@@ -51,7 +52,8 @@ struct ConfigListCommandTests {
                 appearance  dark  (file)
                 fontSize  20  (file)
                 hideOnDeactivate  true  (file)
-                editorFont  proportional  (file)
+                textFont  monospaced  (file)
+                codeFont  Menlo  (file)
                 alwaysOnTop  false  (file)
                 inactiveOpacity  60  (file)
                 hideScrollBars  false  (file)
@@ -80,7 +82,8 @@ struct ConfigListCommandTests {
                 appearance  system  (default)
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
-                editorFont  monospaced  (default)
+                textFont  proportional  (default)
+                codeFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
@@ -110,7 +113,8 @@ struct ConfigListCommandTests {
                 appearance  system  (default)
                 fontSize  12  (file)
                 hideOnDeactivate  false  (default)
-                editorFont  monospaced  (default)
+                textFont  proportional  (default)
+                codeFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
@@ -145,7 +149,8 @@ struct ConfigListCommandTests {
                 appearance  system  (default)
                 fontSize  14  (default)
                 hideOnDeactivate  false  (default)
-                editorFont  monospaced  (default)
+                textFont  proportional  (default)
+                codeFont  monospaced  (default)
                 alwaysOnTop  true  (default)
                 inactiveOpacity  100  (default)
                 hideScrollBars  true  (default)
@@ -191,7 +196,8 @@ struct ConfigListCommandTests {
             #expect(object["appearance"]?["source"] as? String == "file")
             #expect(object["fontSize"]?["value"] as? Int == 20)
             #expect(object["hideOnDeactivate"]?["value"] as? Bool == false)
-            #expect(object["editorFont"]?["value"] as? String == "monospaced")
+            #expect(object["textFont"]?["value"] as? String == "proportional")
+            #expect(object["codeFont"]?["value"] as? String == "monospaced")
             #expect(object["alwaysOnTop"]?["value"] as? Bool == true)
             #expect(object["inactiveOpacity"]?["value"] as? Int == 100)
             #expect(object["hideScrollBars"]?["value"] as? Bool == true)
@@ -205,18 +211,21 @@ struct ConfigListCommandTests {
     @Test func listReportsAFontFamilyNameAsAFileValueInTextAndJSON() async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
-            try fixture.writeConfig(#"{"editorFont": "JetBrains Mono"}"#)
+            try fixture.writeConfig(#"{"textFont": "JetBrains Mono", "codeFont": "Fira Code"}"#)
 
             let text = await fixture.run("list")
             let json = await fixture.run("list", "--json")
 
             #expect(text.exitCode == 0)
-            #expect(text.standardOutput.contains("editorFont  JetBrains Mono  (file)\n"))
+            #expect(text.standardOutput.contains("textFont  JetBrains Mono  (file)\n"))
+            #expect(text.standardOutput.contains("codeFont  Fira Code  (file)\n"))
             expectSameBytes(text.standardError, "")
             #expect(json.exitCode == 0)
             let object = try #require(try json.decodedStandardOutput() as? [String: [String: Any]])
-            #expect(object["editorFont"]?["value"] as? String == "JetBrains Mono")
-            #expect(object["editorFont"]?["source"] as? String == "file")
+            #expect(object["textFont"]?["value"] as? String == "JetBrains Mono")
+            #expect(object["textFont"]?["source"] as? String == "file")
+            #expect(object["codeFont"]?["value"] as? String == "Fira Code")
+            #expect(object["codeFont"]?["source"] as? String == "file")
         }
     }
 
@@ -239,7 +248,7 @@ struct ConfigListCommandTests {
                     "source" : "default",
                     "value" : "system"
                   },
-                  "editorFont" : {
+                  "codeFont" : {
                     "source" : "default",
                     "value" : "monospaced"
                   },
@@ -274,6 +283,10 @@ struct ConfigListCommandTests {
                   "openNotesIn" : {
                     "source" : "default",
                     "value" : "visual"
+                  },
+                  "textFont" : {
+                    "source" : "default",
+                    "value" : "proportional"
                   }
                 }
 

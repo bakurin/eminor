@@ -17,10 +17,13 @@ struct ConfigSetCommandTests {
         ("fontSize", "32", .integer(32)),
         ("hideOnDeactivate", "true", .bool(true)),
         ("hideOnDeactivate", "false", .bool(false)),
-        ("editorFont", "proportional", .string("proportional")),
-        ("editorFont", "JetBrains Mono", .string("JetBrains Mono")),
-        ("editorFont", "serif", .string("serif")),
-        ("editorFont", "Proportional", .string("Proportional")),
+        ("textFont", "proportional", .string("proportional")),
+        ("textFont", "JetBrains Mono", .string("JetBrains Mono")),
+        ("textFont", "serif", .string("serif")),
+        ("textFont", "Proportional", .string("Proportional")),
+        ("codeFont", "monospaced", .string("monospaced")),
+        ("codeFont", "JetBrains Mono", .string("JetBrains Mono")),
+        ("codeFont", "Proportional", .string("Proportional")),
         ("alwaysOnTop", "false", .bool(false)),
         ("hideScrollBars", "false", .bool(false)),
         ("openNotesIn", "markdown", .string("markdown")),
@@ -60,16 +63,19 @@ struct ConfigSetCommandTests {
         }
     }
 
-    @Test(arguments: [" Menlo ", "Ame\u{0301}lie \u{65E5}\u{672C}", "Fira Code"])
-    func getPrintsTheFamilyNameAsSetByteForByte(name: String) async throws {
+    @Test(arguments: [
+        ("textFont", " Menlo "), ("textFont", "Ame\u{0301}lie \u{65E5}\u{672C}"), ("textFont", "Fira Code"),
+        ("codeFont", " Menlo "), ("codeFont", "Ame\u{0301}lie \u{65E5}\u{672C}"), ("codeFont", "Fira Code"),
+    ])
+    func getPrintsTheFamilyNameAsSetByteForByte(key: String, name: String) async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
 
-            let setResult = await fixture.run("set", "editorFont", name)
-            let result = await fixture.run("get", "editorFont")
+            let setResult = await fixture.run("set", key, name)
+            let result = await fixture.run("get", key)
 
             #expect(setResult.exitCode == 0)
-            #expect(try fixture.storedValues()["editorFont"] == .string(name))
+            #expect(try fixture.storedValues()[key] == .string(name))
             expectSameBytes(result.standardOutput, name + "\n")
         }
     }
@@ -116,7 +122,9 @@ struct ConfigSetCommandTests {
         ("fontSize", "33", "fontSize must be a whole number from 10 to 32"),
         ("appearance", "Dark", "appearance must be system, light or dark"),
         ("hideOnDeactivate", "yes", "hideOnDeactivate must be true or false"),
-        ("editorFont", "", "editorFont must be monospaced, proportional or a font family name"),
+        ("textFont", "", "textFont must be monospaced, proportional or a font family name"),
+        ("codeFont", "", "codeFont must be monospaced or a font family name"),
+        ("codeFont", "proportional", "codeFont must be monospaced or a font family name"),
         ("alwaysOnTop", "yes", "alwaysOnTop must be true or false"),
         ("hideScrollBars", "yes", "hideScrollBars must be true or false"),
         ("openNotesIn", "Preview", "openNotesIn must be visual or markdown"),

@@ -57,8 +57,10 @@ struct SettingReport: Equatable {
             value = .integer(Int64(settings.fontSize))
         case .hideOnDeactivate:
             value = .bool(settings.hidesOnDeactivate)
-        case .editorFont:
-            value = .string(settings.editorFont.rawValue)
+        case .textFont:
+            value = .string(settings.textFont.rawValue)
+        case .codeFont:
+            value = .string(settings.codeFont.rawValue)
         case .alwaysOnTop:
             value = .bool(settings.isAlwaysOnTop)
         case .inactiveOpacity:

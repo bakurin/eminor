@@ -25,7 +25,11 @@ final class VisualEditorCoordinator: NSObject {
     private(set) var revealed: Set<VisualID> = []
     var isComposing: () -> Bool = { false }
     // Fonts and sizes the display measures with; a change drops the symbols and grids, which carry their size
-    var theme = EditorTheme(font: .monospaced, size: UserSettings.defaultFontSize) {
+    var theme = EditorTheme(
+        textFont: UserSettings.defaultTextFont,
+        codeFont: UserSettings.defaultCodeFont,
+        size: UserSettings.defaultFontSize
+    ) {
         didSet {
             symbols.removeAll()
             gridCache.removeAll()

@@ -33,7 +33,8 @@ struct ConfigGetCommandTests {
         ("appearance", "dark"),
         ("fontSize", "20"),
         ("hideOnDeactivate", "true"),
-        ("editorFont", "proportional"),
+        ("textFont", "monospaced"),
+        ("codeFont", "Menlo"),
         ("alwaysOnTop", "false"),
         ("inactiveOpacity", "60"),
         ("hideScrollBars", "false"),
@@ -57,9 +58,9 @@ struct ConfigGetCommandTests {
     @Test func getPrintsAFontFamilyName() async throws {
         try await withTemporaryRoot { root in
             let fixture = try ConfigFixture(root: root)
-            try fixture.writeConfig(#"{"editorFont": "JetBrains Mono"}"#)
+            try fixture.writeConfig(#"{"textFont": "JetBrains Mono"}"#)
 
-            let result = await fixture.run("get", "editorFont")
+            let result = await fixture.run("get", "textFont")
 
             #expect(result.exitCode == 0)
             expectSameBytes(result.standardOutput, "JetBrains Mono\n")

@@ -125,7 +125,7 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 
 ## Live reload
 
-- [ ] `eminor config set fontSize 20`, `appearance dark`, `editorFont proportional`, `editorFont "<family>"`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` each apply without a restart
+- [ ] `eminor config set fontSize 20`, `appearance dark`, `textFont monospaced`, `textFont "<family>"`, `codeFont "<family>"`, `hideOnDeactivate true` and `hotkey ctrl+opt+m` each apply without a restart
 - [ ] editing `config.json` in an editor that writes in place, and saving it from vim, applies once and does not close the notes folder
 - [ ] with `~/.config/eminor/config.json` a symbolic link (dotfiles), changes to the target apply
 - [ ] breaking the JSON shows the warning in the menu and keeps the current settings; fixing it applies the changes
@@ -197,15 +197,17 @@ Use a scratch notes folder and a scratch `EMINOR_DIR` for the CLI so the real no
 - [ ] typing inside a highlighted block restyles without flicker
 - [ ] Increase Contrast keeps the highlight colours readable
 - [ ] headings scale down by level and are bold; markers (`#`, `**`, `>`, backticks, link brackets) stay dimmed inside headings and links
-- [ ] with the proportional font, code stays monospaced
-- [ ] `eminor config set editorFont "<family>"` with an installed monospaced family draws prose and code in it
+- [ ] with `textFont proportional` and the default `codeFont`, prose is proportional and code stays monospaced, in Markdown, Visual, Preview and the PDF export
+- [ ] `eminor config set textFont "<family>"` draws prose, and `eminor config set codeFont "<family>"` with an installed monospaced family draws code blocks and inline code, backticks and fences included, in it
+- [ ] `**`code`**` and `# `code`` in an installed code family draw bold and heading code in that family
 - [ ] in a family with all four faces, bold, italic and bold italic (`***text***`) use those faces
 - [ ] in a family with a bold face but no bold italic, `***text***` shows bold
 - [ ] in a family without an italic face, `*text*` shows the regular face
-- [ ] a family that is not installed draws in the system monospaced font, shows no warning and leaves `config.json` unchanged
-- [ ] `eminor config set editorFont menlo` draws the system monospaced font (family names match exactly)
+- [ ] a text family that is not installed draws in the system proportional font and a code family that is not installed in the system monospaced font, with no warning, and `config.json` stays unchanged
+- [ ] `eminor config set codeFont menlo` draws the system monospaced font (family names match exactly)
+- [ ] a leftover `editorFont` in `config.json` is ignored (defaults apply) and stays in the file after a change in Settings
 - [ ] after installing a previously missing family, the next launch draws it
-- [ ] after installing a previously missing family, changing the Font setting (even to the same family) draws it without a restart
+- [ ] after installing a previously missing family, changing the Text font or Code font setting (even to the same family) draws it without a restart
 - [ ] headings, bold and italic still render with both system fonts
 - [ ] typing fast keeps the cursor and the undo history; switching notes clears the undo history
 - [ ] undo after typing restores the text and its styling; deleting a heading's `#` and typing gives plain text; pressing Return at the end of a heading and typing gives plain text
@@ -366,7 +368,7 @@ Note info:
 - [ ] the Font pop-up shows "System Monospaced" and "System Proportional", then only fixed-pitch families, sorted ignoring case
 - [ ] a font installed while the window is closed appears in the Font pop-up after reopening the window
 - [ ] a configured family that is not installed shows as "<family> (not installed)" and stays selected
-- [ ] `eminor config set editorFont menlo` shows "menlo (not installed)" in the Font pop-up
+- [ ] `eminor config set textFont menlo` shows "menlo (not installed)" in the Font pop-up
 - [ ] an installed family never shows "(not installed)", not even right after launch
 - [ ] a proportional family set through the CLI (`Helvetica`) shows under its name and is selected
 - [ ] picking a Font entry applies to the panel immediately
@@ -429,7 +431,7 @@ Back up any real `~/.claude/skills/eminor` and `~/.agents/skills/eminor` first a
 - [ ] a block quote is indented with one bar per level; a quote line holding only `>` markers shows its source with a gap in the bar while the other lines keep theirs; a lazy continuation line keeps the bar; the bars run unbroken across the lines of one quote, in light and dark
 - [ ] a thematic break draws a thin rule across the full width and hides `---`
 - [ ] bullets show as `•`, `◦`, `▪` by nesting level and repeat from the fourth; numbered items show the number as typed in the secondary colour
-- [ ] a task shows a checkbox symbol (square, checked square) in place of the bullet and `[ ]`; the checkbox is as large as the text's capital letters or larger, at the smallest and the largest font size, in the monospaced and the proportional font
+- [ ] a task shows a checkbox symbol (square, checked square) in place of the bullet and `[ ]`; the checkbox is as large as the text's capital letters or larger, at the smallest and the largest font size, in the monospaced and the proportional text font
 - [ ] a wrapped list line, in a bullet, a numbered, a task and a nested item and in an item inside a quote, aligns under the item's text, also after typing in the item and after a font or size change
 - [ ] escapes, HTML, footnotes, wiki links and a deeply nested body show their source and nothing is hidden in them
 - [ ] a font, size or theme change re-measures indents and checkbox sizes without reopening the note

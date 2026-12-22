@@ -153,7 +153,7 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Why:** a new-note folder only matters for scripted placement, which `eminor note new --folder` already covers. Moving notes between folders, possibly between iCloud Drive and a local folder, is a bulk file operation with its own failure modes (partial moves, conflicts, sync in flight) and deserves its own design. Transparency hurts the readability of a panel that floats over other apps. The editor font is a matter of taste that users of markdown editors expect to choose, and it costs one picker
 - **Rejected:** `newNoteFolder` (for example `inbox/`), moving notes on a folder change, a transparency setting. Moving notes and transparency are listed under "Later" in [vision.md](vision.md)
 - **Superseded in part:** the transparency non-goal by D50 (`inactiveOpacity`)
-- **Extended:** `editorFont` also takes a font family name (D51)
+- **Extended:** `editorFont` also takes a font family name (D51; replaced by `textFont` and `codeFont`, D81)
 
 ## D27. New names are claimed with a placeholder; temporary files stay hidden
 
@@ -314,6 +314,8 @@ Each entry records what was decided, why, and what was rejected. New decisions a
 - **Rejected:** a fractional opacity (round trip quirks); dimming only while another app is active (no live preview in Settings); a version bump (the keys are compatible additions); a separate preview channel from the slider to the panel (the config pipeline already delivers each step)
 
 ## D51. `editorFont` takes a font family name, one font for all editor text
+
+- **Superseded in part:** by D81, which splits `editorFont` into `textFont` and `codeFont`
 
 - **Decision:** `editorFont` accepts `"monospaced"`, `"proportional"` or any other non-empty string, which names a font family. A family applies to all editor text, code included; under `"proportional"` code stays in the system monospaced font. The Settings pop-up offers the two system fonts and the installed fixed-pitch families only. Neither the core nor the CLI checks whether a family is installed; the app falls back to the system monospaced font without a warning and never rewrites the setting. A family counts as installed only when its name matches an installed family exactly, case and whitespace included; the value is stored as written. A configured family that is not fixed-pitch stays listed in the pop-up so the selection is visible. No settings version bump: an older build reads a family name as an invalid value and uses the default with a warning, and keeps the value when writing
 - **Extends:** the `editorFont` part of D26
@@ -538,3 +540,10 @@ _Superseded in part by D76: an emptied body no longer opens in Edit on return._
 - **Why:** an empty item cannot interrupt a paragraph in CommonMark, so typing `- ` under a line of text, or Return and Tab in an item (`- a` then `  - `), turned the text above into a heading until the item's text was typed. A single dash is almost never meant as an underline
 - **Trade-off:** a note that underlines a heading with one dash shows it as text in the editor and as a heading in PDF export and other Markdown apps. The `-` of the empty item shows as text, not as a bullet, until its text is typed. A note with such a heading is parsed twice per pass, or more for underlines hidden by one another
 - **Rejected:** keeping CommonMark (the heading flashes on while typing a list); a Tab rule that writes something else than an empty item (no text with an empty nested item avoids the rule); checking the lines with `LineStructure` before parsing (its reading of containers approximates the parser's, and a wrong guess would turn an empty sibling item into text)
+
+## D81. Separate `textFont` and `codeFont` settings
+
+- **Decision:** `editorFont` is replaced by two settings: `textFont` (`"monospaced"`, `"proportional"` or a family name, default `"proportional"`) for all text except code, and `codeFont` (`"monospaced"` or a family name, default `"monospaced"`) for code blocks and inline code, backticks and fences included. `"proportional"` and `""` are invalid for `codeFont`. Both share `fontSize`. A family that is not installed falls back to the default of its key without a warning and the setting is never rewritten. Settings → Appearance has a "Text font" pop-up that lists every installed family and a "Code font" pop-up that lists the system monospaced font and the fixed-pitch families. The settings spec moves to v2; the file `version` stays 1
+- **Why:** since the Visual editor, prose reads better in a proportional font while code must stay monospaced. D51 tied code to the text font, so a proportional reading font and a chosen code font could not be combined
+- **Consequence:** `editorFont` is no longer read, so anyone who set it gets the defaults until they choose again. The key stays in the file byte for byte
+- **Rejected:** a legacy `editorFont` fallback or migration (two sources for one value); a settings file version bump (older builds would go read-only); a separate code font size (one size keeps lines level); a nested `fonts` object (the config is flat); drawing family names in their own font in the pop-ups

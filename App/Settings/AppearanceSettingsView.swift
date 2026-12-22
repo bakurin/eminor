@@ -28,7 +28,7 @@ struct AppearanceSettingsView: View {
             }
             Picker(
                 String(localized: "Font"),
-                selection: binding(\.editorFont, write: controller.setEditorFont)
+                selection: binding(\.textFont, write: controller.setTextFont)
             ) {
                 ForEach(fontItems, id: \.self) { item in
                     Text(item.title).tag(item.font)
@@ -63,7 +63,7 @@ struct AppearanceSettingsView: View {
     }
 
     private var fontItems: [EditorFontMenuItem] {
-        fontMenu.items(current: controller.settings.editorFont)
+        fontMenu.items(current: controller.settings.textFont)
     }
 
     private var stepperBinding: Binding<Int> {

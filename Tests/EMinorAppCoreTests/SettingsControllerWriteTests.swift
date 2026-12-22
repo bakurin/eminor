@@ -53,7 +53,8 @@
         }
 
         private enum Setter: CaseIterable, CustomTestStringConvertible {
-            case appearance, editorFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars, inactiveOpacity,
+            case appearance, textFont, codeFont, fontSize, hidesOnDeactivate, alwaysOnTop, hidesScrollBars,
+                inactiveOpacity,
                 openNotesIn, showsFormatBar
 
             var testDescription: String { String(describing: self) }
@@ -62,8 +63,10 @@
                 switch self {
                 case .appearance:
                     try await controller.setAppearance(.dark)
-                case .editorFont:
-                    try await controller.setEditorFont(.proportional)
+                case .textFont:
+                    try await controller.setTextFont(.monospaced)
+                case .codeFont:
+                    try await controller.setCodeFont(.family("Menlo"))
                 case .fontSize:
                     try await controller.setFontSize(20)
                 case .hidesOnDeactivate:
@@ -84,7 +87,8 @@
             var key: String {
                 switch self {
                 case .appearance: "appearance"
-                case .editorFont: "editorFont"
+                case .textFont: "textFont"
+                case .codeFont: "codeFont"
                 case .fontSize: "fontSize"
                 case .hidesOnDeactivate: "hideOnDeactivate"
                 case .alwaysOnTop: "alwaysOnTop"
@@ -98,7 +102,8 @@
             var storedValue: String {
                 switch self {
                 case .appearance: "\"dark\""
-                case .editorFont: "\"proportional\""
+                case .textFont: "\"monospaced\""
+                case .codeFont: "\"Menlo\""
                 case .fontSize: "20"
                 case .hidesOnDeactivate: "true"
                 case .alwaysOnTop: "false"
@@ -112,7 +117,8 @@
             var expectedPanel: PanelSettings {
                 PanelSettings(
                     appearance: self == .appearance ? .dark : .system,
-                    editorFont: self == .editorFont ? .proportional : .monospaced,
+                    textFont: self == .textFont ? .monospaced : .proportional,
+                    codeFont: self == .codeFont ? .family("Menlo") : .monospaced,
                     fontSize: self == .fontSize ? 20 : 14,
                     hidesOnDeactivate: self == .hidesOnDeactivate,
                     isAlwaysOnTop: self != .alwaysOnTop,
@@ -127,20 +133,24 @@
         // MARK: Values
 
         @Test
-        private func familyEditorFontIsWrittenAndApplied() async throws {
+        private func familyFontsAreWrittenAndApplied() async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)
                 try await fixture.launch(with: "{\"version\": 1}")
-                try await fixture.controller.setEditorFont(.family("JetBrains Mono"))
+                try await fixture.controller.setTextFont(.family("JetBrains Mono"))
+                try await fixture.controller.setCodeFont(.family("Menlo"))
                 let written = try JSONSerialization.jsonObject(with: fixture.contents()) as? [String: Any]
-                #expect(written?["editorFont"] as? String == "JetBrains Mono")
-                #expect(fixture.controller.settings.editorFont == .family("JetBrains Mono"))
+                #expect(written?["textFont"] as? String == "JetBrains Mono")
+                #expect(written?["codeFont"] as? String == "Menlo")
+                #expect(fixture.controller.settings.textFont == .family("JetBrains Mono"))
+                #expect(fixture.controller.settings.codeFont == .family("Menlo"))
                 #expect(
-                    fixture.applier.calls == [
-                        .panel(
+                    fixture.applier.calls.last
+                        == .panel(
                             PanelSettings(
                                 appearance: .system,
-                                editorFont: .family("JetBrains Mono"),
+                                textFont: .family("JetBrains Mono"),
+                                codeFont: .family("Menlo"),
                                 fontSize: 14,
                                 hidesOnDeactivate: false,
                                 isAlwaysOnTop: true,
@@ -150,20 +160,49 @@
                                 showsFormatBar: false
                             )
                         )
-                    ]
                 )
             }
         }
 
         @Test(arguments: [TextFont.monospaced, .proportional, .family("Menlo"), .family("Ame\u{0301}lie")])
-        private func editorFontIsWrittenAsItsRawValue(font: TextFont) async throws {
+        private func textFontIsWrittenAsItsRawValue(font: TextFont) async throws {
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)
-                try await fixture.launch(with: "{\"version\": 1, \"editorFont\": \"Courier\"}")
-                try await fixture.controller.setEditorFont(font)
+                try await fixture.launch(with: "{\"version\": 1, \"textFont\": \"Courier\"}")
+                try await fixture.controller.setTextFont(font)
                 let written = try JSONSerialization.jsonObject(with: fixture.contents()) as? [String: Any]
-                expectSameBytes(written?["editorFont"] as? String ?? "", font.rawValue)
-                #expect(fixture.controller.settings.editorFont == font)
+                expectSameBytes(written?["textFont"] as? String ?? "", font.rawValue)
+                #expect(fixture.controller.settings.textFont == font)
+            }
+        }
+
+        @Test(arguments: [CodeFont.monospaced, .family("Menlo"), .family("Ame\u{0301}lie")])
+        private func codeFontIsWrittenAsItsRawValue(font: CodeFont) async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1, \"codeFont\": \"Courier\"}")
+                try await fixture.controller.setCodeFont(font)
+                let written = try JSONSerialization.jsonObject(with: fixture.contents()) as? [String: Any]
+                expectSameBytes(written?["codeFont"] as? String ?? "", font.rawValue)
+                #expect(fixture.controller.settings.codeFont == font)
+            }
+        }
+
+        @Test func aLeftoverEditorFontSurvivesAWriteByteForByte() async throws {
+            try await withTemporaryRoot { home in
+                let fixture = Fixture(home: home)
+                try await fixture.launch(with: "{\"version\": 1, \"editorFont\": \"JetBrains Mono\"}")
+                try await fixture.controller.setFontSize(20)
+                let expected = """
+                    {
+                      "editorFont" : "JetBrains Mono",
+                      "fontSize" : 20,
+                      "version" : 1
+                    }
+
+                    """
+                expectSameBytes(String(decoding: try fixture.contents(), as: UTF8.self), expected)
+                #expect(fixture.controller.settings.textFont == UserSettings.defaultTextFont)
             }
         }
 
@@ -214,13 +253,14 @@
             try await withTemporaryRoot { home in
                 let fixture = Fixture(home: home)
                 try await fixture.launch(
-                    with: "{\"version\": 1, \"zzz\": {\"a\": [1, 2]}, \"hotkey\": \"bogus\", \"editorFont\": 5}"
+                    with:
+                        "{\"version\": 1, \"zzz\": {\"a\": [1, 2]}, \"hotkey\": \"bogus\", \"codeFont\": \"proportional\"}"
                 )
                 try await fixture.controller.setAppearance(.light)
                 let expected = """
                     {
                       "appearance" : "light",
-                      "editorFont" : 5,
+                      "codeFont" : "proportional",
                       "hotkey" : "bogus",
                       "version" : 1,
                       "zzz" : {

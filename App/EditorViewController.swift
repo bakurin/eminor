@@ -23,7 +23,11 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
     private let pipeline = StylingPipeline()
     // Separate from the window's, which the switcher's fields use, so undo in a field never reaches the hidden note
     private let editorUndoManager = UndoManager()
-    private var theme = EditorTheme(font: .monospaced, size: UserSettings.defaultFontSize)
+    private var theme = EditorTheme(
+        textFont: UserSettings.defaultTextFont,
+        codeFont: UserSettings.defaultCodeFont,
+        size: UserSettings.defaultFontSize
+    )
     private var latestStyling: (styling: MarkdownStyling, generation: Int)?
     private var appliedRevision = 0
     // A shown note places the selection itself, whatever key opened it
@@ -207,8 +211,8 @@ final class EditorViewController: NSViewController, NSTextViewDelegate {
         PreviewTheme(editorTheme: theme)
     }
 
-    func configure(font: TextFont, size: Int) {
-        theme = EditorTheme(font: font, size: size)
+    func configure(textFont: TextFont, codeFont: CodeFont, size: Int) {
+        theme = EditorTheme(textFont: textFont, codeFont: codeFont, size: size)
         coordinator.theme = theme
         resetTypingAttributes()
         guard let storage = textView.textContentStorage?.textStorage, storage.length > 0 else {

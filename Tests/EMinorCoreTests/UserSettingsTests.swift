@@ -14,7 +14,8 @@ struct UserSettingsTests {
           "hotkey": "ctrl+opt+n",
           "appearance": "system",
           "fontSize": 14,
-          "editorFont": "monospaced",
+          "textFont": "proportional",
+          "codeFont": "monospaced",
           "hideOnDeactivate": false,
           "alwaysOnTop": true,
           "inactiveOpacity": 100,
@@ -31,7 +32,8 @@ struct UserSettingsTests {
         "appearance": .string("dark"),
         "fontSize": .integer(20),
         "hideOnDeactivate": .bool(true),
-        "editorFont": .string("proportional"),
+        "textFont": .string("monospaced"),
+        "codeFont": .string("Menlo"),
         "alwaysOnTop": .bool(false),
         "inactiveOpacity": .integer(55),
         "hideScrollBars": .bool(false),
@@ -49,7 +51,8 @@ struct UserSettingsTests {
         #expect(settings.appearance == .system)
         #expect(settings.fontSize == 14)
         #expect(!settings.hidesOnDeactivate)
-        #expect(settings.editorFont == .monospaced)
+        #expect(settings.textFont == .proportional)
+        #expect(settings.codeFont == .monospaced)
         #expect(settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 100)
         #expect(settings.hidesScrollBars)
@@ -80,7 +83,8 @@ struct UserSettingsTests {
         #expect(settings.appearance == .system)
         #expect(settings.fontSize == 14)
         #expect(!settings.hidesOnDeactivate)
-        #expect(settings.editorFont == .monospaced)
+        #expect(settings.textFont == .proportional)
+        #expect(settings.codeFont == .monospaced)
         #expect(settings.warnings.isEmpty)
         #expect(!settings.isReadOnly)
     }
@@ -97,7 +101,8 @@ struct UserSettingsTests {
         #expect(settings.appearance == .dark)
         #expect(settings.fontSize == 20)
         #expect(settings.hidesOnDeactivate)
-        #expect(settings.editorFont == .proportional)
+        #expect(settings.textFont == .monospaced)
+        #expect(settings.codeFont == .family("Menlo"))
         #expect(!settings.isAlwaysOnTop)
         #expect(settings.inactiveOpacity == 55)
         #expect(!settings.hidesScrollBars)
@@ -108,10 +113,29 @@ struct UserSettingsTests {
         "JetBrains Mono", " Menlo ", "Ame\u{0301}lie \u{65E5}\u{672C}", "Monospaced",
     ])
     func familyNameIsReadVerbatim(name: String) throws {
-        let settings = try settings(["editorFont": .string(name)])
-        #expect(settings.editorFont == .family(name))
-        expectSameBytes(settings.editorFont.rawValue, name)
-        #expect(settings.source(of: .editorFont) == .file)
+        let settings = try settings(["textFont": .string(name), "codeFont": .string(name)])
+        #expect(settings.textFont == .family(name))
+        #expect(settings.codeFont == .family(name))
+        expectSameBytes(settings.textFont.rawValue, name)
+        expectSameBytes(settings.codeFont.rawValue, name)
+        #expect(settings.source(of: .textFont) == .file)
+        #expect(settings.source(of: .codeFont) == .file)
+        #expect(settings.warnings.isEmpty)
+    }
+
+    @Test func proportionalIsAValidTextFontOnly() throws {
+        let valid = try settings(["textFont": .string("proportional")])
+        #expect(valid.textFont == .proportional)
+        #expect(valid.warnings.isEmpty)
+        let invalid = try settings(["codeFont": .string("proportional")])
+        #expect(invalid.codeFont == UserSettings.defaultCodeFont)
+        #expect(invalid.warnings == [.invalidValue(.codeFont)])
+    }
+
+    @Test func fileWithOnlyEditorFontGivesDefaultsWithoutWarning() throws {
+        let settings = try settings(["editorFont": .string("JetBrains Mono")])
+        #expect(settings.textFont == UserSettings.defaultTextFont)
+        #expect(settings.codeFont == UserSettings.defaultCodeFont)
         #expect(settings.warnings.isEmpty)
     }
 
@@ -242,8 +266,11 @@ struct UserSettingsTests {
         (.hideOnDeactivate, .string("true")),
         (.hideOnDeactivate, .integer(1)),
         (.hideOnDeactivate, .integer(0)),
-        (.editorFont, .string("")),
-        (.editorFont, .bool(true)),
+        (.textFont, .string("")),
+        (.textFont, .bool(true)),
+        (.codeFont, .string("")),
+        (.codeFont, .string("proportional")),
+        (.codeFont, .integer(5)),
         (.alwaysOnTop, .string("true")),
         (.alwaysOnTop, .integer(1)),
         (.hideScrollBars, .string("false")),
@@ -380,7 +407,8 @@ struct UserSettingsTests {
         let settings = try settings(
             """
             {
-              "editorFont": "",
+              "codeFont": "proportional",
+              "textFont": "",
               "fontSize": 99,
               "version": 3,
               "notesDir": "relative",
@@ -398,7 +426,8 @@ struct UserSettingsTests {
                 .invalidValue(.appearance),
                 .invalidValue(.fontSize),
                 .invalidValue(.hideOnDeactivate),
-                .invalidValue(.editorFont),
+                .invalidValue(.textFont),
+                .invalidValue(.codeFont),
             ]
         )
     }
@@ -436,7 +465,8 @@ struct UserSettingsTests {
         #expect(actual.appearance == expected.appearance, sourceLocation: sourceLocation)
         #expect(actual.fontSize == expected.fontSize, sourceLocation: sourceLocation)
         #expect(actual.hidesOnDeactivate == expected.hidesOnDeactivate, sourceLocation: sourceLocation)
-        #expect(actual.editorFont == expected.editorFont, sourceLocation: sourceLocation)
+        #expect(actual.textFont == expected.textFont, sourceLocation: sourceLocation)
+        #expect(actual.codeFont == expected.codeFont, sourceLocation: sourceLocation)
         #expect(actual.isAlwaysOnTop == expected.isAlwaysOnTop, sourceLocation: sourceLocation)
         #expect(actual.inactiveOpacity == expected.inactiveOpacity, sourceLocation: sourceLocation)
         #expect(actual.hidesScrollBars == expected.hidesScrollBars, sourceLocation: sourceLocation)

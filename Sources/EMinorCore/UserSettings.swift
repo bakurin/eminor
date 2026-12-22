@@ -46,7 +46,10 @@ public struct UserSettings: Equatable, Sendable {
     public let fontSize: Int
     /// Whether the panel hides when another app becomes active.
     public let hidesOnDeactivate: Bool
-    public let editorFont: TextFont
+    /// The font of all text except code.
+    public let textFont: TextFont
+    /// The font of code blocks and inline code.
+    public let codeFont: CodeFont
     /// Whether the panel floats above other windows.
     public let isAlwaysOnTop: Bool
     /// The panel's opacity in percent while it is not the key window, within ``inactiveOpacityRange``.
@@ -101,7 +104,8 @@ public struct UserSettings: Equatable, Sendable {
             default: false,
             Self.hidesOnDeactivate(from: file[.hideOnDeactivate])
         )
-        editorFont = resolve(.editorFont, default: .monospaced, Self.editorFont(from: file[.editorFont]))
+        textFont = resolve(.textFont, default: Self.defaultTextFont, Self.textFont(from: file[.textFont]))
+        codeFont = resolve(.codeFont, default: Self.defaultCodeFont, Self.codeFont(from: file[.codeFont]))
         isAlwaysOnTop = resolve(.alwaysOnTop, default: true, Self.alwaysOnTop(from: file[.alwaysOnTop]))
         inactiveOpacity = resolve(
             .inactiveOpacity,
@@ -145,8 +149,13 @@ public struct UserSettings: Equatable, Sendable {
         }
         return shortcut
     }()
+
     /// The editor font size in points when the config sets none.
     public static let defaultFontSize = 14
+    /// The text font when the file does not set a valid one.
+    public static let defaultTextFont = TextFont.proportional
+    /// The code font when the file does not set a valid one.
+    public static let defaultCodeFont = CodeFont.monospaced
     /// The inactive opacity in percent when the config sets none.
     public static let defaultInactiveOpacity = 100
     /// Whether scroll bars are hidden when the config sets no value.
@@ -207,8 +216,10 @@ extension UserSettings {
             fontSize(from: value).isValid
         case .hideOnDeactivate:
             hidesOnDeactivate(from: value).isValid
-        case .editorFont:
-            editorFont(from: value).isValid
+        case .textFont:
+            textFont(from: value).isValid
+        case .codeFont:
+            codeFont(from: value).isValid
         case .alwaysOnTop:
             alwaysOnTop(from: value).isValid
         case .inactiveOpacity:
@@ -318,7 +329,11 @@ extension UserSettings {
         return .valid(number)
     }
 
-    static func editorFont(from value: JSONValue?) -> Resolution<TextFont> {
+    static func textFont(from value: JSONValue?) -> Resolution<TextFont> {
+        enumeration(from: value)
+    }
+
+    static func codeFont(from value: JSONValue?) -> Resolution<CodeFont> {
         enumeration(from: value)
     }
 
